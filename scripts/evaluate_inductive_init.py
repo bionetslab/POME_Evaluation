@@ -390,7 +390,7 @@ def summarize(args):
                 plt.Line2D([], [], ls="", marker="o", ms=4, color="#555", label="Zero input"),
                 plt.Line2D([], [], ls="", marker="o", ms=4, mfc="white", mec="#555", mew=0.9,
                            label="Random input"),
-                plt.Line2D([], [], color=muted, ls=":", label="Raw values (model-free)")]
+                plt.Line2D([], [], color=muted, ls=":", label="Raw values (reference)")]
     handles = [h for h in handles if h.get_label()]  # one column: no padding needed
     top[2].axis("off")
     top[2].legend(handles=handles, loc="center", fontsize=6, frameon=True, fancybox=False,
