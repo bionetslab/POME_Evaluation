@@ -10,7 +10,7 @@ model, so that ``evaluate_inductive_ood.py`` reports the shift already present i
                  on (z-discretization, 15 bins, NA -99; test samples mapped to the training value
                  nodes as in transform()). Squared Euclidean distance = number of differing values.
   spectral       unit-length spectral sample coordinates of the bipartite graph (POME's spectral
-                 initialization, d = 32 / 64 components); test samples are placed by the Nystrom
+                 initialization, d = 16 / 32 / 64 components); test samples are placed by the Nystrom
                  extension, which reproduces a training sample's coordinates exactly.
 
 Files follow the layout of ``generate_inductive_ood_embeddings.py`` (``train_transductive``,
@@ -123,7 +123,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--datasets", nargs="+", default=["hancock", "luad_noleak", "mimic"])
     p.add_argument("--splits", type=int, nargs="+", default=list(range(10)))
-    p.add_argument("--dims", type=int, nargs="+", default=[32, 64])
+    p.add_argument("--dims", type=int, nargs="+", default=[16, 32, 64])
     p.add_argument("--out-root", type=Path, default=OUT_ROOT)
     args = p.parse_args()
     for dataset in args.datasets:
