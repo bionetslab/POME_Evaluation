@@ -128,7 +128,7 @@ def create_survival_figure(results_df, proportions_df, wilcoxon_results_df, moda
             
             for idx, emb_size in enumerate(embedding_sizes_sorted):
                 wilcoxon_results_df_mod = wilcoxon_results_df[wilcoxon_results_df['modality'] == mod]
-                pval_row = wilcoxon_results_df_mod[wilcoxon_results_df_mod['embedding_size'] == str(emb_size)]
+                pval_row = wilcoxon_results_df_mod[wilcoxon_results_df_mod['embedding_size'].astype(str) == str(emb_size)]
                 if not pval_row.empty:
                     pval = pval_row.iloc[0]['p_value']
                     if pd.notna(pval):
