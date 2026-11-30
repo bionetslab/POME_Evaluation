@@ -34,9 +34,8 @@ of the mean absolute linear-probe AP difference between random and zero input of
 samples (over targets and splits) per fraction and dataset, legend in the
 third slot; bottom row (c-e) box plots of the cross-match z (unseen vs. training samples) over the
 10 splits per dataset and embedding size (all dims run, e.g. 16/32/64; all unseen samples in one
-transform() call; zero input filled, random outlined), with the model-free references of
-``evaluate_inductive_ood.py`` (raw values; spectral coordinates per embedding size where
-available; mean over splits, grey lines). The
+transform() call; zero input filled, random outlined), with the model-free raw-value reference
+of ``evaluate_inductive_ood.py`` (mean over splits, grey dotted line). The
 unseen-sample cosine to the default transform() and the AP differences with their Wilcoxon p
 are in summary_cosines.csv and summary_probes.csv.
 
@@ -345,7 +344,7 @@ def summarize(args):
 
     ref = pd.read_csv(OOD_RESULTS) if OOD_RESULTS.exists() else pd.DataFrame()
     if len(ref):
-        ref = ref[(ref.comparison == "main") & ref.config.isin(["raw_onehot", "spectral"])]
+        ref = ref[(ref.comparison == "main") & (ref.config == "raw_onehot")]
     for ax, (ds, dsl) in zip(bottom, DATASETS.items()):
         # c-e: box plots of the per-split z (10 splits) per embedding size, zero
         # (filled) left of random (outlined) input; all unseen samples in one transform() call
@@ -366,19 +365,10 @@ def summarize(args):
                     bp["boxes"][0].set_alpha(0.55 if fill[init] else 1)
             ax.set_xticks(range(len(dims)), [str(d) for d in dims])
             ax.set_xlim(-0.6, len(dims) - 0.4)
-        # model-free references (mean over splits): raw values across the panel, spectral
-        # coordinates (dimension-dependent) as a segment at each embedding size it was run for
-        r = ref[ref.dataset == ds] if len(ref) else ref
+        # model-free reference (mean over splits): raw values (binary sample x value-node matrix)
+        r = ref[(ref.dataset == ds) & (ref.config == "raw_onehot")] if len(ref) else ref
         if len(r):
-            raw = r[r.config == "raw_onehot"]
-            if len(raw):
-                ax.axhline(raw.z_score.mean(), color=muted, ls=":", lw=0.9)
-            if len(xm):
-                for i, d in enumerate(dims):
-                    sp = r[(r.config == "spectral") & (r.dim == d)]
-                    if len(sp):
-                        ax.hlines(sp.z_score.mean(), i - 0.45, i + 0.45, color=muted, ls="-.",
-                                  lw=0.9)
+            ax.axhline(r.z_score.mean(), color=muted, ls=":", lw=0.9)
         ax.set_title(f"Out-of-distribution\nanalysis ({dsl})", fontsize=7)
         ax.set_ylabel("Cross-match z", fontsize=7)
         ax.set_xlabel("Embedding size d", fontsize=7)
@@ -400,8 +390,7 @@ def summarize(args):
                 plt.Line2D([], [], ls="", marker="o", ms=4, color="#555", label="Zero input"),
                 plt.Line2D([], [], ls="", marker="o", ms=4, mfc="white", mec="#555", mew=0.9,
                            label="Random input"),
-                plt.Line2D([], [], color=muted, ls=":", label="Raw values (model-free)"),
-                plt.Line2D([], [], color=muted, ls="-.", label="Spectral coords. (model-free)")]
+                plt.Line2D([], [], color=muted, ls=":", label="Raw values (model-free)")]
     handles = [h for h in handles if h.get_label()]  # one column: no padding needed
     top[2].axis("off")
     top[2].legend(handles=handles, loc="center", fontsize=6, frameon=True, fancybox=False,
