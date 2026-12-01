@@ -5,20 +5,42 @@ import glob
 from .survival_data_processing import load_data, load_clinical, add_modality_column, compute_knn_graph
 
 
-def compute_suggestions(df, knn_graph):
+TIE_BREAK_LEVELS = ('fraction', 'support', 'distance', 'unresolved')
+
+
+def compute_suggestions(df, knn_graph, X=None, tie_break='support', return_levels=False):
     """
     Generate treatment suggestions based on k-NN survival outcomes.
-    
+
     For each sample, finds neighbors and groups them by modality.
     Recommends the modality with highest survival fraction among neighbors.
-    
+
+    Tie-breaking (``tie_break``):
+        'support' (default) -- among modalities with the same highest survival fraction, take
+            the one with more neighbours; if still tied, the one whose neighbours have the
+            smaller mean squared Euclidean distance to the sample (needs ``X``). Should that
+            still tie, the alphabetically first modality is taken (level 'unresolved').
+        'index' -- legacy: the first tied modality in neighbour index (= patient id) order.
+
     Args:
         df: DataFrame with 'adjuvant_therapy_modality' and 'survival_status' columns
         knn_graph: sparse matrix of k-NN connectivity
-        
+        X: embedding matrix (rows aligned with df), required for tie_break='support'
+        tie_break: 'support' or 'index'
+        return_levels: also return, per sample, which criterion decided the suggestion
+            (one of TIE_BREAK_LEVELS; NaN without neighbours)
+
     Returns:
-        list: suggested modalities for each sample
+        list: suggested modalities for each sample (and the list of levels if return_levels)
     """
+    if tie_break == 'support':
+        if X is None:
+            raise ValueError("tie_break='support' needs the embedding matrix X")
+        return _compute_suggestions_support(df, knn_graph, np.asarray(X, dtype=float), return_levels)
+    if tie_break != 'index':
+        raise ValueError(f'unknown tie_break {tie_break!r}')
+    if return_levels:
+        raise ValueError("return_levels is only available for tie_break='support'")
     modalities = df['adjuvant_therapy_modality']
     surv = df['survival_status']
     suggestions = []
@@ -48,8 +70,41 @@ def compute_suggestions(df, knn_graph):
                     best_mod = mod
         
         suggestions.append(best_mod)
-    
+
     return suggestions
+
+
+def _compute_suggestions_support(df, knn_graph, X, return_levels):
+    """Highest survival fraction; ties -> more neighbours -> smaller mean distance."""
+    mods = df['adjuvant_therapy_modality'].to_numpy(dtype=object)
+    alive = df['survival_status'].astype(str).str.strip().str.lower().eq('living').to_numpy()
+    suggestions, levels = [], []
+    for i in range(df.shape[0]):
+        nb = knn_graph[i].nonzero()[1]
+        nb = nb[pd.notna(mods[nb])]
+        if len(nb) == 0:
+            suggestions.append(np.nan)
+            levels.append(np.nan)
+            continue
+        dist = ((X[nb] - X[i]) ** 2).sum(axis=1)
+        cands = []
+        for m in sorted(set(mods[nb])):
+            sel = mods[nb] == m
+            cands.append((alive[nb][sel].mean(), int(sel.sum()), dist[sel].mean(), m))
+        # successively narrow the candidates: fraction (max), support (max), distance (min)
+        level = 'fraction'
+        for key, best, name in ((0, max, None), (1, max, 'support'), (2, min, 'distance')):
+            target = best(c[key] for c in cands)
+            if name is not None and len(cands) > 1:
+                level = name
+            cands = [c for c in cands if c[key] == target]
+            if len(cands) == 1:
+                break
+        if len(cands) > 1:
+            level = 'unresolved'
+        suggestions.append(cands[0][3])
+        levels.append(level)
+    return (suggestions, levels) if return_levels else suggestions
 
 
 def add_suggestion_column(df):
@@ -104,7 +159,8 @@ def compute_adjuvant_therapy_modality_fractions(year_filter=2019):
     return modality_fractions_df
 
 
-def process_multi_file_analysis(glob_pattern, feature_cols=None, year_filter=2019, n_neighbors=10):
+def process_multi_file_analysis(glob_pattern, feature_cols=None, year_filter=2019, n_neighbors=10,
+                                tie_break='support', decisions=None):
     """
     Process multiple data files and compute survival fractions by embedding size and suggestion_followed.
 
@@ -114,6 +170,10 @@ def process_multi_file_analysis(glob_pattern, feature_cols=None, year_filter=201
             each file, so every embedding size uses all of its dimensions
         year_filter: year to filter on (if None, use all data)
         n_neighbors: number of neighbors for k-NN
+        tie_break: 'support' (default) or 'index' (legacy), see ``compute_suggestions``
+        decisions: optional list; if given, one dict per evaluated patient and file is appended
+            (file, embedding_size, patient, actual and suggested modality, survival_status and,
+            for tie_break='support', the deciding criterion ``tie_level``)
 
     Returns:
         tuple: (results_df, proportions_df)
@@ -144,7 +204,13 @@ def process_multi_file_analysis(glob_pattern, feature_cols=None, year_filter=201
             knn_i = compute_knn_graph(X_i, years_i, n_neighbors=n_neighbors)
             
             # compute suggestions
-            df_i['suggested_adjuvant_treatment_modality'] = compute_suggestions(df_i, knn_i)
+            if tie_break == 'support':
+                sugg, levels = compute_suggestions(df_i, knn_i, X=X_i, tie_break='support',
+                                                   return_levels=True)
+                df_i['tie_level'] = levels
+            else:
+                sugg = compute_suggestions(df_i, knn_i, tie_break=tie_break)
+            df_i['suggested_adjuvant_treatment_modality'] = sugg
             df_i = add_suggestion_column(df_i)
         
         # filter by year if specified
@@ -155,6 +221,14 @@ def process_multi_file_analysis(glob_pattern, feature_cols=None, year_filter=201
                   f"{n_hist} earlier")
         else:
             subset = df_i
+
+        if decisions is not None and 'suggested_adjuvant_treatment_modality' in subset.columns:
+            for pid, r in subset.iterrows():
+                decisions.append({'file': name, 'embedding_size': emb, 'patient': r.iloc[0],
+                                  'actual': r['adjuvant_therapy_modality'],
+                                  'suggested': r['suggested_adjuvant_treatment_modality'],
+                                  'survival_status': r['survival_status'],
+                                  'tie_level': r.get('tie_level', np.nan)})
 
         # compute survival fractions by suggestion_followed overall and by modality
         if 'survival_status' in subset.columns and 'suggestion_followed' in subset.columns:

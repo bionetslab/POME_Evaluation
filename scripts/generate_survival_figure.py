@@ -35,6 +35,9 @@ def parse_args():
     parser.add_argument('--data-dir', default=DEFAULT_DATA_DIR)
     parser.add_argument('--output-dir', default=DEFAULT_OUTPUT_DIR)
     parser.add_argument('--n-neighbors', type=int, default=10)
+    parser.add_argument('--tie-break', choices=['support', 'index'], default='support',
+                        help='ties in the neighbours\' survival fraction: support = more neighbours,\n'
+                             'then smaller mean distance (default); index = legacy (first in patient order)')
     parser.add_argument('--year', type=int, default=2019)
     parser.add_argument('--recompute', action='store_true',
                         help='ignore existing result CSVs in --output-dir')
@@ -62,7 +65,8 @@ def main():
         results_df, proportions_df = process_multi_file_analysis(
             data_glob,
             year_filter=args.year,
-            n_neighbors=args.n_neighbors
+            n_neighbors=args.n_neighbors,
+            tie_break=args.tie_break,
         )
         results_df.to_csv(output_dir / 'survival_results.csv', index=False)
         proportions_df.to_csv(output_dir / 'proportions_results.csv', index=False)
