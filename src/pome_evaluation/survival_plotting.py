@@ -129,11 +129,11 @@ def create_survival_figure(results_df, proportions_df, wilcoxon_results_df, moda
         if mod_label == 'all':
             mod_label = 'all AT modalities'
         axes[label].set_title(f'5-year survival fractions\n(2019, {mod_label})', fontsize=titlefontsize)
-        if ylim_bottom < 0.45:
-            # the extended panel has data in every corner; its legend repeats those of the others
-            axes[label].get_legend().remove()
-        else:
+        # POME-consistency legend only in panel d; e-g use the same colours
+        if mod == 'All':
             axes[label].legend(title='AT modality\nPOME-consistent', fontsize=legendfontsize, title_fontsize=legendtitlefontsize, loc='lower left')
+        else:
+            axes[label].get_legend().remove()
         axes[label].tick_params(labelsize=ticklabelsize)
         
         # Add p-value annotations from Wilcoxon test below the boxplots
