@@ -108,9 +108,9 @@ def _compute_suggestions_support(df, knn_graph, X, return_levels):
 
 
 def add_suggestion_column(df):
-    """Add suggestion_followed binary column (1 if suggestion matches actual modality)."""
+    """Add pome_consistent binary column (1 if the POME suggestion equals the received modality)."""
     if 'suggested_adjuvant_treatment_modality' in df.columns and 'adjuvant_therapy_modality' in df.columns:
-        df['suggestion_followed'] = (
+        df['pome_consistent'] = (
             df['suggested_adjuvant_treatment_modality'] == df['adjuvant_therapy_modality']
         ).astype(int)
     return df
@@ -162,7 +162,7 @@ def compute_adjuvant_therapy_modality_fractions(year_filter=2019):
 def process_multi_file_analysis(glob_pattern, feature_cols=None, year_filter=2019, n_neighbors=10,
                                 tie_break='support', decisions=None):
     """
-    Process multiple data files and compute survival fractions by embedding size and suggestion_followed.
+    Process multiple data files and compute survival fractions by embedding size and pome_consistent.
 
     Args:
         glob_pattern: glob pattern to match data files (e.g., 'data/HANCOCK_samples_*.tsv')
@@ -230,12 +230,12 @@ def process_multi_file_analysis(glob_pattern, feature_cols=None, year_filter=201
                                   'survival_status': r['survival_status'],
                                   'tie_level': r.get('tie_level', np.nan)})
 
-        # compute survival fractions by suggestion_followed overall and by modality
-        if 'survival_status' in subset.columns and 'suggestion_followed' in subset.columns:
+        # compute survival fractions by pome_consistent overall and by modality
+        if 'survival_status' in subset.columns and 'pome_consistent' in subset.columns:
             total_count = subset.shape[0]
             
-            for followed_val in [0, 1]:
-                sub2 = subset[subset['suggestion_followed'] == followed_val]
+            for consistent_val in [0, 1]:
+                sub2 = subset[subset['pome_consistent'] == consistent_val]
                 if sub2.shape[0] > 0:
                     frac = (sub2['survival_status'].astype(str).str.strip().str.lower() == 'living').mean()
                 else:
@@ -243,7 +243,7 @@ def process_multi_file_analysis(glob_pattern, feature_cols=None, year_filter=201
                 
                 results.append({
                     'embedding_size': emb,
-                    'suggestion_followed': followed_val,
+                    'pome_consistent': consistent_val,
                     'survived_frac': frac,
                     'file': name,
                     'modality': 'All'
@@ -258,17 +258,17 @@ def process_multi_file_analysis(glob_pattern, feature_cols=None, year_filter=201
                     
                     results.append({
                         'embedding_size': emb,
-                        'suggestion_followed': followed_val,
+                        'pome_consistent': consistent_val,
                         'survived_frac': frac_mod,
                         'file': name,
                         'modality': mod
                     })
 
-            # compute proportions of suggestion followed overall and by modality
-            sub_followed_1 = subset[subset['suggestion_followed'] == 1]
-            prop = sub_followed_1.shape[0] / total_count if total_count > 0 else np.nan
+            # compute proportions of POME-consistent patients overall and by modality
+            sub_consistent = subset[subset['pome_consistent'] == 1]
+            prop = sub_consistent.shape[0] / total_count if total_count > 0 else np.nan
             proportions.append({'embedding_size': emb, 
-                                'proportion_followed': prop, 
+                                'proportion_pome_consistent': prop, 
                                 'file': name,
                                 'modality': 'All'
             })
@@ -276,10 +276,10 @@ def process_multi_file_analysis(glob_pattern, feature_cols=None, year_filter=201
             for mod in subset['adjuvant_therapy_modality'].dropna().unique():
                 mod_count = (subset['adjuvant_therapy_modality'] == mod).sum()
                 if mod_count > 0:
-                    prop = sub_followed_1[sub_followed_1['adjuvant_therapy_modality'] == mod].shape[0] / mod_count
+                    prop = sub_consistent[sub_consistent['adjuvant_therapy_modality'] == mod].shape[0] / mod_count
                     proportions.append({
                         'embedding_size': emb,
-                        'proportion_followed': prop,
+                        'proportion_pome_consistent': prop,
                         'file': name,
                         'modality': mod
                     })

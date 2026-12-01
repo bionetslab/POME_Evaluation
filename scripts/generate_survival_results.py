@@ -12,7 +12,9 @@ analysed with ``--data-dir data/HANCOCK_survival_embeddings --output-dir output/
 
 Outputs (in --output-dir): survival_results.csv, proportions_results.csv,
 wilcoxon_results.csv, modality_fractions.csv, suggestions.csv (per evaluated patient and run)
-and tie_breaks.csv (which criterion decided the suggestions; --tie-break support only).
+tie_breaks.csv (which criterion decided the suggestions; --tie-break support only) and
+subgroup_sizes.csv (patients per AT modality before / in the evaluation year, deaths, and the
+POME-consistent / -inconsistent patients as median [min-max] over runs per embedding size).
 
 Ties in the neighbours' survival fraction are broken by the number of neighbours with the
 modality, then by their mean squared Euclidean distance (--tie-break support, default).
@@ -29,6 +31,9 @@ sys.path.insert(0, str(Path(__file__).parent.parent / 'src'))
 from pome_evaluation.survival_analysis import (TIE_BREAK_LEVELS, process_multi_file_analysis,
                                               compute_adjuvant_therapy_modality_fractions)
 from pome_evaluation.survival_statistics import perform_wilcoxon_tests
+from pome_evaluation.survival_data_processing import load_clinical, add_modality_column
+
+MODALITY_ROWS = ['No therapy', 'Systemic and radiotherapy', 'Only radiotherapy', 'Only systemic therapy']
 
 DEFAULT_DATA_DIR = 'data/HANCOCK_survival_embeddings_inductive'
 DEFAULT_OUTPUT_DIR = 'output/survival_inductive'
@@ -53,6 +58,7 @@ def write_decisions(decisions, output_dir):
     """Per-patient suggestions (suggestions.csv) and how often each criterion decided them."""
     import pandas as pd
     dec = pd.DataFrame(decisions)
+    dec['pome_consistent'] = (dec['actual'] == dec['suggested']).astype(int)
     dec.to_csv(output_dir / 'suggestions.csv', index=False)
     if dec['tie_level'].notna().any():
         counts = (dec.groupby('embedding_size')['tie_level'].value_counts()
@@ -61,6 +67,46 @@ def write_decisions(decisions, output_dir):
         counts.to_csv(output_dir / 'tie_breaks.csv')
         print('\nDeciding criterion of the suggestions (evaluated patients x runs):')
         print(counts.to_string())
+
+
+def write_subgroup_sizes(decisions, output_dir, year):
+    """Subgroup sizes per AT modality (subgroup_sizes.csv).
+
+    Fixed cohort sizes (patients diagnosed before / in ``year``, deaths in ``year``) and the
+    number of POME-consistent / -inconsistent ``year`` patients, as median [min-max] over the
+    runs of each embedding size. These are patient counts, not neighbour counts.
+    """
+    import pandas as pd
+    clin = add_modality_column(load_clinical())
+    y = clin['year_of_initial_diagnosis']
+    mod = clin['adjuvant_therapy_modality']
+    dead = clin['survival_status'].ne('living')
+    table = pd.DataFrame({
+        f'n < {year}': mod[y < year].value_counts(),
+        f'n {year}': mod[y == year].value_counts(),
+        f'deaths {year}': mod[(y == year) & dead].value_counts(),
+    }).fillna(0).astype(int)
+    table = table.reindex(MODALITY_ROWS)
+    table.loc['All'] = table.sum()
+
+    dec = pd.DataFrame(decisions)
+    dec['pome_consistent'] = dec['actual'] == dec['suggested']
+    files = dec[['embedding_size', 'file']].drop_duplicates()
+    for emb, emb_files in files.groupby('embedding_size')['file']:
+        for flag, label in ((True, 'consistent'), (False, 'inconsistent')):
+            sub = dec[(dec['embedding_size'] == emb) & (dec['pome_consistent'] == flag)]
+            counts = (sub.groupby(['file', 'actual']).size().unstack(fill_value=0)
+                      .reindex(index=emb_files, columns=MODALITY_ROWS, fill_value=0))
+            counts['All'] = counts.sum(axis=1)
+            table[f'd{emb} POME-{label}'] = [
+                f"{int(counts[m].median())} [{counts[m].min()}-{counts[m].max()}]"
+                if counts[m].median() == int(counts[m].median())
+                else f"{counts[m].median():.1f} [{counts[m].min()}-{counts[m].max()}]"
+                for m in table.index]
+    table.index.name = 'AT modality'
+    table.to_csv(output_dir / 'subgroup_sizes.csv')
+    print('\nSubgroup sizes (patients; POME columns: median [min-max] over runs):')
+    print(table.T.to_string())
 
 
 def main():
@@ -80,6 +126,7 @@ def main():
         decisions=decisions,
     )
     write_decisions(decisions, output_dir)
+    write_subgroup_sizes(decisions, output_dir, args.year)
 
     # Compute modality fractions for the evaluation year
     modality_fractions_df = compute_adjuvant_therapy_modality_fractions(year_filter=args.year)

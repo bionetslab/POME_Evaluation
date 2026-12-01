@@ -14,8 +14,8 @@ def create_survival_figure(results_df, proportions_df, wilcoxon_results_df, moda
     Panel B: Survivor fractions with suggestion status, annotated with p-values
     
     Args:
-        results_df: DataFrame with embedding_size, suggestion_followed, survived_frac, file
-        proportions_df: DataFrame with embedding_size, proportion_followed, file
+        results_df: DataFrame with embedding_size, pome_consistent, survived_frac, file
+        proportions_df: DataFrame with embedding_size, proportion_pome_consistent, file
         wilcoxon_results_df: DataFrame with test results including p-values
         modality_fractions_df: DataFrame with modality fractions for 2019 and years prior
         output_path: path to save PDF (if None, only displays)
@@ -93,9 +93,9 @@ def create_survival_figure(results_df, proportions_df, wilcoxon_results_df, moda
     axes['b'].tick_params(labelsize=ticklabelsize)
     axes['b'].text(0.0, 1.0, 'b', transform=axes['b'].transAxes + offset, fontsize=labelfontsize, fontweight='bold')
 
-    # Panel c: proportions of followed for 2019
+    # Panel c: proportions of POME-consistent patients for 2019
     proportions_df.modality = proportions_df.modality.map(mod2description_map)
-    sns.barplot(data=proportions_df, x='embedding_size', y='proportion_followed', hue='modality', 
+    sns.barplot(data=proportions_df, x='embedding_size', y='proportion_pome_consistent', hue='modality', 
                 hue_order=hue_order[:-1], dodge=True, ax=axes['c'], 
                 palette=sns.color_palette("husl", 5)[:-1], gap=0.2)
     axes['c'].set_xlabel('Embedding size', fontsize=xylabelsize)
@@ -107,11 +107,11 @@ def create_survival_figure(results_df, proportions_df, wilcoxon_results_df, moda
     axes['c'].text(0.0, 1.0, 'c', transform=axes['c'].transAxes + offset, fontsize=labelfontsize, fontweight='bold')
     
     # Panel d - g: survivor fractions by suggestion status for each modality, annotated with p-values
-    results_df.suggestion_followed = results_df.suggestion_followed.map({1: 'True', 0: 'False'})
+    results_df.pome_consistent = results_df.pome_consistent.map({1: 'True', 0: 'False'})
     for mod in ['No therapy', 'Systemic and radiotherapy', 'Only radiotherapy', 'All']:
         label = mod2label_map[mod]
         mod_subset = results_df[results_df['modality'] == mod]
-        sns.boxplot(data=mod_subset, x='embedding_size', y='survived_frac', hue='suggestion_followed', fill=False, ax=axes[label], 
+        sns.boxplot(data=mod_subset, x='embedding_size', y='survived_frac', hue='pome_consistent', fill=False, ax=axes[label], 
                     gap=0.2)
         axes[label].set_xlabel('Embedding size', fontsize=xylabelsize)
         axes[label].set_ylabel('5-year survival fraction', fontsize=xylabelsize)
