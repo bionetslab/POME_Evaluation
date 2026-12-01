@@ -84,7 +84,12 @@ def create_survival_figure(results_df, proportions_df, wilcoxon_results_df, moda
     axes['b'].set_ylabel('5-year survival\nfraction', fontsize=xylabelsize)
     axes['b'].set_yticks([0.0, 0.2, 0.4, 0.6, 0.8])
     axes['b'].set_title('5-year survival fractions\nby AT modality and year', fontsize=titlefontsize)
-    axes['b'].legend(title='AT modality', loc='lower center', bbox_to_anchor=(0.5, 1.55), ncol=2, fontsize=legendfontsize, title_fontsize=legendtitlefontsize)
+    # Shared legend of panels a and b, attached below panel a's x-axis label so that the
+    # constrained layout reserves space for it (attached above b's title it overlapped a).
+    handles, labels = axes['b'].get_legend_handles_labels()
+    axes['b'].get_legend().remove()
+    axes['a'].legend(handles, labels, title='AT modality', loc='upper center', bbox_to_anchor=(0.5, 0.0),
+                     borderaxespad=3.6, ncol=2, fontsize=legendfontsize, title_fontsize=legendtitlefontsize)
     axes['b'].tick_params(labelsize=ticklabelsize)
     axes['b'].text(0.0, 1.0, 'b', transform=axes['b'].transAxes + offset, fontsize=labelfontsize, fontweight='bold')
 
@@ -96,7 +101,8 @@ def create_survival_figure(results_df, proportions_df, wilcoxon_results_df, moda
     axes['c'].set_xlabel('Embedding size', fontsize=xylabelsize)
     axes['c'].set_ylabel('Fraction POME-consistent', fontsize=xylabelsize)
     axes['c'].set_title('Fractions of patients with POME-\nconsistent AT modality (2019)', fontsize=titlefontsize)
-    axes['c'].legend(title='AT modality', loc='lower left', fontsize=legendfontsize, title_fontsize=legendtitlefontsize, ncol=2)
+    axes['c'].legend(title='AT modality', loc='lower left', fontsize=legendfontsize - 3,
+                     title_fontsize=legendtitlefontsize - 3, ncol=2, handlelength=1.5, columnspacing=1.0)
     axes['c'].tick_params(labelsize=ticklabelsize)
     axes['c'].text(0.0, 1.0, 'c', transform=axes['c'].transAxes + offset, fontsize=labelfontsize, fontweight='bold')
     
@@ -109,12 +115,25 @@ def create_survival_figure(results_df, proportions_df, wilcoxon_results_df, moda
                     gap=0.2)
         axes[label].set_xlabel('Embedding size', fontsize=xylabelsize)
         axes[label].set_ylabel('5-year survival fraction', fontsize=xylabelsize)
-        axes[label].set_yticks([0.5, 0.6, 0.7, 0.8, 0.9,1.0])
+        # Default range 0.45-1.1 (ticks 0.5-1.0); extend it downwards when a panel has lower
+        # values (small groups, e.g. ART only, can reach 0.0) instead of clipping them.
+        data_min = mod_subset['survived_frac'].min()
+        if pd.notna(data_min) and data_min < 0.5:
+            ylim_bottom = np.floor(data_min * 5) / 5 - 0.05
+            yticks = np.round(np.arange(ylim_bottom + 0.05, 1.0001, 0.2), 1)
+        else:
+            ylim_bottom = 0.45
+            yticks = [0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+        axes[label].set_yticks(yticks)
         mod_label = mod2description_map[mod]
         if mod_label == 'all':
             mod_label = 'all AT modalities'
         axes[label].set_title(f'5-year survival fractions\n(2019, {mod_label})', fontsize=titlefontsize)
-        axes[label].legend(title='AT modality\nPOME-consistent', fontsize=legendfontsize, title_fontsize=legendtitlefontsize, loc='lower left')
+        if ylim_bottom < 0.45:
+            # the extended panel has data in every corner; its legend repeats those of the others
+            axes[label].get_legend().remove()
+        else:
+            axes[label].legend(title='AT modality\nPOME-consistent', fontsize=legendfontsize, title_fontsize=legendtitlefontsize, loc='lower left')
         axes[label].tick_params(labelsize=ticklabelsize)
         
         # Add p-value annotations from Wilcoxon test below the boxplots
@@ -122,9 +141,9 @@ def create_survival_figure(results_df, proportions_df, wilcoxon_results_df, moda
             embedding_sizes_sorted = sorted(mod_subset['embedding_size'].unique())
             
             # Adjust y-axis to make room for annotations below
-            axes[label].set_ylim(0.45, 1.1)
+            axes[label].set_ylim(ylim_bottom, 1.0 + 0.18 * (1.0 - ylim_bottom))
             
-            y_pos = 1.05  # Position above the boxplots
+            y_pos = 1.0 + 0.09 * (1.0 - ylim_bottom)  # above the boxplots (1.05 for the default range)
             
             for idx, emb_size in enumerate(embedding_sizes_sorted):
                 wilcoxon_results_df_mod = wilcoxon_results_df[wilcoxon_results_df['modality'] == mod]
