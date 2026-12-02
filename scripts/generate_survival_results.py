@@ -13,7 +13,7 @@ analysed with ``--data-dir data/HANCOCK_survival_embeddings --output-dir output/
 Outputs (in --output-dir): survival_results.csv, proportions_results.csv,
 wilcoxon_results.csv, modality_fractions.csv, suggestions.csv (per evaluated patient and run)
 tie_breaks.csv (which criterion decided the suggestions; --tie-break support only) and
-subgroup_sizes.csv (patients per AT modality before / in the evaluation year, deaths, and the
+subgroup_sizes.csv + subgroup_sizes.tex (patients per AT modality before / in the evaluation year, deaths, and the
 POME-consistent / -inconsistent patients as median [min-max] over runs per embedding size).
 
 Ties in the neighbours' survival fraction are broken by the number of neighbours with the
@@ -82,9 +82,9 @@ def write_subgroup_sizes(decisions, output_dir, year):
     mod = clin['adjuvant_therapy_modality']
     dead = clin['survival_status'].ne('living')
     table = pd.DataFrame({
-        f'n < {year}': mod[y < year].value_counts(),
-        f'n {year}': mod[y == year].value_counts(),
-        f'deaths {year}': mod[(y == year) & dead].value_counts(),
+        f'Patients before {year}': mod[y < year].value_counts(),
+        f'Query patients from {year}': mod[y == year].value_counts(),
+        f'Deaths in {year}': mod[(y == year) & dead].value_counts(),
     }).fillna(0).astype(int)
     table = table.reindex(MODALITY_ROWS)
     table.loc['All'] = table.sum()
@@ -98,15 +98,33 @@ def write_subgroup_sizes(decisions, output_dir, year):
             counts = (sub.groupby(['file', 'actual']).size().unstack(fill_value=0)
                       .reindex(index=emb_files, columns=MODALITY_ROWS, fill_value=0))
             counts['All'] = counts.sum(axis=1)
-            table[f'd{emb} POME-{label}'] = [
+            table[f'POME-{label} (d={emb})'] = [
                 f"{int(counts[m].median())} [{counts[m].min()}-{counts[m].max()}]"
                 if counts[m].median() == int(counts[m].median())
                 else f"{counts[m].median():.1f} [{counts[m].min()}-{counts[m].max()}]"
                 for m in table.index]
     table.index.name = 'AT modality'
     table.to_csv(output_dir / 'subgroup_sizes.csv')
-    print('\nSubgroup sizes (patients; POME columns: median [min-max] over runs):')
+    (output_dir / 'subgroup_sizes.tex').write_text(subgroup_sizes_latex(table.T))
+    print('\nSubgroup sizes (patients; POME rows: median [min-max] over runs):')
     print(table.T.to_string())
+
+
+def subgroup_sizes_latex(table):
+    """Booktabs tabular of the transposed subgroup table (rows: quantities, columns: AT modality)."""
+    def cell(v):  # "13 [9-16]" -> "13 [9--16]"
+        s = str(v)
+        return s.replace('-', '--') if '[' in s else s
+
+    cols = list(table.columns)
+    lines = [r'\begin{tabular}{l' + 'r' * len(cols) + '}', r'\toprule',
+             ' & '.join(['AT modality'] + [c.replace('&', r'\&') for c in cols]) + r' \\', r'\midrule']
+    for i, (name, row) in enumerate(table.iterrows()):
+        if i >= 3 and (i - 3) % 2 == 0:  # separate cohort rows and each embedding size
+            lines.append(r'\midrule')
+        lines.append(' & '.join([name] + [cell(v) for v in row]) + r' \\')
+    lines += [r'\bottomrule', r'\end{tabular}', '']
+    return '\n'.join(lines)
 
 
 def main():
