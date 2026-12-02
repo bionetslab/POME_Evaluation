@@ -105,25 +105,33 @@ def write_subgroup_sizes(decisions, output_dir, year):
                 for m in table.index]
     table.index.name = 'AT modality'
     table.to_csv(output_dir / 'subgroup_sizes.csv')
-    (output_dir / 'subgroup_sizes.tex').write_text(subgroup_sizes_latex(table.T))
+    (output_dir / 'subgroup_sizes.tex').write_text(subgroup_sizes_latex(table.T, year))
     print('\nSubgroup sizes (patients; POME rows: median [min-max] over runs):')
     print(table.T.to_string())
 
 
-def subgroup_sizes_latex(table):
-    """Booktabs tabular of the transposed subgroup table (rows: quantities, columns: AT modality)."""
+def subgroup_sizes_latex(table, year=2019):
+    """LaTeX table (tabularx/booktabs, manuscript style) of the transposed subgroup table."""
     def cell(v):  # "13 [9-16]" -> "13 [9--16]"
         s = str(v)
         return s.replace('-', '--') if '[' in s else s
 
     cols = list(table.columns)
-    lines = [r'\begin{tabular}{l' + 'r' * len(cols) + '}', r'\toprule',
+    caption = (f'Subgroup sizes of the adjuvant therapy modality recommendation study. Numbers of patients '
+               f'diagnosed before {year} (reference patients), of query patients diagnosed in {year}, and of '
+               f'deaths among the query patients per adjuvant therapy (AT) modality. POME-consistent '
+               f'(-inconsistent): query patients whose received AT modality equals (differs from) the '
+               f'POME-based suggestion, given as median [min--max] over the 10 runs per embedding '
+               f'dimensionality $d$.')
+    lines = [r'\begin{table}[thb]', r'\centering',
+             r'\caption[Subgroup sizes of the adjuvant therapy modality recommendation study.]{' + caption + '}',
+             r'\begin{tabularx}{\linewidth}{l' + 'X' * len(cols) + '}', r'\toprule',
              ' & '.join(['AT modality'] + [c.replace('&', r'\&') for c in cols]) + r' \\', r'\midrule']
     for i, (name, row) in enumerate(table.iterrows()):
         if i >= 3 and (i - 3) % 2 == 0:  # separate cohort rows and each embedding size
             lines.append(r'\midrule')
         lines.append(' & '.join([name] + [cell(v) for v in row]) + r' \\')
-    lines += [r'\bottomrule', r'\end{tabular}', '']
+    lines += [r'\bottomrule', r'\end{tabularx}', r'\end{table}', '']
     return '\n'.join(lines)
 
 
