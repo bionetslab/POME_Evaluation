@@ -1,0 +1,5 @@
+embedding_size,fraction,support,distance,unresolved
+16,249,110,21,0
+32,251,112,17,0
+64,232,135,13,0
+all,732,357,51,0

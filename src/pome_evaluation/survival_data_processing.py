@@ -13,8 +13,7 @@ HANCOCK_GRAPH = os.path.join(INPUT_DATASETS, 'hancock_wo_targets_graph.tsv')
 # features + outcome + therapy columns, rows 'Patient_<k>' (k = graph sample id), -99 = missing
 HANCOCK_CLINICAL_SOURCE = os.path.join(INPUT_DATASETS, 'hancock_with_targets_and_therapy.tsv')
 
-# The 29 outcome / follow-up / therapy columns of the use case (same set and order as in
-# the original data/HANCOCK_survival_embeddings/*.tsv files).
+# The 29 outcome / follow-up / therapy columns of the use case.
 CLINICAL_COLUMNS = [
     'days_to_rfs_event', 'rfs_event', 'adjuvant_systemic_therapy', 'first_treatment_modality',
     'days_to_metastasis_1', 'adjuvant_treatment_intent', 'adjuvant_radiotherapy_modality',
@@ -45,9 +44,7 @@ def load_clinical(path=HANCOCK_CLINICAL_SOURCE):
 
     Reads ``hancock_with_targets_and_therapy.tsv`` (rows ``Patient_<k>``, NOT sorted by k),
     maps ``Patient_<k>`` -> ``k`` (= the sample column name in ``hancock_wo_targets_graph.tsv``),
-    turns the -99 missing code into NaN and decodes the integer-coded outcome columns. The
-    result equals the clinical columns of the original ``data/HANCOCK_survival_embeddings``
-    files (checked on all 29 columns x 763 patients).
+    turns the -99 missing code into NaN and decodes the integer-coded outcome columns.
     """
     df = pd.read_csv(path, sep='\t', index_col=0)
     df.index = df.index.str.replace('Patient_', '', regex=False).astype(int)

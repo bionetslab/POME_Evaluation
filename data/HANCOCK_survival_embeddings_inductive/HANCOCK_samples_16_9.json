@@ -1,0 +1,11 @@
+{
+ "dim": 16,
+ "run": 9,
+ "seed": 51,
+ "test_year": 2019,
+ "n_train": 725,
+ "n_test": 38,
+ "selected_epochs": 150,
+ "budget": null,
+ "runtime_s": 17.9
+}

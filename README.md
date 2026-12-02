@@ -223,9 +223,17 @@ initialization ablations use the logistic regression on the raw (not z-scored) e
 The earlier transductive versions of the figures are retained for comparison: `scripts/plot_fig3_linear_probing.ipynb` and `scripts/plot_type_combination_effect.ipynb`, fed by the `src/pome_evaluation/analyze_*_embedding_separability.ipynb` notebooks via `output/supervised/`.
 
 ### Survival analysis on HANCOCK
-Simply run
+Adjuvant therapy (AT) modality recommendation: each patient diagnosed in 2019 gets the AT modality
+with the highest survival fraction among its 10 nearest neighbours diagnosed earlier (ties: more
+neighbours, then smaller mean distance). POME is used inductively: it is fit on the patients diagnosed
+before 2019 and the 2019 patients are embedded with `transform()` (sizes 16/32/64, 10 runs each).
 ```bash
-python scripts/generate_survival_figure.py
+# 1. inductive embeddings (GPU, one job per size) -> data/HANCOCK_survival_embeddings_inductive/
+container/submit_survival_embeddings.sh
+# 2. result tables (CPU) -> output/survival_inductive/*.csv, subgroup_sizes.tex
+container/run.sh scripts/generate_survival_results.py
+# 3. figure (CPU) -> output/survival_inductive/survival_analysis.pdf
+container/run.sh scripts/generate_survival_figure.py
 ```
 
 ### Exploratory analysis of variable embeddings

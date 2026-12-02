@@ -7,17 +7,16 @@ recommendations, and writes result CSV files for downstream plotting.
 
 Defaults: the inductive POME embeddings of ``scripts/generate_survival_embeddings.py``
 (``data/HANCOCK_survival_embeddings_inductive``) -> ``output/survival_inductive/``. The k-NN
-uses all ``dim_*`` columns of each file. The original transductive embeddings can still be
-analysed with ``--data-dir data/HANCOCK_survival_embeddings --output-dir output/survival_transductive``.
+uses all ``dim_*`` columns of each file.
 
 Outputs (in --output-dir): survival_results.csv, proportions_results.csv,
 wilcoxon_results.csv, modality_fractions.csv, suggestions.csv (per evaluated patient and run)
-tie_breaks.csv (which criterion decided the suggestions; --tie-break support only) and
+tie_breaks.csv (which criterion decided the suggestions) and
 subgroup_sizes.csv + subgroup_sizes.tex (patients per AT modality before / in the evaluation year, deaths, and the
 POME-consistent / -inconsistent patients as median [min-max] over runs per embedding size).
 
 Ties in the neighbours' survival fraction are broken by the number of neighbours with the
-modality, then by their mean squared Euclidean distance (--tie-break support, default).
+modality, then by their mean squared Euclidean distance.
 
 Usage: container/run.sh scripts/generate_survival_results.py [--data-dir D] [--output-dir O]
 """
@@ -25,7 +24,7 @@ import argparse
 import sys
 from pathlib import Path
 
-# Add src to path so we can import hancock_survival modules
+# Add src to path so we can import pome_evaluation modules
 sys.path.insert(0, str(Path(__file__).parent.parent / 'src'))
 
 from pome_evaluation.survival_analysis import (TIE_BREAK_LEVELS, process_multi_file_analysis,
@@ -46,9 +45,6 @@ def parse_args():
                         help='folder with HANCOCK_samples_<dim>_<run>.tsv files')
     parser.add_argument('--output-dir', default=DEFAULT_OUTPUT_DIR)
     parser.add_argument('--n-neighbors', type=int, default=10)
-    parser.add_argument('--tie-break', choices=['support', 'index'], default='support',
-                        help='ties in the neighbours\' survival fraction: support = more neighbours,\n'
-                             'then smaller mean distance (default); index = legacy (first in patient order)')
     parser.add_argument('--year', type=int, default=2019,
                         help='year of diagnosis of the evaluated patients (default: 2019)')
     return parser.parse_args()
@@ -142,13 +138,12 @@ def main():
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    print(f"Processing multi-file analysis ({data_glob}, tie-break {args.tie_break})...")
+    print(f"Processing multi-file analysis ({data_glob})...")
     decisions = []
     results_df, proportions_df = process_multi_file_analysis(
         data_glob,
         year_filter=args.year,
         n_neighbors=args.n_neighbors,
-        tie_break=args.tie_break,
         decisions=decisions,
     )
     write_decisions(decisions, output_dir)

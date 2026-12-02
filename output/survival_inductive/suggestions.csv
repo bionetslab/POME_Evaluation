@@ -1,0 +1,1141 @@
+file,embedding_size,patient,actual,suggested,survival_status,tie_level,pome_consistent
+HANCOCK_samples_16_0.tsv,16,3,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_16_0.tsv,16,66,No therapy,No therapy,deceased,fraction,1
+HANCOCK_samples_16_0.tsv,16,80,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_0.tsv,16,87,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_0.tsv,16,156,Systemic and radiotherapy,Only radiotherapy,living,distance,0
+HANCOCK_samples_16_0.tsv,16,164,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_16_0.tsv,16,170,Only radiotherapy,Only radiotherapy,deceased,fraction,1
+HANCOCK_samples_16_0.tsv,16,176,Systemic and radiotherapy,No therapy,deceased,support,0
+HANCOCK_samples_16_0.tsv,16,178,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_0.tsv,16,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_16_0.tsv,16,203,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_0.tsv,16,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_0.tsv,16,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_0.tsv,16,243,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_16_0.tsv,16,273,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_0.tsv,16,297,Systemic and radiotherapy,No therapy,deceased,fraction,0
+HANCOCK_samples_16_0.tsv,16,308,Only radiotherapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_16_0.tsv,16,310,Only radiotherapy,Systemic and radiotherapy,living,support,0
+HANCOCK_samples_16_0.tsv,16,313,Only radiotherapy,Only radiotherapy,living,distance,1
+HANCOCK_samples_16_0.tsv,16,442,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_16_0.tsv,16,445,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_16_0.tsv,16,450,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_0.tsv,16,499,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_0.tsv,16,518,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_0.tsv,16,521,Systemic and radiotherapy,Systemic and radiotherapy,deceased,fraction,1
+HANCOCK_samples_16_0.tsv,16,539,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_16_0.tsv,16,562,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_0.tsv,16,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_0.tsv,16,595,No therapy,Systemic and radiotherapy,living,distance,0
+HANCOCK_samples_16_0.tsv,16,598,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_16_0.tsv,16,676,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_0.tsv,16,681,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_16_0.tsv,16,683,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_0.tsv,16,688,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_16_0.tsv,16,696,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_0.tsv,16,718,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_0.tsv,16,723,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_16_0.tsv,16,750,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_1.tsv,16,3,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_16_1.tsv,16,66,No therapy,Systemic and radiotherapy,deceased,fraction,0
+HANCOCK_samples_16_1.tsv,16,80,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_1.tsv,16,87,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_16_1.tsv,16,156,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_1.tsv,16,164,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_16_1.tsv,16,170,Only radiotherapy,Only radiotherapy,deceased,fraction,1
+HANCOCK_samples_16_1.tsv,16,176,Systemic and radiotherapy,No therapy,deceased,fraction,0
+HANCOCK_samples_16_1.tsv,16,178,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_1.tsv,16,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_16_1.tsv,16,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_1.tsv,16,223,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_1.tsv,16,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_1.tsv,16,243,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_16_1.tsv,16,273,No therapy,No therapy,living,distance,1
+HANCOCK_samples_16_1.tsv,16,297,Systemic and radiotherapy,Systemic and radiotherapy,deceased,fraction,1
+HANCOCK_samples_16_1.tsv,16,308,Only radiotherapy,Only radiotherapy,living,distance,1
+HANCOCK_samples_16_1.tsv,16,310,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_16_1.tsv,16,313,Only radiotherapy,Only radiotherapy,living,fraction,1
+HANCOCK_samples_16_1.tsv,16,442,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_16_1.tsv,16,445,Only radiotherapy,Only radiotherapy,living,fraction,1
+HANCOCK_samples_16_1.tsv,16,450,No therapy,Systemic and radiotherapy,living,support,0
+HANCOCK_samples_16_1.tsv,16,499,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_1.tsv,16,518,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_1.tsv,16,521,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_16_1.tsv,16,539,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_16_1.tsv,16,562,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_1.tsv,16,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_1.tsv,16,595,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_16_1.tsv,16,598,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_16_1.tsv,16,676,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_1.tsv,16,681,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_16_1.tsv,16,683,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_1.tsv,16,688,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_16_1.tsv,16,696,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_1.tsv,16,718,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_1.tsv,16,723,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_16_1.tsv,16,750,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_2.tsv,16,3,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_16_2.tsv,16,66,No therapy,No therapy,deceased,fraction,1
+HANCOCK_samples_16_2.tsv,16,80,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_2.tsv,16,87,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_2.tsv,16,156,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_16_2.tsv,16,164,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_2.tsv,16,170,Only radiotherapy,No therapy,deceased,support,0
+HANCOCK_samples_16_2.tsv,16,176,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_16_2.tsv,16,178,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_2.tsv,16,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_16_2.tsv,16,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_2.tsv,16,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_2.tsv,16,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_2.tsv,16,243,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_16_2.tsv,16,273,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_2.tsv,16,297,Systemic and radiotherapy,Systemic and radiotherapy,deceased,support,1
+HANCOCK_samples_16_2.tsv,16,308,Only radiotherapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_16_2.tsv,16,310,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_16_2.tsv,16,313,Only radiotherapy,Only radiotherapy,living,fraction,1
+HANCOCK_samples_16_2.tsv,16,442,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_16_2.tsv,16,445,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_16_2.tsv,16,450,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_2.tsv,16,499,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_2.tsv,16,518,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_2.tsv,16,521,Systemic and radiotherapy,No therapy,deceased,fraction,0
+HANCOCK_samples_16_2.tsv,16,539,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_16_2.tsv,16,562,No therapy,Only radiotherapy,living,support,0
+HANCOCK_samples_16_2.tsv,16,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_2.tsv,16,595,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_2.tsv,16,598,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_16_2.tsv,16,676,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_2.tsv,16,681,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_2.tsv,16,683,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_2.tsv,16,688,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_16_2.tsv,16,696,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_2.tsv,16,718,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_2.tsv,16,723,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_16_2.tsv,16,750,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_3.tsv,16,3,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_16_3.tsv,16,66,No therapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_16_3.tsv,16,80,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_3.tsv,16,87,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_16_3.tsv,16,156,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_16_3.tsv,16,164,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_3.tsv,16,170,Only radiotherapy,Only radiotherapy,deceased,support,1
+HANCOCK_samples_16_3.tsv,16,176,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_16_3.tsv,16,178,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_3.tsv,16,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_16_3.tsv,16,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_3.tsv,16,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_3.tsv,16,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_3.tsv,16,243,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_16_3.tsv,16,273,No therapy,Only radiotherapy,living,support,0
+HANCOCK_samples_16_3.tsv,16,297,Systemic and radiotherapy,Systemic and radiotherapy,deceased,support,1
+HANCOCK_samples_16_3.tsv,16,308,Only radiotherapy,Systemic and radiotherapy,living,support,0
+HANCOCK_samples_16_3.tsv,16,310,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_16_3.tsv,16,313,Only radiotherapy,Only radiotherapy,living,fraction,1
+HANCOCK_samples_16_3.tsv,16,442,Systemic and radiotherapy,No therapy,living,distance,0
+HANCOCK_samples_16_3.tsv,16,445,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_16_3.tsv,16,450,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_3.tsv,16,499,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_3.tsv,16,518,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_3.tsv,16,521,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_16_3.tsv,16,539,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_16_3.tsv,16,562,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_3.tsv,16,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_3.tsv,16,595,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_3.tsv,16,598,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_16_3.tsv,16,676,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_3.tsv,16,681,Systemic and radiotherapy,Systemic and radiotherapy,living,distance,1
+HANCOCK_samples_16_3.tsv,16,683,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_3.tsv,16,688,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_16_3.tsv,16,696,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_3.tsv,16,718,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_3.tsv,16,723,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_16_3.tsv,16,750,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_4.tsv,16,3,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_16_4.tsv,16,66,No therapy,No therapy,deceased,fraction,1
+HANCOCK_samples_16_4.tsv,16,80,No therapy,Only radiotherapy,living,distance,0
+HANCOCK_samples_16_4.tsv,16,87,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_4.tsv,16,156,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_4.tsv,16,164,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_4.tsv,16,170,Only radiotherapy,No therapy,deceased,support,0
+HANCOCK_samples_16_4.tsv,16,176,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_16_4.tsv,16,178,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_4.tsv,16,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_16_4.tsv,16,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_4.tsv,16,223,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_4.tsv,16,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_4.tsv,16,243,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_16_4.tsv,16,273,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_4.tsv,16,297,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_16_4.tsv,16,308,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_16_4.tsv,16,310,Only radiotherapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_16_4.tsv,16,313,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_16_4.tsv,16,442,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_16_4.tsv,16,445,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_16_4.tsv,16,450,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_4.tsv,16,499,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_4.tsv,16,518,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_4.tsv,16,521,Systemic and radiotherapy,Systemic and radiotherapy,deceased,fraction,1
+HANCOCK_samples_16_4.tsv,16,539,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_16_4.tsv,16,562,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_4.tsv,16,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_4.tsv,16,595,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_4.tsv,16,598,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_16_4.tsv,16,676,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_4.tsv,16,681,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_16_4.tsv,16,683,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_4.tsv,16,688,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_16_4.tsv,16,696,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_4.tsv,16,718,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_4.tsv,16,723,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_16_4.tsv,16,750,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_5.tsv,16,3,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_16_5.tsv,16,66,No therapy,No therapy,deceased,fraction,1
+HANCOCK_samples_16_5.tsv,16,80,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_5.tsv,16,87,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_5.tsv,16,156,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_5.tsv,16,164,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_5.tsv,16,170,Only radiotherapy,Only radiotherapy,deceased,fraction,1
+HANCOCK_samples_16_5.tsv,16,176,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_16_5.tsv,16,178,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_5.tsv,16,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_16_5.tsv,16,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_5.tsv,16,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_5.tsv,16,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_5.tsv,16,243,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_16_5.tsv,16,273,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_5.tsv,16,297,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_16_5.tsv,16,308,Only radiotherapy,No therapy,living,support,0
+HANCOCK_samples_16_5.tsv,16,310,Only radiotherapy,Systemic and radiotherapy,living,distance,0
+HANCOCK_samples_16_5.tsv,16,313,Only radiotherapy,Only radiotherapy,living,fraction,1
+HANCOCK_samples_16_5.tsv,16,442,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_16_5.tsv,16,445,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_16_5.tsv,16,450,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_5.tsv,16,499,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_5.tsv,16,518,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_5.tsv,16,521,Systemic and radiotherapy,Only radiotherapy,deceased,distance,0
+HANCOCK_samples_16_5.tsv,16,539,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_16_5.tsv,16,562,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_5.tsv,16,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_5.tsv,16,595,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_5.tsv,16,598,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_5.tsv,16,676,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_5.tsv,16,681,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_16_5.tsv,16,683,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_5.tsv,16,688,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_16_5.tsv,16,696,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_5.tsv,16,718,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_5.tsv,16,723,Systemic and radiotherapy,Systemic and radiotherapy,living,distance,1
+HANCOCK_samples_16_5.tsv,16,750,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_6.tsv,16,3,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_16_6.tsv,16,66,No therapy,Systemic and radiotherapy,deceased,fraction,0
+HANCOCK_samples_16_6.tsv,16,80,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_6.tsv,16,87,Systemic and radiotherapy,No therapy,living,distance,0
+HANCOCK_samples_16_6.tsv,16,156,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_16_6.tsv,16,164,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_6.tsv,16,170,Only radiotherapy,No therapy,deceased,support,0
+HANCOCK_samples_16_6.tsv,16,176,Systemic and radiotherapy,No therapy,deceased,fraction,0
+HANCOCK_samples_16_6.tsv,16,178,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_6.tsv,16,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_16_6.tsv,16,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_6.tsv,16,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_6.tsv,16,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_6.tsv,16,243,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_6.tsv,16,273,No therapy,Systemic and radiotherapy,living,support,0
+HANCOCK_samples_16_6.tsv,16,297,Systemic and radiotherapy,Systemic and radiotherapy,deceased,fraction,1
+HANCOCK_samples_16_6.tsv,16,308,Only radiotherapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_16_6.tsv,16,310,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_16_6.tsv,16,313,Only radiotherapy,No therapy,living,support,0
+HANCOCK_samples_16_6.tsv,16,442,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_16_6.tsv,16,445,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_16_6.tsv,16,450,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_6.tsv,16,499,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_6.tsv,16,518,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_6.tsv,16,521,Systemic and radiotherapy,Systemic and radiotherapy,deceased,fraction,1
+HANCOCK_samples_16_6.tsv,16,539,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_16_6.tsv,16,562,No therapy,Only radiotherapy,living,distance,0
+HANCOCK_samples_16_6.tsv,16,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_6.tsv,16,595,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_16_6.tsv,16,598,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_6.tsv,16,676,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_6.tsv,16,681,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_6.tsv,16,683,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_6.tsv,16,688,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_16_6.tsv,16,696,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_6.tsv,16,718,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_16_6.tsv,16,723,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_16_6.tsv,16,750,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_7.tsv,16,3,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_16_7.tsv,16,66,No therapy,No therapy,deceased,support,1
+HANCOCK_samples_16_7.tsv,16,80,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_7.tsv,16,87,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_7.tsv,16,156,Systemic and radiotherapy,Systemic and radiotherapy,living,distance,1
+HANCOCK_samples_16_7.tsv,16,164,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_7.tsv,16,170,Only radiotherapy,Systemic and radiotherapy,deceased,support,0
+HANCOCK_samples_16_7.tsv,16,176,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_16_7.tsv,16,178,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_7.tsv,16,185,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_7.tsv,16,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_7.tsv,16,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_7.tsv,16,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_7.tsv,16,243,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_7.tsv,16,273,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_7.tsv,16,297,Systemic and radiotherapy,Systemic and radiotherapy,deceased,support,1
+HANCOCK_samples_16_7.tsv,16,308,Only radiotherapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_16_7.tsv,16,310,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_16_7.tsv,16,313,Only radiotherapy,Only radiotherapy,living,fraction,1
+HANCOCK_samples_16_7.tsv,16,442,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_16_7.tsv,16,445,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_16_7.tsv,16,450,No therapy,Only radiotherapy,living,distance,0
+HANCOCK_samples_16_7.tsv,16,499,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_7.tsv,16,518,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_7.tsv,16,521,Systemic and radiotherapy,Systemic and radiotherapy,deceased,fraction,1
+HANCOCK_samples_16_7.tsv,16,539,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_16_7.tsv,16,562,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_7.tsv,16,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_7.tsv,16,595,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_7.tsv,16,598,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_16_7.tsv,16,676,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_7.tsv,16,681,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_7.tsv,16,683,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_7.tsv,16,688,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_16_7.tsv,16,696,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_7.tsv,16,718,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_7.tsv,16,723,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_16_7.tsv,16,750,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_8.tsv,16,3,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_8.tsv,16,66,No therapy,No therapy,deceased,support,1
+HANCOCK_samples_16_8.tsv,16,80,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_8.tsv,16,87,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_16_8.tsv,16,156,Systemic and radiotherapy,Systemic and radiotherapy,living,distance,1
+HANCOCK_samples_16_8.tsv,16,164,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_8.tsv,16,170,Only radiotherapy,Only radiotherapy,deceased,fraction,1
+HANCOCK_samples_16_8.tsv,16,176,Systemic and radiotherapy,No therapy,deceased,fraction,0
+HANCOCK_samples_16_8.tsv,16,178,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_16_8.tsv,16,185,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_8.tsv,16,203,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_8.tsv,16,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_8.tsv,16,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_8.tsv,16,243,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_8.tsv,16,273,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_8.tsv,16,297,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_16_8.tsv,16,308,Only radiotherapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_16_8.tsv,16,310,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_16_8.tsv,16,313,Only radiotherapy,Only radiotherapy,living,distance,1
+HANCOCK_samples_16_8.tsv,16,442,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_16_8.tsv,16,445,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_16_8.tsv,16,450,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_8.tsv,16,499,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_8.tsv,16,518,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_8.tsv,16,521,Systemic and radiotherapy,No therapy,deceased,fraction,0
+HANCOCK_samples_16_8.tsv,16,539,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_16_8.tsv,16,562,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_8.tsv,16,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_8.tsv,16,595,No therapy,Systemic and radiotherapy,living,support,0
+HANCOCK_samples_16_8.tsv,16,598,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_16_8.tsv,16,676,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_8.tsv,16,681,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_16_8.tsv,16,683,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_8.tsv,16,688,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_16_8.tsv,16,696,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_8.tsv,16,718,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_8.tsv,16,723,Systemic and radiotherapy,Systemic and radiotherapy,living,distance,1
+HANCOCK_samples_16_8.tsv,16,750,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_9.tsv,16,3,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_16_9.tsv,16,66,No therapy,Systemic and radiotherapy,deceased,fraction,0
+HANCOCK_samples_16_9.tsv,16,80,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_16_9.tsv,16,87,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_9.tsv,16,156,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_9.tsv,16,164,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_16_9.tsv,16,170,Only radiotherapy,No therapy,deceased,distance,0
+HANCOCK_samples_16_9.tsv,16,176,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_16_9.tsv,16,178,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_9.tsv,16,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_16_9.tsv,16,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_9.tsv,16,223,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_9.tsv,16,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_9.tsv,16,243,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_16_9.tsv,16,273,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_9.tsv,16,297,Systemic and radiotherapy,Systemic and radiotherapy,deceased,support,1
+HANCOCK_samples_16_9.tsv,16,308,Only radiotherapy,No therapy,living,support,0
+HANCOCK_samples_16_9.tsv,16,310,Only radiotherapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_16_9.tsv,16,313,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_16_9.tsv,16,442,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_16_9.tsv,16,445,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_16_9.tsv,16,450,No therapy,No therapy,living,support,1
+HANCOCK_samples_16_9.tsv,16,499,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_9.tsv,16,518,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_9.tsv,16,521,Systemic and radiotherapy,No therapy,deceased,fraction,0
+HANCOCK_samples_16_9.tsv,16,539,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_16_9.tsv,16,562,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_9.tsv,16,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_9.tsv,16,595,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_9.tsv,16,598,Systemic and radiotherapy,Only radiotherapy,living,distance,0
+HANCOCK_samples_16_9.tsv,16,676,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_9.tsv,16,681,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_16_9.tsv,16,683,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_16_9.tsv,16,688,Systemic and radiotherapy,Systemic and radiotherapy,living,distance,1
+HANCOCK_samples_16_9.tsv,16,696,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_9.tsv,16,718,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_16_9.tsv,16,723,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_16_9.tsv,16,750,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_0.tsv,32,3,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_32_0.tsv,32,66,No therapy,No therapy,deceased,fraction,1
+HANCOCK_samples_32_0.tsv,32,80,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_0.tsv,32,87,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_0.tsv,32,156,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_0.tsv,32,164,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_0.tsv,32,170,Only radiotherapy,Only radiotherapy,deceased,fraction,1
+HANCOCK_samples_32_0.tsv,32,176,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_32_0.tsv,32,178,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_0.tsv,32,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_32_0.tsv,32,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_0.tsv,32,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_0.tsv,32,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_0.tsv,32,243,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_0.tsv,32,273,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_0.tsv,32,297,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_32_0.tsv,32,308,Only radiotherapy,Only radiotherapy,living,fraction,1
+HANCOCK_samples_32_0.tsv,32,310,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_0.tsv,32,313,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_0.tsv,32,442,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_32_0.tsv,32,445,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_0.tsv,32,450,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_0.tsv,32,499,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_0.tsv,32,518,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_0.tsv,32,521,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_32_0.tsv,32,539,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_32_0.tsv,32,562,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_0.tsv,32,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_0.tsv,32,595,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_0.tsv,32,598,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_32_0.tsv,32,676,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_0.tsv,32,681,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_0.tsv,32,683,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_0.tsv,32,688,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_32_0.tsv,32,696,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_0.tsv,32,718,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_0.tsv,32,723,Systemic and radiotherapy,Only radiotherapy,living,distance,0
+HANCOCK_samples_32_0.tsv,32,750,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_1.tsv,32,3,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_32_1.tsv,32,66,No therapy,Systemic and radiotherapy,deceased,support,0
+HANCOCK_samples_32_1.tsv,32,80,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_32_1.tsv,32,87,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_1.tsv,32,156,Systemic and radiotherapy,No therapy,living,distance,0
+HANCOCK_samples_32_1.tsv,32,164,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_1.tsv,32,170,Only radiotherapy,No therapy,deceased,support,0
+HANCOCK_samples_32_1.tsv,32,176,Systemic and radiotherapy,No therapy,deceased,support,0
+HANCOCK_samples_32_1.tsv,32,178,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_1.tsv,32,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_32_1.tsv,32,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_1.tsv,32,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_1.tsv,32,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_1.tsv,32,243,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_32_1.tsv,32,273,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_1.tsv,32,297,Systemic and radiotherapy,Systemic and radiotherapy,deceased,fraction,1
+HANCOCK_samples_32_1.tsv,32,308,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_1.tsv,32,310,Only radiotherapy,Systemic and radiotherapy,living,support,0
+HANCOCK_samples_32_1.tsv,32,313,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_1.tsv,32,442,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_32_1.tsv,32,445,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_1.tsv,32,450,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_1.tsv,32,499,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_32_1.tsv,32,518,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_1.tsv,32,521,Systemic and radiotherapy,No therapy,deceased,fraction,0
+HANCOCK_samples_32_1.tsv,32,539,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_1.tsv,32,562,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_1.tsv,32,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_1.tsv,32,595,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_1.tsv,32,598,Systemic and radiotherapy,Only radiotherapy,living,distance,0
+HANCOCK_samples_32_1.tsv,32,676,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_1.tsv,32,681,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_1.tsv,32,683,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_1.tsv,32,688,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_1.tsv,32,696,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_1.tsv,32,718,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_1.tsv,32,723,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_32_1.tsv,32,750,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_2.tsv,32,3,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_32_2.tsv,32,66,No therapy,Systemic and radiotherapy,deceased,fraction,0
+HANCOCK_samples_32_2.tsv,32,80,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_2.tsv,32,87,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_2.tsv,32,156,Systemic and radiotherapy,Systemic and radiotherapy,living,distance,1
+HANCOCK_samples_32_2.tsv,32,164,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_32_2.tsv,32,170,Only radiotherapy,Only radiotherapy,deceased,fraction,1
+HANCOCK_samples_32_2.tsv,32,176,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_32_2.tsv,32,178,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_2.tsv,32,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_32_2.tsv,32,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_2.tsv,32,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_2.tsv,32,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_2.tsv,32,243,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_32_2.tsv,32,273,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_2.tsv,32,297,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_32_2.tsv,32,308,Only radiotherapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_32_2.tsv,32,310,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_2.tsv,32,313,Only radiotherapy,No therapy,living,support,0
+HANCOCK_samples_32_2.tsv,32,442,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_32_2.tsv,32,445,Only radiotherapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_32_2.tsv,32,450,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_2.tsv,32,499,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_2.tsv,32,518,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_2.tsv,32,521,Systemic and radiotherapy,Systemic and radiotherapy,deceased,fraction,1
+HANCOCK_samples_32_2.tsv,32,539,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_32_2.tsv,32,562,No therapy,Only radiotherapy,living,support,0
+HANCOCK_samples_32_2.tsv,32,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_2.tsv,32,595,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_2.tsv,32,598,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_32_2.tsv,32,676,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_2.tsv,32,681,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_32_2.tsv,32,683,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_2.tsv,32,688,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_32_2.tsv,32,696,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_2.tsv,32,718,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_2.tsv,32,723,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_32_2.tsv,32,750,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_3.tsv,32,3,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_3.tsv,32,66,No therapy,No therapy,deceased,fraction,1
+HANCOCK_samples_32_3.tsv,32,80,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_3.tsv,32,87,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_3.tsv,32,156,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_32_3.tsv,32,164,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_3.tsv,32,170,Only radiotherapy,Only radiotherapy,deceased,fraction,1
+HANCOCK_samples_32_3.tsv,32,176,Systemic and radiotherapy,No therapy,deceased,support,0
+HANCOCK_samples_32_3.tsv,32,178,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_3.tsv,32,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_32_3.tsv,32,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_3.tsv,32,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_3.tsv,32,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_3.tsv,32,243,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_32_3.tsv,32,273,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_3.tsv,32,297,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_32_3.tsv,32,308,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_3.tsv,32,310,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_3.tsv,32,313,Only radiotherapy,No therapy,living,support,0
+HANCOCK_samples_32_3.tsv,32,442,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_32_3.tsv,32,445,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_3.tsv,32,450,No therapy,Systemic and radiotherapy,living,support,0
+HANCOCK_samples_32_3.tsv,32,499,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_3.tsv,32,518,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_3.tsv,32,521,Systemic and radiotherapy,No therapy,deceased,fraction,0
+HANCOCK_samples_32_3.tsv,32,539,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_32_3.tsv,32,562,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_3.tsv,32,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_3.tsv,32,595,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_3.tsv,32,598,Systemic and radiotherapy,Only radiotherapy,living,distance,0
+HANCOCK_samples_32_3.tsv,32,676,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_3.tsv,32,681,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_32_3.tsv,32,683,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_3.tsv,32,688,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_3.tsv,32,696,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_3.tsv,32,718,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_3.tsv,32,723,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_32_3.tsv,32,750,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_4.tsv,32,3,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_32_4.tsv,32,66,No therapy,Only radiotherapy,deceased,support,0
+HANCOCK_samples_32_4.tsv,32,80,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_4.tsv,32,87,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_4.tsv,32,156,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_4.tsv,32,164,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_4.tsv,32,170,Only radiotherapy,Only radiotherapy,deceased,fraction,1
+HANCOCK_samples_32_4.tsv,32,176,Systemic and radiotherapy,No therapy,deceased,fraction,0
+HANCOCK_samples_32_4.tsv,32,178,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_4.tsv,32,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_32_4.tsv,32,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_4.tsv,32,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_4.tsv,32,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_4.tsv,32,243,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_32_4.tsv,32,273,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_4.tsv,32,297,Systemic and radiotherapy,Systemic and radiotherapy,deceased,fraction,1
+HANCOCK_samples_32_4.tsv,32,308,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_4.tsv,32,310,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_4.tsv,32,313,Only radiotherapy,Only radiotherapy,living,fraction,1
+HANCOCK_samples_32_4.tsv,32,442,Systemic and radiotherapy,No therapy,living,distance,0
+HANCOCK_samples_32_4.tsv,32,445,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_4.tsv,32,450,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_4.tsv,32,499,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_4.tsv,32,518,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_4.tsv,32,521,Systemic and radiotherapy,No therapy,deceased,fraction,0
+HANCOCK_samples_32_4.tsv,32,539,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_4.tsv,32,562,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_4.tsv,32,587,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_4.tsv,32,595,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_32_4.tsv,32,598,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_32_4.tsv,32,676,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_4.tsv,32,681,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_32_4.tsv,32,683,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_4.tsv,32,688,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_32_4.tsv,32,696,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_4.tsv,32,718,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_4.tsv,32,723,Systemic and radiotherapy,Only radiotherapy,living,distance,0
+HANCOCK_samples_32_4.tsv,32,750,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_5.tsv,32,3,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_32_5.tsv,32,66,No therapy,Systemic and radiotherapy,deceased,fraction,0
+HANCOCK_samples_32_5.tsv,32,80,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_5.tsv,32,87,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_5.tsv,32,156,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_32_5.tsv,32,164,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_5.tsv,32,170,Only radiotherapy,Only radiotherapy,deceased,fraction,1
+HANCOCK_samples_32_5.tsv,32,176,Systemic and radiotherapy,No therapy,deceased,fraction,0
+HANCOCK_samples_32_5.tsv,32,178,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_5.tsv,32,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_32_5.tsv,32,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_5.tsv,32,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_5.tsv,32,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_5.tsv,32,243,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_32_5.tsv,32,273,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_5.tsv,32,297,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_32_5.tsv,32,308,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_5.tsv,32,310,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_5.tsv,32,313,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_5.tsv,32,442,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_32_5.tsv,32,445,Only radiotherapy,No therapy,living,support,0
+HANCOCK_samples_32_5.tsv,32,450,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_5.tsv,32,499,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_5.tsv,32,518,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_5.tsv,32,521,Systemic and radiotherapy,Systemic and radiotherapy,deceased,fraction,1
+HANCOCK_samples_32_5.tsv,32,539,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_32_5.tsv,32,562,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_5.tsv,32,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_5.tsv,32,595,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_5.tsv,32,598,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_32_5.tsv,32,676,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_5.tsv,32,681,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_32_5.tsv,32,683,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_5.tsv,32,688,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_32_5.tsv,32,696,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_5.tsv,32,718,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_5.tsv,32,723,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_32_5.tsv,32,750,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_6.tsv,32,3,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_32_6.tsv,32,66,No therapy,Only radiotherapy,deceased,distance,0
+HANCOCK_samples_32_6.tsv,32,80,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_6.tsv,32,87,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_32_6.tsv,32,156,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_32_6.tsv,32,164,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_6.tsv,32,170,Only radiotherapy,Only radiotherapy,deceased,fraction,1
+HANCOCK_samples_32_6.tsv,32,176,Systemic and radiotherapy,No therapy,deceased,support,0
+HANCOCK_samples_32_6.tsv,32,178,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_6.tsv,32,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_32_6.tsv,32,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_6.tsv,32,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_6.tsv,32,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_6.tsv,32,243,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_32_6.tsv,32,273,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_6.tsv,32,297,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_32_6.tsv,32,308,Only radiotherapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_32_6.tsv,32,310,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_6.tsv,32,313,Only radiotherapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_32_6.tsv,32,442,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_32_6.tsv,32,445,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_6.tsv,32,450,No therapy,Systemic and radiotherapy,living,support,0
+HANCOCK_samples_32_6.tsv,32,499,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_6.tsv,32,518,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_6.tsv,32,521,Systemic and radiotherapy,Only radiotherapy,deceased,distance,0
+HANCOCK_samples_32_6.tsv,32,539,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_32_6.tsv,32,562,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_6.tsv,32,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_6.tsv,32,595,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_6.tsv,32,598,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_32_6.tsv,32,676,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_6.tsv,32,681,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_32_6.tsv,32,683,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_6.tsv,32,688,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_6.tsv,32,696,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_6.tsv,32,718,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_6.tsv,32,723,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_32_6.tsv,32,750,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_7.tsv,32,3,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_32_7.tsv,32,66,No therapy,Systemic and radiotherapy,deceased,fraction,0
+HANCOCK_samples_32_7.tsv,32,80,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_7.tsv,32,87,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_7.tsv,32,156,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_32_7.tsv,32,164,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_32_7.tsv,32,170,Only radiotherapy,No therapy,deceased,fraction,0
+HANCOCK_samples_32_7.tsv,32,176,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_32_7.tsv,32,178,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_7.tsv,32,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_32_7.tsv,32,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_7.tsv,32,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_7.tsv,32,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_7.tsv,32,243,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_32_7.tsv,32,273,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_7.tsv,32,297,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_32_7.tsv,32,308,Only radiotherapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_32_7.tsv,32,310,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_7.tsv,32,313,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_7.tsv,32,442,Systemic and radiotherapy,No therapy,living,distance,0
+HANCOCK_samples_32_7.tsv,32,445,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_7.tsv,32,450,No therapy,Systemic and radiotherapy,living,support,0
+HANCOCK_samples_32_7.tsv,32,499,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_7.tsv,32,518,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_32_7.tsv,32,521,Systemic and radiotherapy,Systemic and radiotherapy,deceased,fraction,1
+HANCOCK_samples_32_7.tsv,32,539,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_7.tsv,32,562,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_7.tsv,32,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_7.tsv,32,595,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_7.tsv,32,598,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_32_7.tsv,32,676,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_7.tsv,32,681,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_32_7.tsv,32,683,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_7.tsv,32,688,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_32_7.tsv,32,696,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_7.tsv,32,718,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_7.tsv,32,723,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_32_7.tsv,32,750,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_8.tsv,32,3,Systemic and radiotherapy,Only radiotherapy,living,distance,0
+HANCOCK_samples_32_8.tsv,32,66,No therapy,No therapy,deceased,fraction,1
+HANCOCK_samples_32_8.tsv,32,80,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_8.tsv,32,87,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_32_8.tsv,32,156,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_32_8.tsv,32,164,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_32_8.tsv,32,170,Only radiotherapy,No therapy,deceased,support,0
+HANCOCK_samples_32_8.tsv,32,176,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_32_8.tsv,32,178,No therapy,Systemic and radiotherapy,living,support,0
+HANCOCK_samples_32_8.tsv,32,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_32_8.tsv,32,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_8.tsv,32,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_8.tsv,32,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_8.tsv,32,243,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_32_8.tsv,32,273,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_8.tsv,32,297,Systemic and radiotherapy,No therapy,deceased,support,0
+HANCOCK_samples_32_8.tsv,32,308,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_8.tsv,32,310,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_8.tsv,32,313,Only radiotherapy,Only radiotherapy,living,fraction,1
+HANCOCK_samples_32_8.tsv,32,442,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_32_8.tsv,32,445,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_8.tsv,32,450,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_8.tsv,32,499,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_8.tsv,32,518,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_8.tsv,32,521,Systemic and radiotherapy,No therapy,deceased,fraction,0
+HANCOCK_samples_32_8.tsv,32,539,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_32_8.tsv,32,562,No therapy,Only radiotherapy,living,support,0
+HANCOCK_samples_32_8.tsv,32,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_8.tsv,32,595,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_8.tsv,32,598,Systemic and radiotherapy,Only radiotherapy,living,distance,0
+HANCOCK_samples_32_8.tsv,32,676,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_8.tsv,32,681,Systemic and radiotherapy,Only radiotherapy,living,distance,0
+HANCOCK_samples_32_8.tsv,32,683,No therapy,Only radiotherapy,living,support,0
+HANCOCK_samples_32_8.tsv,32,688,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_32_8.tsv,32,696,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_8.tsv,32,718,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_8.tsv,32,723,Systemic and radiotherapy,Only radiotherapy,living,distance,0
+HANCOCK_samples_32_8.tsv,32,750,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_9.tsv,32,3,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_32_9.tsv,32,66,No therapy,Systemic and radiotherapy,deceased,fraction,0
+HANCOCK_samples_32_9.tsv,32,80,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_9.tsv,32,87,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_9.tsv,32,156,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_32_9.tsv,32,164,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_9.tsv,32,170,Only radiotherapy,Only radiotherapy,deceased,fraction,1
+HANCOCK_samples_32_9.tsv,32,176,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_32_9.tsv,32,178,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_9.tsv,32,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_32_9.tsv,32,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_9.tsv,32,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_9.tsv,32,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_9.tsv,32,243,No therapy,Systemic and radiotherapy,living,distance,0
+HANCOCK_samples_32_9.tsv,32,273,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_9.tsv,32,297,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_32_9.tsv,32,308,Only radiotherapy,No therapy,living,support,0
+HANCOCK_samples_32_9.tsv,32,310,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_9.tsv,32,313,Only radiotherapy,Only radiotherapy,living,fraction,1
+HANCOCK_samples_32_9.tsv,32,442,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_32_9.tsv,32,445,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_9.tsv,32,450,No therapy,Only radiotherapy,living,distance,0
+HANCOCK_samples_32_9.tsv,32,499,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_9.tsv,32,518,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_9.tsv,32,521,Systemic and radiotherapy,Systemic and radiotherapy,deceased,fraction,1
+HANCOCK_samples_32_9.tsv,32,539,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_9.tsv,32,562,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_9.tsv,32,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_9.tsv,32,595,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_9.tsv,32,598,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_32_9.tsv,32,676,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_9.tsv,32,681,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_32_9.tsv,32,683,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_32_9.tsv,32,688,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_32_9.tsv,32,696,No therapy,No therapy,living,support,1
+HANCOCK_samples_32_9.tsv,32,718,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_32_9.tsv,32,723,Systemic and radiotherapy,Only radiotherapy,living,distance,0
+HANCOCK_samples_32_9.tsv,32,750,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_0.tsv,64,3,Systemic and radiotherapy,No therapy,living,distance,0
+HANCOCK_samples_64_0.tsv,64,66,No therapy,Systemic and radiotherapy,deceased,fraction,0
+HANCOCK_samples_64_0.tsv,64,80,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_0.tsv,64,87,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_64_0.tsv,64,156,Systemic and radiotherapy,Only radiotherapy,living,distance,0
+HANCOCK_samples_64_0.tsv,64,164,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_0.tsv,64,170,Only radiotherapy,Only radiotherapy,deceased,fraction,1
+HANCOCK_samples_64_0.tsv,64,176,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_64_0.tsv,64,178,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_0.tsv,64,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_64_0.tsv,64,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_0.tsv,64,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_0.tsv,64,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_0.tsv,64,243,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_0.tsv,64,273,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_0.tsv,64,297,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_64_0.tsv,64,308,Only radiotherapy,Only radiotherapy,living,fraction,1
+HANCOCK_samples_64_0.tsv,64,310,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_0.tsv,64,313,Only radiotherapy,Only radiotherapy,living,fraction,1
+HANCOCK_samples_64_0.tsv,64,442,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_64_0.tsv,64,445,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_0.tsv,64,450,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_0.tsv,64,499,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_0.tsv,64,518,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_0.tsv,64,521,Systemic and radiotherapy,No therapy,deceased,fraction,0
+HANCOCK_samples_64_0.tsv,64,539,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_64_0.tsv,64,562,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_0.tsv,64,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_0.tsv,64,595,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_0.tsv,64,598,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_64_0.tsv,64,676,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_0.tsv,64,681,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_0.tsv,64,683,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_0.tsv,64,688,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_64_0.tsv,64,696,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_0.tsv,64,718,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_0.tsv,64,723,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_64_0.tsv,64,750,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_1.tsv,64,3,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_64_1.tsv,64,66,No therapy,Systemic and radiotherapy,deceased,fraction,0
+HANCOCK_samples_64_1.tsv,64,80,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_1.tsv,64,87,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_1.tsv,64,156,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_64_1.tsv,64,164,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_1.tsv,64,170,Only radiotherapy,No therapy,deceased,support,0
+HANCOCK_samples_64_1.tsv,64,176,Systemic and radiotherapy,No therapy,deceased,fraction,0
+HANCOCK_samples_64_1.tsv,64,178,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_1.tsv,64,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_64_1.tsv,64,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_1.tsv,64,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_1.tsv,64,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_1.tsv,64,243,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_64_1.tsv,64,273,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_1.tsv,64,297,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_64_1.tsv,64,308,Only radiotherapy,Systemic and radiotherapy,living,support,0
+HANCOCK_samples_64_1.tsv,64,310,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_1.tsv,64,313,Only radiotherapy,No therapy,living,support,0
+HANCOCK_samples_64_1.tsv,64,442,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_64_1.tsv,64,445,Only radiotherapy,No therapy,living,support,0
+HANCOCK_samples_64_1.tsv,64,450,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_1.tsv,64,499,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_1.tsv,64,518,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_1.tsv,64,521,Systemic and radiotherapy,Systemic and radiotherapy,deceased,fraction,1
+HANCOCK_samples_64_1.tsv,64,539,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_1.tsv,64,562,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_1.tsv,64,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_1.tsv,64,595,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_1.tsv,64,598,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_64_1.tsv,64,676,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_1.tsv,64,681,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_64_1.tsv,64,683,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_1.tsv,64,688,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_1.tsv,64,696,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_1.tsv,64,718,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_1.tsv,64,723,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_64_1.tsv,64,750,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_2.tsv,64,3,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_2.tsv,64,66,No therapy,Systemic and radiotherapy,deceased,fraction,0
+HANCOCK_samples_64_2.tsv,64,80,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_2.tsv,64,87,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_2.tsv,64,156,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_64_2.tsv,64,164,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_2.tsv,64,170,Only radiotherapy,No therapy,deceased,support,0
+HANCOCK_samples_64_2.tsv,64,176,Systemic and radiotherapy,No therapy,deceased,fraction,0
+HANCOCK_samples_64_2.tsv,64,178,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_2.tsv,64,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_64_2.tsv,64,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_2.tsv,64,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_2.tsv,64,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_2.tsv,64,243,No therapy,Systemic and radiotherapy,living,support,0
+HANCOCK_samples_64_2.tsv,64,273,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_2.tsv,64,297,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_64_2.tsv,64,308,Only radiotherapy,Only radiotherapy,living,fraction,1
+HANCOCK_samples_64_2.tsv,64,310,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_2.tsv,64,313,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_2.tsv,64,442,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_64_2.tsv,64,445,Only radiotherapy,No therapy,living,support,0
+HANCOCK_samples_64_2.tsv,64,450,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_2.tsv,64,499,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_2.tsv,64,518,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_2.tsv,64,521,Systemic and radiotherapy,Systemic and radiotherapy,deceased,fraction,1
+HANCOCK_samples_64_2.tsv,64,539,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_64_2.tsv,64,562,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_2.tsv,64,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_2.tsv,64,595,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_2.tsv,64,598,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_64_2.tsv,64,676,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_2.tsv,64,681,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_64_2.tsv,64,683,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_2.tsv,64,688,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_2.tsv,64,696,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_2.tsv,64,718,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_2.tsv,64,723,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_64_2.tsv,64,750,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_3.tsv,64,3,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_64_3.tsv,64,66,No therapy,Systemic and radiotherapy,deceased,support,0
+HANCOCK_samples_64_3.tsv,64,80,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_3.tsv,64,87,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_3.tsv,64,156,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_64_3.tsv,64,164,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_3.tsv,64,170,Only radiotherapy,No therapy,deceased,support,0
+HANCOCK_samples_64_3.tsv,64,176,Systemic and radiotherapy,No therapy,deceased,support,0
+HANCOCK_samples_64_3.tsv,64,178,No therapy,Systemic and radiotherapy,living,support,0
+HANCOCK_samples_64_3.tsv,64,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_64_3.tsv,64,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_3.tsv,64,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_3.tsv,64,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_3.tsv,64,243,No therapy,No therapy,living,distance,1
+HANCOCK_samples_64_3.tsv,64,273,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_3.tsv,64,297,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_64_3.tsv,64,308,Only radiotherapy,No therapy,living,support,0
+HANCOCK_samples_64_3.tsv,64,310,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_3.tsv,64,313,Only radiotherapy,Only radiotherapy,living,fraction,1
+HANCOCK_samples_64_3.tsv,64,442,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_64_3.tsv,64,445,Only radiotherapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_64_3.tsv,64,450,No therapy,Systemic and radiotherapy,living,support,0
+HANCOCK_samples_64_3.tsv,64,499,No therapy,Only radiotherapy,living,distance,0
+HANCOCK_samples_64_3.tsv,64,518,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_3.tsv,64,521,Systemic and radiotherapy,No therapy,deceased,fraction,0
+HANCOCK_samples_64_3.tsv,64,539,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_64_3.tsv,64,562,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_3.tsv,64,587,No therapy,Only radiotherapy,living,support,0
+HANCOCK_samples_64_3.tsv,64,595,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_3.tsv,64,598,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_64_3.tsv,64,676,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_3.tsv,64,681,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_3.tsv,64,683,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_3.tsv,64,688,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_64_3.tsv,64,696,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_3.tsv,64,718,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_3.tsv,64,723,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_64_3.tsv,64,750,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_4.tsv,64,3,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_64_4.tsv,64,66,No therapy,No therapy,deceased,fraction,1
+HANCOCK_samples_64_4.tsv,64,80,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_4.tsv,64,87,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_4.tsv,64,156,Systemic and radiotherapy,Only radiotherapy,living,distance,0
+HANCOCK_samples_64_4.tsv,64,164,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_4.tsv,64,170,Only radiotherapy,Systemic and radiotherapy,deceased,support,0
+HANCOCK_samples_64_4.tsv,64,176,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_64_4.tsv,64,178,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_4.tsv,64,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_64_4.tsv,64,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_4.tsv,64,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_4.tsv,64,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_4.tsv,64,243,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_64_4.tsv,64,273,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_4.tsv,64,297,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_64_4.tsv,64,308,Only radiotherapy,Only radiotherapy,living,fraction,1
+HANCOCK_samples_64_4.tsv,64,310,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_4.tsv,64,313,Only radiotherapy,No therapy,living,support,0
+HANCOCK_samples_64_4.tsv,64,442,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_4.tsv,64,445,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_4.tsv,64,450,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_4.tsv,64,499,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_4.tsv,64,518,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_4.tsv,64,521,Systemic and radiotherapy,No therapy,deceased,fraction,0
+HANCOCK_samples_64_4.tsv,64,539,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_4.tsv,64,562,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_4.tsv,64,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_4.tsv,64,595,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_4.tsv,64,598,Systemic and radiotherapy,No therapy,living,distance,0
+HANCOCK_samples_64_4.tsv,64,676,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_4.tsv,64,681,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_64_4.tsv,64,683,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_4.tsv,64,688,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_64_4.tsv,64,696,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_4.tsv,64,718,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_4.tsv,64,723,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_64_4.tsv,64,750,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_5.tsv,64,3,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_5.tsv,64,66,No therapy,No therapy,deceased,fraction,1
+HANCOCK_samples_64_5.tsv,64,80,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_5.tsv,64,87,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_5.tsv,64,156,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_64_5.tsv,64,164,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_5.tsv,64,170,Only radiotherapy,No therapy,deceased,fraction,0
+HANCOCK_samples_64_5.tsv,64,176,Systemic and radiotherapy,No therapy,deceased,support,0
+HANCOCK_samples_64_5.tsv,64,178,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_5.tsv,64,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_64_5.tsv,64,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_5.tsv,64,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_5.tsv,64,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_5.tsv,64,243,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_64_5.tsv,64,273,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_5.tsv,64,297,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_64_5.tsv,64,308,Only radiotherapy,Only radiotherapy,living,fraction,1
+HANCOCK_samples_64_5.tsv,64,310,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_5.tsv,64,313,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_5.tsv,64,442,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_64_5.tsv,64,445,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_5.tsv,64,450,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_5.tsv,64,499,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_5.tsv,64,518,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_5.tsv,64,521,Systemic and radiotherapy,No therapy,deceased,fraction,0
+HANCOCK_samples_64_5.tsv,64,539,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_64_5.tsv,64,562,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_5.tsv,64,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_5.tsv,64,595,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_5.tsv,64,598,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_64_5.tsv,64,676,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_5.tsv,64,681,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_64_5.tsv,64,683,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_5.tsv,64,688,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_5.tsv,64,696,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_5.tsv,64,718,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_5.tsv,64,723,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_64_5.tsv,64,750,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_6.tsv,64,3,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_6.tsv,64,66,No therapy,Systemic and radiotherapy,deceased,fraction,0
+HANCOCK_samples_64_6.tsv,64,80,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_6.tsv,64,87,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_6.tsv,64,156,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_64_6.tsv,64,164,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_6.tsv,64,170,Only radiotherapy,No therapy,deceased,support,0
+HANCOCK_samples_64_6.tsv,64,176,Systemic and radiotherapy,No therapy,deceased,fraction,0
+HANCOCK_samples_64_6.tsv,64,178,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_6.tsv,64,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_64_6.tsv,64,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_6.tsv,64,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_6.tsv,64,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_6.tsv,64,243,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_64_6.tsv,64,273,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_6.tsv,64,297,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_64_6.tsv,64,308,Only radiotherapy,Systemic and radiotherapy,living,support,0
+HANCOCK_samples_64_6.tsv,64,310,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_6.tsv,64,313,Only radiotherapy,Only radiotherapy,living,distance,1
+HANCOCK_samples_64_6.tsv,64,442,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_64_6.tsv,64,445,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_6.tsv,64,450,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_6.tsv,64,499,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_6.tsv,64,518,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_6.tsv,64,521,Systemic and radiotherapy,Systemic and radiotherapy,deceased,fraction,1
+HANCOCK_samples_64_6.tsv,64,539,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_64_6.tsv,64,562,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_6.tsv,64,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_6.tsv,64,595,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_6.tsv,64,598,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_64_6.tsv,64,676,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_6.tsv,64,681,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_6.tsv,64,683,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_6.tsv,64,688,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_6.tsv,64,696,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_6.tsv,64,718,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_6.tsv,64,723,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_64_6.tsv,64,750,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_7.tsv,64,3,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_64_7.tsv,64,66,No therapy,Systemic and radiotherapy,deceased,fraction,0
+HANCOCK_samples_64_7.tsv,64,80,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_7.tsv,64,87,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_7.tsv,64,156,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_64_7.tsv,64,164,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_7.tsv,64,170,Only radiotherapy,No therapy,deceased,support,0
+HANCOCK_samples_64_7.tsv,64,176,Systemic and radiotherapy,No therapy,deceased,support,0
+HANCOCK_samples_64_7.tsv,64,178,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_7.tsv,64,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_64_7.tsv,64,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_7.tsv,64,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_7.tsv,64,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_7.tsv,64,243,No therapy,Systemic and radiotherapy,living,distance,0
+HANCOCK_samples_64_7.tsv,64,273,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_7.tsv,64,297,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_64_7.tsv,64,308,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_7.tsv,64,310,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_7.tsv,64,313,Only radiotherapy,No therapy,living,support,0
+HANCOCK_samples_64_7.tsv,64,442,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_64_7.tsv,64,445,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_7.tsv,64,450,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_7.tsv,64,499,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_7.tsv,64,518,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_7.tsv,64,521,Systemic and radiotherapy,Systemic and radiotherapy,deceased,fraction,1
+HANCOCK_samples_64_7.tsv,64,539,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_64_7.tsv,64,562,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_7.tsv,64,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_7.tsv,64,595,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_7.tsv,64,598,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_64_7.tsv,64,676,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_7.tsv,64,681,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_7.tsv,64,683,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_7.tsv,64,688,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_7.tsv,64,696,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_7.tsv,64,718,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_7.tsv,64,723,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_64_7.tsv,64,750,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_8.tsv,64,3,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_64_8.tsv,64,66,No therapy,No therapy,deceased,fraction,1
+HANCOCK_samples_64_8.tsv,64,80,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_8.tsv,64,87,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_8.tsv,64,156,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_64_8.tsv,64,164,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_8.tsv,64,170,Only radiotherapy,Only radiotherapy,deceased,fraction,1
+HANCOCK_samples_64_8.tsv,64,176,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_64_8.tsv,64,178,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_8.tsv,64,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_64_8.tsv,64,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_8.tsv,64,223,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_8.tsv,64,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_8.tsv,64,243,No therapy,Systemic and radiotherapy,living,distance,0
+HANCOCK_samples_64_8.tsv,64,273,No therapy,No therapy,living,distance,1
+HANCOCK_samples_64_8.tsv,64,297,Systemic and radiotherapy,Only radiotherapy,deceased,distance,0
+HANCOCK_samples_64_8.tsv,64,308,Only radiotherapy,Only radiotherapy,living,fraction,1
+HANCOCK_samples_64_8.tsv,64,310,Only radiotherapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_64_8.tsv,64,313,Only radiotherapy,No therapy,living,support,0
+HANCOCK_samples_64_8.tsv,64,442,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_64_8.tsv,64,445,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_8.tsv,64,450,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_8.tsv,64,499,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_8.tsv,64,518,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_8.tsv,64,521,Systemic and radiotherapy,Systemic and radiotherapy,deceased,fraction,1
+HANCOCK_samples_64_8.tsv,64,539,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_64_8.tsv,64,562,No therapy,Only radiotherapy,living,support,0
+HANCOCK_samples_64_8.tsv,64,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_8.tsv,64,595,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_8.tsv,64,598,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_64_8.tsv,64,676,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_8.tsv,64,681,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_64_8.tsv,64,683,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_8.tsv,64,688,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_8.tsv,64,696,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_8.tsv,64,718,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_8.tsv,64,723,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_64_8.tsv,64,750,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_9.tsv,64,3,Systemic and radiotherapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_9.tsv,64,66,No therapy,No therapy,deceased,fraction,1
+HANCOCK_samples_64_9.tsv,64,80,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_9.tsv,64,87,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_9.tsv,64,156,Systemic and radiotherapy,Only radiotherapy,living,distance,0
+HANCOCK_samples_64_9.tsv,64,164,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_64_9.tsv,64,170,Only radiotherapy,Only radiotherapy,deceased,distance,1
+HANCOCK_samples_64_9.tsv,64,176,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_64_9.tsv,64,178,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_9.tsv,64,185,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_64_9.tsv,64,203,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_9.tsv,64,223,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_9.tsv,64,226,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_9.tsv,64,243,No therapy,Systemic and radiotherapy,living,fraction,0
+HANCOCK_samples_64_9.tsv,64,273,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_9.tsv,64,297,Systemic and radiotherapy,Only radiotherapy,deceased,fraction,0
+HANCOCK_samples_64_9.tsv,64,308,Only radiotherapy,Only radiotherapy,living,fraction,1
+HANCOCK_samples_64_9.tsv,64,310,Only radiotherapy,Only radiotherapy,living,fraction,1
+HANCOCK_samples_64_9.tsv,64,313,Only radiotherapy,Only radiotherapy,living,fraction,1
+HANCOCK_samples_64_9.tsv,64,442,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_64_9.tsv,64,445,Only radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_9.tsv,64,450,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_9.tsv,64,499,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_9.tsv,64,518,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_9.tsv,64,521,Systemic and radiotherapy,Systemic and radiotherapy,deceased,fraction,1
+HANCOCK_samples_64_9.tsv,64,539,Systemic and radiotherapy,No therapy,living,support,0
+HANCOCK_samples_64_9.tsv,64,562,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_9.tsv,64,587,No therapy,Only radiotherapy,living,fraction,0
+HANCOCK_samples_64_9.tsv,64,595,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_9.tsv,64,598,Systemic and radiotherapy,Systemic and radiotherapy,living,support,1
+HANCOCK_samples_64_9.tsv,64,676,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_9.tsv,64,681,Systemic and radiotherapy,No therapy,living,fraction,0
+HANCOCK_samples_64_9.tsv,64,683,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_9.tsv,64,688,Systemic and radiotherapy,Systemic and radiotherapy,living,fraction,1
+HANCOCK_samples_64_9.tsv,64,696,No therapy,No therapy,living,support,1
+HANCOCK_samples_64_9.tsv,64,718,No therapy,No therapy,living,fraction,1
+HANCOCK_samples_64_9.tsv,64,723,Systemic and radiotherapy,Only radiotherapy,living,support,0
+HANCOCK_samples_64_9.tsv,64,750,No therapy,No therapy,living,support,1

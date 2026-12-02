@@ -9,7 +9,7 @@ that a strict inductive setting:
 * **train** = patients with ``year_of_initial_diagnosis < test_year`` (725 for 2019).
   An ``Embedder(inductive=True)`` is fit on them with the POME >= 1.7 defaults (epochs
   chosen by CV early stopping on the smoothed held-out link AUC within the 2000-epoch
-  budget). Their embeddings are the transductive ones (``get_embeddings()``).
+  budget). Their embeddings are taken from ``get_embeddings()``.
 * **test** = patients with ``year_of_initial_diagnosis == test_year`` (38 for 2019),
   embedded with ``transform()`` (one forward pass of the frozen encoder). They never
   influence training. Patients diagnosed after the test year are not used.
@@ -17,7 +17,7 @@ that a strict inductive setting:
 POME input is ``data/input_datasets/hancock_wo_targets_graph.tsv`` (79 variables; no
 outcome, follow-up or therapy variables), with the hyperparameters of
 ``generate_inductive_embeddings.py`` (15 z-bins, -99 = missing). Embedding coordinates
-are written raw (not standardized), as in the original transductive use case.
+are written raw (not standardized).
 
 Output: ``<output-dir>/HANCOCK_samples_<dim>_<run>.tsv`` -- one row per used patient
 (index = graph sample id), columns ``dim_*``, ``split`` (train/test) and the 29
@@ -28,7 +28,7 @@ the one ``survival_analysis.process_multi_file_analysis`` reads. Next to it,
 Run seeds are ``seed + run`` (default 42 + run). Run with ``PYTHONHASHSEED=0`` (POME's graph
 construction iterates over string sets), e.g.
 
-    sbatch --export=NONE container/submit.sh scripts/generate_survival_embeddings.py --dims 16
+    sbatch --export=PYTHONHASHSEED=0 container/submit.sh scripts/generate_survival_embeddings.py --dims 16
 
 (``container/submit_survival_embeddings.sh`` submits one job per embedding size and sets
 PYTHONHASHSEED). Existing outputs are skipped unless ``--overwrite``.
