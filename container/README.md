@@ -69,7 +69,8 @@ GPU-minutes on the default `mq_health` QOS, so H100 requests pend forever.
 6h; override per-job on the command line (e.g. `sbatch --time=24:00:00 …`).
 
 **Imputation grid.** `src/pome_evaluation/impute_graph_based.py` sweeps a
-`{z,nonlinear} × {7,11,15} × {16,32,64}` grid per dataset, scoped by
+`{z,nonlinear} × {7,11,15} × {16,32,64}` grid per dataset on the MCAR masks
+(`{DATASET}_mcar`, `scripts/generate_simulated_missingness.py`), scoped by
 `--discretizations/--bins/--dims/--datasets`. To fan it out across jobs (each
 capped at 24h), use the helper `container/submit_imputation_grid.sh`, which
 emits one job per `(discretization, bins, dim)` cell (18 total):

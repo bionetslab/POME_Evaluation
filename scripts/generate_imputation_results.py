@@ -2,17 +2,17 @@
 """Compute imputation-accuracy result tables for POME and the imputation baselines.
 
 For each (dataset, discretization, bins) combination this script walks the
-copy-masked ground-truth files under ``data/imputation_groundtruth/{DATASET}``,
-looks up the corresponding imputed values produced by each tool, and scores them
-against the held-out ground truth. It reproduces
-``src/pome_evaluation/compute_imputation_results.ipynb`` as a resumable CLI.
+MCAR ground-truth files under ``data/imputation_groundtruth/{DATASET}_mcar``
+(``scripts/generate_simulated_missingness.py``), looks up the corresponding
+imputed values produced by each tool under ``data/imputation_data/<tool>/{DATASET}_mcar``,
+and scores them against the held-out ground truth.
 
 Scored tools:
-- **KNN**, **AutoComplete**, **MissForest**, **HI-VAE** and **TabImpute**
-  baselines (imputed once per masked file, so their rows are dim-independent,
-  ``dim=-1``).
+- **KNN**, **AutoComplete**, **MissForest** (``scripts/impute_baselines.py``),
+  **HI-VAE** and **TabImpute** baselines (imputed once per masked file, so their
+  rows are dim-independent, ``dim=-1``).
 - **POME** for every requested embedding dimension, read from
-  ``imputed_{discretization}_{bins}_{dim}`` directories.
+  ``imputed_{discretization}_{bins}_{dim}{--pome-suffix}`` directories.
 
 Metrics: MAE, MAPE (``mre_cont``) and per-variable range-normalized MAE
 (``nmae_cont``) on the continuous entries and accuracy on the categorical
@@ -20,17 +20,19 @@ entries. ``nmae_cont`` divides each continuous variable's MAE by that variable's
 min-max range (``max - min`` from the original unmasked data) and macro-averages
 across variables, so every variable contributes on a common, unit-free scale
 with equal weight. One CSV is written per (dataset, discretization, bins):
-``data/{DATASET}_imputation_{discretization}_bins_{bins}.csv``, holding rows for
-every tool / dim / masked file. Any tool whose imputed files are missing is
+``data/{DATASET}_imputation_{discretization}_bins_{bins}{--pome-suffix}.csv``, holding
+rows for every tool / dim / masked file. The MCAR/MAR/MNAR comparison is scored by
+``scripts/generate_mechanism_imputation_results.py`` (same metrics). Any tool whose imputed files are missing is
 skipped with a warning (e.g. MIMIC baselines when that data is not present
 locally), so partial reruns still produce POME rows.
 
 Run from the project root (conda env ``torch`` is not required — this only reads
 CSVs and scikit-learn metrics):
 
-    python scripts/generate_imputation_results.py
+    python scripts/generate_imputation_results.py                       # POME grid, _pome14
     python scripts/generate_imputation_results.py --datasets hancock --bins 15 --discretization z
-    python scripts/generate_imputation_results.py --dims 16 32 --overwrite
+    python scripts/generate_imputation_results.py --discretization z --bins 15 --dims 64 \
+        --pome-suffix _abl_gcn                                          # ablation variant
 """
 
 import argparse
@@ -68,11 +70,18 @@ INPUT_FILES = {
 # label -> {variable: range} computed once from the original unmasked data.
 _RANGE_CACHE: dict = {}
 
-# Baselines added later: (tool name, directory under data/imputation_data).
-EXTRA_BASELINES = (
-    ("HI-VAE", "hivae"),          # scripts/impute_hivae.py
-    ("TabImpute", "tabimpute"),   # scripts/impute_tabimpute.py
+# Baselines: (tool name, directory under data/imputation_data). All write samples x variables
+# TSVs with categoricals decoded to their codes.
+BASELINES = (
+    ("KNN", "knn"),                    # scripts/impute_baselines.py
+    ("AutoComplete", "autocomplete"),  # scripts/impute_baselines.py
+    ("MissForest", "missforest"),      # scripts/impute_baselines.py
+    ("HI-VAE", "hivae"),               # scripts/impute_hivae.py
+    ("TabImpute", "tabimpute"),        # scripts/impute_tabimpute.py
 )
+
+# Inputs are the MCAR masks of scripts/generate_simulated_missingness.py (dataset label + suffix).
+MECHANISM_SUFFIX = "_mcar"
 
 # dataset CLI key -> on-disk dataset label (directory / output-file name).
 DATASETS = {
@@ -117,14 +126,10 @@ def save_result_to_dict(results_dict, num_run, na_ratio, tool_name, mae_cont,
     return results_dict
 
 
-def _load_sample_by_variable(path: Path, ac: bool = False):
+def _load_sample_by_variable(path: Path):
     """Load a baseline imputed file (rows = samples, columns = variables)."""
     if not path.exists():
         return None
-    if ac:
-        df = pd.read_csv(path)
-        df.set_index("ID", inplace=True)
-        return df
     return pd.read_csv(path, sep="\t", index_col=0)
 
 
@@ -200,7 +205,6 @@ def process_groundtruth_file(gt_path: Path, label: str, dims, bins: int,
     parts = base.split("_")
     parts[-1] = str(float(parts[-1]))
     tsv_name = "_".join(parts) + ".tsv"
-    csv_name = "_".join(parts) + ".csv"
     num_run = parts[-1]
     na_ratio = parts[2]
 
@@ -208,31 +212,12 @@ def process_groundtruth_file(gt_path: Path, label: str, dims, bins: int,
     # Each predictor: (tool_name, lookup(sample, variable), round_cat, dim).
     predictors = []
 
-    knn_df = _load_sample_by_variable(
-        IMPUTED_ROOT / "knn" / label / "imputed_data" / tsv_name)
-    if knn_df is not None:
-        predictors.append(("KNN", lambda s, v, d=knn_df: d.loc[s, v], True, -1))
-
-    ac_df = _load_sample_by_variable(
-        IMPUTED_ROOT / "autocomplete" / label / "imputed_data" / csv_name, ac=True)
-    if ac_df is not None:
-        predictors.append(
-            ("AutoComplete", lambda s, v, d=ac_df: d.loc[s, v], True, -1))
-
-    miss_df = _load_sample_by_variable(
-        IMPUTED_ROOT / "missforest" / label / "imputed_data" / tsv_name)
-    if miss_df is not None:
-        predictors.append(
-            ("MissForest", lambda s, v, d=miss_df: d.loc[s, v], True, -1))
-
-    # Same samples x variables layout as KNN/MissForest (scripts/impute_hivae.py,
-    # scripts/impute_tabimpute.py); categoricals are already decoded to category codes.
-    for tool_name, subdir in EXTRA_BASELINES:
-        extra_df = _load_sample_by_variable(
+    for tool_name, subdir in BASELINES:
+        base_df = _load_sample_by_variable(
             IMPUTED_ROOT / subdir / label / "imputed_data" / tsv_name)
-        if extra_df is not None:
+        if base_df is not None:
             predictors.append(
-                (tool_name, lambda s, v, d=extra_df: d.loc[s, v], True, -1))
+                (tool_name, lambda s, v, d=base_df: d.loc[s, v], True, -1))
 
     for dim in dims:
         graph_dir = f"imputed_{discretization}_{bins}_{dim}{suffix}"
@@ -270,27 +255,12 @@ def process_groundtruth_file(gt_path: Path, label: str, dims, bins: int,
 
     gt_cont_array = np.array(gt_cont, dtype=float)
     cont_var_array = np.array(cont_vars)
-    scales = _load_variable_range(label)
+    scales = _load_variable_range(label.removesuffix(MECHANISM_SUFFIX))
 
     # --- Score each predictor ----------------------------------------------
     for idx, (name, _lookup, _round_cat, dim) in enumerate(predictors):
         cont = collected[idx]["cont"]
         cat = collected[idx]["cat"]
-
-        # AutoComplete may emit NaNs for values it could not impute: penalise
-        # continuous misses with the worst observed error and flag categoricals.
-        if name == "AutoComplete":
-            cont_array = np.array(cont, dtype=float)
-            cat_array = np.array(cat, dtype=float)
-            finite = ~np.isnan(cont_array) & ~np.isnan(gt_cont_array)
-            if np.isnan(cont_array).sum() > 0 or np.isnan(cat_array).sum() > 0:
-                max_difference = np.max(
-                    np.abs(cont_array[finite] - gt_cont_array[finite]))
-                nan_cont = np.isnan(cont_array)
-                cont_array[nan_cont] = gt_cont_array[nan_cont] + max_difference
-                cat_array[np.isnan(cat_array)] = -1
-                cont = list(cont_array)
-                cat = list(cat_array)
 
         mae_cont = mean_absolute_error(gt_cont, cont)
         mre_cont = mean_absolute_percentage_error(gt_cont, cont)
@@ -350,14 +320,10 @@ def main() -> None:
                              f"(default: {list(DEFAULT_DISCRETIZATIONS)})")
     parser.add_argument("--dims", nargs="+", type=int, default=list(DEFAULT_DIMS),
                         help=f"POME embedding dimensions (default: {list(DEFAULT_DIMS)})")
-    parser.add_argument("--regression", action="store_true",
-                        help="use POME regression-mode imputed files "
-                             "(imputed_{disc}_{bins}_{dim}_regression), and write "
-                             "to {DATASET}_imputation_{disc}_bins_{bins}_regression.csv")
-    parser.add_argument("--pome-suffix", default=None,
+    parser.add_argument("--pome-suffix", default="_pome14",
                         help="read POME files from imputed_{disc}_{bins}_{dim}{suffix} and write "
-                             "{DATASET}_imputation_{disc}_bins_{bins}{suffix}.csv, e.g. "
-                             "_pome14 for the POME 1.4 imputations")
+                             "{DATASET}_imputation_{disc}_bins_{bins}{suffix}.csv (default _pome14: "
+                             "POME's defaults; _pome14_e{N}: N epochs; _abl_{variant}: ablations)")
     parser.add_argument("--overwrite", action="store_true",
                         help="recompute and overwrite existing result CSVs")
     parser.add_argument("--dry-run", action="store_true",
@@ -367,12 +333,12 @@ def main() -> None:
     print(f"Ground-truth root: {GROUNDTRUTH_ROOT}")
     print(f"Imputed data root: {IMPUTED_ROOT}")
     print(f"Datasets: {args.datasets} | discretization: {args.discretization} | "
-          f"bins: {args.bins} | dims: {args.dims} | regression: {args.regression}")
+          f"bins: {args.bins} | dims: {args.dims} | POME suffix: {args.pome_suffix}")
 
-    out_suffix = (args.pome_suffix if args.pome_suffix is not None
-                  else "_regression" if args.regression else "")
+    out_suffix = args.pome_suffix
     for key in args.datasets:
         label = DATASETS[key]
+        input_label = label + MECHANISM_SUFFIX
         for discretization in args.discretization:
             for bins in args.bins:
                 out_path = DATA_ROOT / \
@@ -386,7 +352,7 @@ def main() -> None:
 
                 print(f"  [build] {label} | {discretization} | bins={bins}")
                 df = build_dataset_results(
-                    label, args.dims, bins, discretization, out_suffix)
+                    input_label, args.dims, bins, discretization, out_suffix)
                 if df is None:
                     print(f"    [warn] no results for {out_path.name}, not written")
                     continue

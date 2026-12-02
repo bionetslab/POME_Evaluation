@@ -3,7 +3,7 @@
 First stage of the "impute, then embed" competitor of the unsupervised clustering analysis
 (``scripts/generate_unsupervised_figure.py``): an autoencoder (``scripts/embed_autoencoder.py``)
 is trained on the completed tables written here. The imputer and its settings are those of the imputation
-benchmark (``src/pome_evaluation/impute_missforest.ipynb``): the ``missforest`` package with
+benchmark (``scripts/impute_baselines.py``): the ``missforest`` package with
 its defaults (LightGBM classifier/regressor with linear trees, median initial guess,
 max_iter 5, early stopping), categorical variables passed as ``categorical``, column names
 replaced by their positions while fitting. LightGBM is run without bagging/feature

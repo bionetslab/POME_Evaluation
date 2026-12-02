@@ -48,3 +48,16 @@ data/feature_ranks_NF.csv
 data/feature_ranks_aplasia.csv
 data/embeddings_*/MIMIC
 data/input_datasets/d_labitems.csv.gz
+# Simulated-missingness variants (scripts/generate_simulated_missingness.py): MIMIC_{mcar,mar,mnar}
+data/imputation_groundtruth/MIMIC_*
+data/imputation_data/*/MIMIC_*
+# Masks and imputations of scripts/generate_simulated_missingness.py: regenerated exactly from the
+# seeded scripts, too large for git (~2 GB without MIMIC).
+data/imputation_groundtruth/*_mcar/
+data/imputation_groundtruth/*_mar/
+data/imputation_groundtruth/*_mnar/
+data/imputation_data/*/*_mcar/
+data/imputation_data/*/*_mar/
+data/imputation_data/*/*_mnar/
+# Licensed MIMIC base table.
+data/imputation_base/MIMIC*

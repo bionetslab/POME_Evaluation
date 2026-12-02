@@ -28,7 +28,10 @@ POME_DATASET_LABELS = {
 POME_STRATEGY_ORDER = ["z", "nonlinear"]
 POME_NBINS_ORDER = [7, 11, 15]
 POME_DIM_ORDER = [16, 32, 64]
-POME_FILE_RE = re.compile(r"^(?P<dataset>.+?)_imputation_(?P<strategy>z|nonlinear)_bins_(?P<nbins>\d+)\.csv$")
+# Result tables of scripts/generate_imputation_results.py (POME defaults: suffix _pome14).
+POME_RESULT_SUFFIX = "_pome14"
+POME_FILE_RE = re.compile(r"^(?P<dataset>.+?)_imputation_(?P<strategy>z|nonlinear)_bins_(?P<nbins>\d+)"
+                          + re.escape(POME_RESULT_SUFFIX) + r"\.csv$")
 
 
 def _resolve_input_file(filename: str, data_dir: str = "data") -> Path:
@@ -198,7 +201,7 @@ def build_imputation_figure_data(
 def load_pome_binning_results(data_dir: str = "data") -> pd.DataFrame:
     """Load and combine POME rows across datasets, strategies, and bin counts."""
     records: list[pd.DataFrame] = []
-    for csv_path in sorted(Path(data_dir).glob("*_imputation_*_bins_*.csv")):
+    for csv_path in sorted(Path(data_dir).glob(f"*_imputation_*_bins_*{POME_RESULT_SUFFIX}.csv")):
         match = POME_FILE_RE.match(csv_path.name)
         if not match:
             continue
@@ -252,7 +255,7 @@ def load_pome_z15_dim_results(data_dir: str = "data") -> pd.DataFrame:
     """Load POME rows for z-score binning with 15 bins and dim in [16, 32, 64]."""
     frames: list[pd.DataFrame] = []
     for dataset_key in POME_DATASET_ORDER:
-        file_path = Path(data_dir) / f"{dataset_key}_imputation_z_bins_15.csv"
+        file_path = Path(data_dir) / f"{dataset_key}_imputation_z_bins_15{POME_RESULT_SUFFIX}.csv"
         if not file_path.exists():
             raise FileNotFoundError(f"Missing expected file: {file_path}")
 

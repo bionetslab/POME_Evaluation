@@ -1,176 +1,103 @@
 # Reproducing the imputation figures
 
-> **POME 1.4.** This runbook describes the published imputation results. Since POME 1.4, the
-> POME steps on `main` write `_pome14`-tagged outputs (`imputed_*_pome14`,
-> `data/{DATASET}_imputation_per_epoch_pome14.csv`); score and plot them with
-> `--pome-suffix _pome14` / `--suffix _pome14` (see the README). To regenerate the published
-> files themselves, use this repo's tag `pre-pome-1.4` with POME `v1.3`.
+Every imputation result is computed on the masks of `scripts/generate_simulated_missingness.py`:
+MCAR, MAR and MNAR, each at missingness ratios 1/5/10/25/50 % x 10 runs per dataset, under the
+dataset labels `{DATASET}_{mcar,mar,mnar}`. MCAR is the main benchmark (main figure, binning,
+embedding size, training epochs, ablations); MAR/MNAR answer the reviewer's informative-missingness
+question. The original MCAR-only benchmark (`{DATASET}` labels, masks drawn by the former
+`generate_simulated_missingness.ipynb`, per-tool notebooks) was removed; the new MCAR masks replace
+it. It is still in the git history before the commit that removed it.
 
-Steps to regenerate the three imputation-related figures after the POME numeric
-imputation changed (normalized MAE + Mean/Mode baseline). Run everything **from
-the project root**. POME steps use conda env `torch`; scoring/plotting use env
-`work`. On the Helma cluster both envs are replaced by the Apptainer image —
-substitute `container/run.sh <script>` for `conda run -n {torch,work} python
-<script>`, and `sbatch container/submit.sh <script>` for the GPU steps (Step 3
-below is written in that form; see `container/README.md`).
+Run everything **from the project root** on Helma through the Apptainer image
+(`container/run.sh <script>` on a frontend, `sbatch container/submit.sh <script>` for jobs; see
+`container/README.md`). POME runs use `~/Projects/POME.git` and need `PYTHONHASHSEED=0` (fits differ
+across processes otherwise); `submit.sh` runs with `--export=NONE`, so environment variables must be
+passed with `sbatch --export=...`. MIMIC data are licensed and gitignored; MIMIC steps are skipped if
+its files are absent.
 
-Target figures:
-- `output/imputation_ranks_with_competitors_{16,32,64}.pdf` — competitor ranks (normalized MAE + Mean/Mode)
-- `output/imputation_binning_effects_pome.pdf` — POME binning-strategy effects
-- `scripts/supplement_imputation_per_epoch.pdf` — POME imputation quality vs. training epochs
-
-## Prerequisites
-
-- **POME must be the current `~/Projects/POME.git`** (regression head is now the
-  only continuous-imputation path; the `numeric_imputation` kwarg no longer
-  exists). The `torch` env should have it as an editable install
-  (`pip install -e ~/Projects/POME.git`). Verify:
-  ```bash
-  conda run -n torch python -c "import pome, os; print(os.path.dirname(pome.__file__))"
-  ```
-- Input data present under `data/imputation_groundtruth/`,
-  `data/imputation_data/pome_based/{DATASET}/simulated_data/`, and
-  `data/input_datasets/`. MIMIC is gitignored — its steps are skipped if absent.
-
-## Code changes already in the repo (no action needed, listed for context)
-
-- `scripts/generate_imputation_results.py` — adds the **Mean/Mode** baseline and
-  the normalized-MAE column `nmae_cont`.
-- `scripts/generate_imputation_epoch_results.py` — **new** producer for the
-  per-epoch figure data; scores both `mae_cont` and `nmae_cont` by reusing
-  `generate_imputation_results.py`'s normalization helpers.
-- `scripts/plot_supplement_imputation_epochs.ipynb` — now reads the single
-  `data/{DATASET}_imputation_per_epoch.csv` per dataset and plots `nmae_cont` in
-  its numeric panels. A dataset whose CSV is absent (e.g. gitignored MIMIC) is
-  skipped with a message instead of raising; its panels stay empty.
-- `src/pome_evaluation/impute_graph_based.py` — dropped the removed
-  `numeric_imputation` kwarg and the `_regression` output-dir suffix; `__main__`
-  covers the full `{z,nonlinear}×{7,11,15}×{16,32,64}` grid.
-
----
-
-## Step 0 — (Prerequisite) Regenerate POME imputed data
-
-Only needed if `data/imputation_data/pome_based/{DATASET}/imputed_{disc}_{bins}_{dim}/`
-holds stale (pre-change) data. The script **skips files that already exist**, so
-**delete the relevant `imputed_*` dirs first if you want them recomputed.**
+## 1. Masks
 
 ```bash
-conda run -n torch python src/pome_evaluation/impute_graph_based.py
+container/run.sh scripts/generate_simulated_missingness.py      # CPU, ~7 min, all datasets x mechanisms
 ```
 
-- Figure 1 needs only `z` / `bins=15` / all dims.
-- Figure 2 needs the full grid (the script's default).
-- Trim the `dims` / `bins` / `discretizations` lists at the top of `__main__` to
-  scope the run.
+- Unmasked tables: `data/imputation_base/{DATASET}.tsv` (POME graph layout + `type` column; rebuilt
+  once from the originally published MCAR files and verified against a second one).
+- Design (per-variable exact masking ratio, weights `exp(beta * score)`, drivers never masked,
+  beta = 1): docstring of the script.
+- Outputs per label: `data/imputation_groundtruth/{label}/masked_values_{ratio}_{run}.pkl`,
+  `data/imputation_data/pome_based/{label}/simulated_data/` (graph layout) and
+  `data/imputation_data/missforest/{label}/simulated_data/` (samples x variables, input of all other
+  tools); diagnostics in `output/simulated_missingness/diagnostics.csv`.
+- Every draw is seeded from (dataset, mechanism, ratio, run); regenerating gives byte-identical files.
+  The masks and imputations (~2 GB without MIMIC) are not in git.
 
-GPU-heavy and resumable. Outputs go to
-`data/imputation_data/pome_based/{DATASET}/imputed_{disc}_{bins}_{dim}/`.
+## 2. Imputation jobs
 
----
-
-## Step 1 — `imputation_ranks_with_competitors_{16,32,64}.pdf`
-
-```bash
-# 1a. Rebuild benchmark CSVs (adds Mean/Mode + nmae_cont). z/bins=15 is all this figure needs.
-conda run -n work python scripts/generate_imputation_results.py \
-    --discretization z --bins 15 --overwrite
-
-# 1b. Clear stale figure-input caches, or the figure silently reuses old data.
-rm -f output/imputation_cont_ranks_dim_*.csv output/imputation_cat_ranks_dim_*.csv \
-      output/imputation_metric_distributions_dim_*.csv \
-      output/imputation_cont_ranks.csv output/imputation_cat_ranks.csv \
-      output/imputation_metric_distributions.csv
-
-# 1c. One run per embedding dim.
-for d in 16 32 64; do
-  conda run -n work python scripts/generate_imputation_figure.py --dim $d
-done
-```
-
-**Overwrites:**
-- `data/{HANCOCK,TCGA_LUAD,MIMIC}_imputation_z_bins_15.csv`
-- `output/imputation_{cont_ranks,cat_ranks,metric_distributions}_dim_{16,32,64}.csv` (caches)
-- `output/imputation_ranks_with_competitors_{16,32,64}.pdf`
-
-**Check:** each CSV's `tool` column should list
-`AutoComplete, KNN, Mean/Mode, MissForest, POME`, and `nmae_cont` should be
-fully populated.
-
----
-
-## Step 2 — `imputation_binning_effects_pome.pdf`
-
-Needs **all** strategy × bin-count combinations regenerated (requires Step 0 to
-have produced the `nonlinear` and `bins=7,11` POME data).
-
-```bash
-# 2a. Rebuild every {z,nonlinear} × {7,11,15} benchmark CSV.
-conda run -n work python scripts/generate_imputation_results.py --overwrite
-
-# 2b. Render the figure (POME rows only; uses raw mae_cont + acc_cat).
-conda run -n work python scripts/generate_imputation_binning_figure.py
-```
-
-**Overwrites:**
-- all 18 `data/{DATASET}_imputation_{z,nonlinear}_bins_{7,11,15}.csv`
-- `output/imputation_binning_effects_pome.pdf`
-
-Fails with `Missing required combinations` if any of the 18 CSVs lacks POME rows
-(i.e. Step 0 didn't produce that combination).
-
----
-
-## Step 3 — `scripts/supplement_imputation_per_epoch.pdf`
-
-```bash
-# 3a. Produce per-epoch imputation scores (GPU; resumable; ~150 training runs).
-#     One job per dataset so each fits the 24 h h200 walltime limit.
-for ds in hancock luad mimic; do
-  sbatch --time=24:00:00 --job-name=pome_epochs_$ds \
-      container/submit.sh scripts/generate_imputation_epoch_results.py --datasets $ds
-done
-
-# 3b. Execute the notebook to render the PDF.
-container/run.sh scripts/plot_supplement_imputation_epochs.ipynb
-```
-
-- Defaults: snapshot epochs `100 500 1000 1500 2000` (`--epochs ...`),
-  dim `32` (`--dim`), `z` / `bins=15`.
-- Optional flags: `--datasets hancock luad mimic`, `--dry-run`, `--overwrite`.
-
-**Creates:** `data/{DATASET}_imputation_per_epoch.csv`
-(columns: `run, na_ratio, epoch, mae_cont, nmae_cont, acc_cat, dataset`; 250 rows
-= 50 masked files × 5 epochs; replaces the old `*_checkpoint*.csv` files).
-**Overwrites:** `scripts/supplement_imputation_per_epoch.pdf`.
-
-`nmae_cont` is computed by importing `_load_variable_range` / `_macro_nmae` from
-`generate_imputation_results.py`, so it is on exactly the same per-variable
-range-normalized scale as Step 1's figure. The notebook's numeric panels (d-f)
-plot `nmae_cont`; the categorical panels (a-c) plot `acc_cat`. Keep those two
-helpers stable — both analyses depend on them being identical.
-
-**Note:** trains each masked file once and snapshots weights in memory at each
-epoch. Observed runtimes on one H200: ~25 min each for HANCOCK and TCGA-LUAD,
-~2.5 h for MIMIC. Spot-check the first dataset before letting the full sweep
-finish — accuracy should rise with epochs and `nmae_cont` fall slightly.
-
-**Reproducibility caveat:** despite the fixed seed, re-running does *not*
-reproduce `mae_cont` bit-for-bit (observed epoch-mean drift up to ~1.9 on
-HANCOCK, ~10.8 on TCGA-LUAD), while `acc_cat` is stable to ~0.002. The drift sits
-in the continuous regression head and is largest at `na_ratio=0.01`, where a run
-holds out only ~50 continuous entries. Do not read small per-run MAE differences
-between reruns as a real effect.
-
----
-
-## Quick reference
-
-| Figure | Data step | Plot step |
+| What | Command | Output dir (per label) |
 |---|---|---|
-| `imputation_ranks_with_competitors_{16,32,64}.pdf` | Step 0 (z/15) → 1a | 1b + 1c |
-| `imputation_binning_effects_pome.pdf` | Step 0 (full grid) → 2a | 2b |
-| `supplement_imputation_per_epoch.pdf` | 3a | 3b |
+| Main setting, all tools, MCAR/MAR/MNAR | `container/submit_imputation_mechanisms.sh` (9 POME z/15/d32 jobs, baselines, HI-VAE, TabImpute) | see below |
+| POME d = 16, 64 (main setting) | `PARTS=pome DIMS="16 64" container/submit_imputation_mechanisms.sh` | `pome_based/{label}/imputed_z_15_{dim}_pome14` |
+| POME binning x dimension grid (MCAR) | `DISCS=z BINS="7 11" container/submit_imputation_grid.sh` and `DISCS=nonlinear container/submit_imputation_grid.sh` (the z/15 cells come from the row above) | `pome_based/{DATASET}_mcar/imputed_{disc}_{bins}_{dim}_pome14` |
+| POME with 250/500/1000 epochs (MCAR) | per dataset and N: `sbatch --export=PYTHONHASHSEED=0 container/submit.sh src/pome_evaluation/impute_graph_based.py --datasets $DS --discretizations z --bins 15 --dims 64 --epochs $N --output-suffix _pome14_e$N` | `.../imputed_z_15_64_pome14_e$N` |
+| POME per-epoch snapshots (MCAR) | per dataset: `sbatch --export=PYTHONHASHSEED=0 container/submit.sh scripts/generate_imputation_epoch_results.py --datasets $ds` | `data/{DATASET}_imputation_per_epoch_pome14.csv` |
+| POME ablations (MCAR) | per dataset x variant, see the docstring of `scripts/generate_imputation_ablation_runs.py` (`POME_REPO` = ablation worktree) | `.../imputed_z_15_64_abl_{variant}` |
 
-Environments: **`torch`** = POME model runs (Steps 0, 3a); **`work`** = scoring
-and plotting (Steps 1, 2, 3b).
+Tool outputs: `data/imputation_data/{meanmode,knn,missforest,autocomplete,hivae,tabimpute}/{label}/imputed_data/`
+(samples x variables), POME `pome_based/{label}/imputed_*`. Every script skips files that already
+exist, so re-submitting only fills gaps.
+
+Notes:
+- `scripts/impute_baselines.py` runs Mean/Mode, k-NN, MissForest and AutoComplete (CPU, files in
+  parallel). AutoComplete needs `~/Projects/AutoComplete.git` at `de78189` (last commit with
+  `fit.py`; override with `AUTOCOMPLETE_REPO`). `fit.py` standardizes with its first 80 % of rows;
+  columns constant there are left out (they give a NaN loss otherwise) and the entries AutoComplete
+  cannot impute get Mean/Mode -- counts per file in `output/imputation_mechanisms/impute_baselines_log.csv`
+  (`n_fallback`).
+- MissForest (`missforest` package defaults: LightGBM with linear trees) predicts the most frequent
+  level for categoricals, so its categorical accuracy equals Mean/Mode's.
+- TabImpute needs ~5-6 min per file; split it into several jobs (e.g. per dataset x mechanism,
+  optionally `--ratios ...`) to stay under the 12 h limit.
+- Do not run `submit_imputation_grid.sh` and `submit_imputation_mechanisms.sh` for the same cell at
+  the same time (both write the z/15 MCAR directories).
+
+## 3. Scores
+
+```bash
+# MCAR/MAR/MNAR, all tools incl. Mean/Mode -> data/imputation_mechanisms_results.csv (+ coverage table)
+container/run.sh scripts/generate_mechanism_imputation_results.py --dims 16 32 64
+
+# MCAR, one table per (dataset, discretization, bins) with the competitors and all POME dims
+container/run.sh scripts/generate_imputation_results.py --overwrite            # -> data/{DATASET}_imputation_{disc}_bins_{bins}_pome14.csv
+for N in 250 500 1000; do
+  container/run.sh scripts/generate_imputation_results.py --discretization z --bins 15 --dims 64 \
+      --pome-suffix _pome14_e$N --overwrite
+done
+for V in $(container/run.sh scripts/generate_imputation_ablation_runs.py --list | tail -1); do
+  container/run.sh scripts/generate_imputation_results.py --discretization z --bins 15 --dims 64 \
+      --pome-suffix _abl_$V --overwrite
+done
+```
+
+Both scorers use the same metrics (MAE, MAPE, per-variable range-normalized MAE `nmae_cont`,
+categorical accuracy) and agree to ~1e-13 on the shared cells.
+
+## 4. Figures
+
+| Figure | Command |
+|---|---|
+| Main figure (MCAR, all competitors) `output/imputation_ranks_with_competitors_{dim}_pome14.pdf` | `container/run.sh scripts/generate_imputation_figure.py --dim {16,32,64}` |
+| Per mechanism `output/imputation_mechanisms/imputation_ranks_with_competitors_{dim}_{mcar,mar,mnar}.pdf` (no Mean/Mode; the MCAR one equals the main figure) | `container/run.sh scripts/generate_mechanism_imputation_figure.py` |
+| Binning effects `output/imputation_binning_effects_pome.pdf` | `container/run.sh scripts/generate_imputation_binning_figure.py` |
+| Embedding size `output/imputation_dims_pome_z15.pdf` | `container/run.sh scripts/generate_imputation_dim_figure.py` |
+| Imputation vs. training epochs `scripts/supplement_imputation_per_epoch.pdf` | `container/run.sh scripts/plot_supplement_imputation_epochs.ipynb` |
+| Fewer training epochs `output/training_epochs/training_epochs.pdf` (imputation + clustering) | `container/run.sh scripts/compare_training_epochs.py` |
+| Ablations `output/imputation_ablation_*.pdf` + `output/imputation_ablations/` | `container/run.sh scripts/analyze_imputation_ablations.py`, `scripts/plot_ablation_{layer_type,sample_encodings,shared_bins,regressor_input}.py` |
+
+The figure scripts recompute their rank tables on every run. The mechanism figure skips any
+(dim, mechanism) whose results are incomplete (not 50 files per tool and dataset).
+
+**Reproducibility caveat:** despite the fixed seeds, POME re-runs do not reproduce `mae_cont`
+bit-for-bit (the continuous regression head drifts most at ratio 0.01, where a run holds out only
+~50 continuous entries); `acc_cat` is stable to ~0.002. Do not read small per-run MAE differences
+between reruns as a real effect.

@@ -6,8 +6,10 @@ the authors' package (github.com/jacobf18/tabular @ 2cf54ac, checkpoint
 ``tabimpute_001.ckpt``; both pinned in ``container/tabimpute.def``) on every masked file
 of the benchmark and writes the imputed tables next to the other baselines:
 
-    input : data/imputation_data/missforest/{DATASET}/simulated_data/masked_values_{r}_{run}.tsv
-    output: data/imputation_data/tabimpute/{DATASET}/imputed_data/masked_values_{r}_{run}.tsv
+    input : data/imputation_data/missforest/{DATASET}_{m}/simulated_data/masked_values_{r}_{run}.tsv
+    output: data/imputation_data/tabimpute/{DATASET}_{m}/imputed_data/masked_values_{r}_{run}.tsv
+
+for every mechanism ``m`` in mcar/mar/mnar (``scripts/generate_simulated_missingness.py``).
 
 Inputs are the MissForest copies of the masked files (the only samples x variables
 copies with NaN for every missing entry); outputs keep their row/column labels, so
@@ -40,6 +42,7 @@ Run from the repo root inside the TabImpute image, on an H200 node:
 (submit.sh runs with ``--export=NONE``, so a plain ``POME_EVAL_SIF=... sbatch`` does not
 reach the job and it silently runs in pome_eval.sif instead.)
     ... --ratios 0.1 --runs 0 --dry-run     # list what would be done
+    ... --mechanisms mnar                   # one mechanism only (default: all three)
 """
 
 import argparse
@@ -58,11 +61,8 @@ OUTPUT_METHOD_DIR = "tabimpute"
 DEFAULT_CHECKPOINT = "/opt/tabimpute/tabimpute_001.ckpt"
 
 # dataset CLI key -> (on-disk label, categorical-variable list inside the input dir)
-DATASETS = {
-    "hancock": ("HANCOCK", "cat_variables.csv"),
-    "luad": ("TCGA_LUAD", "TCGA_LUAD_cat_vars.csv"),
-    "mimic": ("MIMIC", "mimic_cat_variables.csv"),
-}
+DATASETS = {"hancock": "HANCOCK", "luad": "TCGA_LUAD", "mimic": "MIMIC"}
+MECHANISMS = ["mcar", "mar", "mnar"]
 
 
 def build_imputer(opts):
@@ -126,23 +126,44 @@ def _ratio_run(path: Path):
 def collect_tasks(opts):
     tasks = []
     for key in opts.datasets:
-        label, cat_file = DATASETS[key]
-        in_dir = IMPUTATION_ROOT / INPUT_METHOD_DIR / label
-        files = sorted((in_dir / "simulated_data").glob("masked_values_*.tsv"))
-        if not files:
-            print(f"[skip] {label}: no inputs under {in_dir}")
+        for mech in opts.mechanisms:
+            label = f"{DATASETS[key]}_{mech}"
+            cat_vars = categorical_variables(label)
+            if cat_vars is None:
+                print(f"[skip] {label}: no inputs")
+                continue
+            tasks.extend(_label_tasks(label, cat_vars, opts))
+    return tasks
+
+
+def categorical_variables(label):
+    """Variables typed ``cat`` in the ``type`` column of the label's POME-layout inputs."""
+    files = sorted((IMPUTATION_ROOT / "pome_based" / label / "simulated_data").glob(
+        "masked_values_*.tsv"))
+    if not files:
+        return None
+    types = pd.read_csv(files[0], sep="\t", index_col=0, usecols=lambda c: True,
+                        low_memory=False)["type"]
+    return set(types.index[types == "cat"].astype(str))
+
+
+def _label_tasks(label, cat_vars, opts):
+    tasks = []
+    in_dir = IMPUTATION_ROOT / INPUT_METHOD_DIR / label
+    files = sorted((in_dir / "simulated_data").glob("masked_values_*.tsv"))
+    if not files:
+        print(f"[skip] {label}: no inputs under {in_dir}")
+        return tasks
+    for path in files:
+        ratio, run = _ratio_run(path)
+        if opts.ratios and ratio not in opts.ratios:
             continue
-        cat_vars = set(pd.read_csv(in_dir / cat_file)["cat_var"])
-        for path in files:
-            ratio, run = _ratio_run(path)
-            if opts.ratios and ratio not in opts.ratios:
-                continue
-            if opts.runs and run not in opts.runs:
-                continue
-            out = IMPUTATION_ROOT / OUTPUT_METHOD_DIR / label / "imputed_data" / path.name
-            if out.exists() and not opts.overwrite:
-                continue
-            tasks.append((path, out, cat_vars))
+        if opts.runs and run not in opts.runs:
+            continue
+        out = IMPUTATION_ROOT / OUTPUT_METHOD_DIR / label / "imputed_data" / path.name
+        if out.exists() and not opts.overwrite:
+            continue
+        tasks.append((path, out, cat_vars))
     return tasks
 
 
@@ -154,6 +175,9 @@ def main() -> None:
     p.add_argument("--datasets", nargs="+", choices=list(DATASETS), default=list(DATASETS))
     p.add_argument("--ratios", nargs="+", type=float, help="only these missingness ratios")
     p.add_argument("--runs", nargs="+", type=int, help="only these simulation runs")
+    p.add_argument("--mechanisms", nargs="+", choices=MECHANISMS, default=MECHANISMS,
+                   help="impute {DATASET}_{mechanism} (scripts/generate_simulated_missingness.py; "
+                        "default: all three)")
     p.add_argument("--max-rows", type=int, default=100, help="rows per window")
     p.add_argument("--max-cols", type=int, default=50, help="columns per window")
     p.add_argument("--seed", type=int, default=0)

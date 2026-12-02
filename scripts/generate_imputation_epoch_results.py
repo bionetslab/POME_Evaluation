@@ -5,8 +5,8 @@ Produces the per-epoch supplement data consumed by
 ``scripts/supplement_imputation_per_epoch.pdf``): how POME's imputation quality
 evolves with training duration.
 
-For every masked simulated-missingness file of a dataset
-(``data/imputation_data/pome_based/{DATASET}/simulated_data/masked_values_{na}_{run}.tsv``)
+For every MCAR-masked file of a dataset (``scripts/generate_simulated_missingness.py``;
+``data/imputation_data/pome_based/{DATASET}_mcar/simulated_data/masked_values_{na}_{run}.tsv``)
 a single POME :class:`~pome.gnn_embedding.Embedder` is trained **once** for
 ``max(--epochs)`` epochs. During that run the model weights are snapshotted in
 memory at each requested epoch via POME's lightweight ``epoch_callback`` hook
@@ -17,7 +17,7 @@ frozen state is used to impute the masked entries exactly as at the end of a
 normal fit: categorical variables via the decoder's nearest-category rule and
 continuous variables via POME's regression head re-fit on that epoch's
 embeddings. The imputed values are scored against the held-out ground truth in
-``data/imputation_groundtruth/{DATASET}`` -- raw MAE (``mae_cont``) and
+``data/imputation_groundtruth/{DATASET}_mcar`` -- raw MAE (``mae_cont``) and
 per-variable range-normalized MAE (``nmae_cont``) on the continuous entries, and
 accuracy on the categorical entries (``acc_cat``). ``nmae_cont`` reuses the
 normalization helpers of ``generate_imputation_results.py`` verbatim, so the
@@ -35,8 +35,7 @@ epoch):
     data/{DATASET}_imputation_per_epoch_pome14.csv
         columns: run, na_ratio, epoch, mae_cont, nmae_cont, acc_cat, dataset
 
-POME is used with its own defaults (POME >= 1.4); the published per-epoch tables
-(``data/{DATASET}_imputation_per_epoch.csv``) are not overwritten.
+POME is used with its own defaults (POME >= 1.4).
 
 The script is resumable: a masked file is retrained only if some of its snapshot
 rows are missing from the existing CSV (unless ``--overwrite``).
@@ -62,7 +61,7 @@ from sklearn.metrics import accuracy_score, mean_absolute_error
 # Reuse the *exact* normalization of the competitor/binning figures rather than
 # reimplementing it, so nmae_cont is comparable across all imputation figures.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from generate_imputation_results import _load_variable_range, _macro_nmae
+from generate_imputation_results import MECHANISM_SUFFIX, _load_variable_range, _macro_nmae
 
 # --- Configuration -----------------------------------------------------------
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -180,7 +179,7 @@ def process_masked_file(label: str, graph_path: Path, epochs_list: list[int],
         return []
     na_ratio, run = parsed
 
-    gt_path = groundtruth_path(label, na_ratio, run)
+    gt_path = groundtruth_path(label + MECHANISM_SUFFIX, na_ratio, run)
     if not gt_path.exists():
         print(f"    [skip] {graph_path.name}: no ground truth {gt_path.name}")
         return []
@@ -302,7 +301,7 @@ def main() -> None:
     warnings.filterwarnings("ignore")
     for key in args.datasets:
         label = DATASETS[key]
-        sim_dir = POME_IMPUTATION_ROOT / label / "simulated_data"
+        sim_dir = POME_IMPUTATION_ROOT / (label + MECHANISM_SUFFIX) / "simulated_data"
         if not sim_dir.is_dir():
             print(f"\n[skip] {label}: no simulated_data ({sim_dir})")
             continue

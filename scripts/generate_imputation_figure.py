@@ -1,5 +1,11 @@
 #!/usr/bin/env python
-"""Generate the imputation benchmarking figure."""
+"""Generate the imputation benchmarking figure (MCAR, all competitors, one embedding size).
+
+Reads ``data/{DATASET}_imputation_z_bins_15{suffix}.csv`` (``scripts/generate_imputation_results.py``)
+and writes ``output/imputation_ranks_with_competitors_{dim}{suffix}.pdf`` plus the rank and
+distribution tables behind it. The same figure for MCAR/MAR/MNAR side by side comes from
+``scripts/generate_mechanism_imputation_figure.py``.
+"""
 import argparse
 from pathlib import Path
 import sys
@@ -25,9 +31,10 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--suffix",
-        default="",
-        help="Result variant, e.g. _pome14: reads {DATASET}_imputation_z_bins_15{suffix}.csv "
-             "and writes output/imputation_ranks_with_competitors_{dim}{suffix}.pdf.",
+        default="_pome14",
+        help="Result variant: reads data/{DATASET}_imputation_z_bins_15{suffix}.csv (default "
+             "_pome14, POME's defaults on the MCAR masks) and writes "
+             "output/imputation_ranks_with_competitors_{dim}{suffix}.pdf.",
     )
     return parser.parse_args()
 
@@ -49,36 +56,18 @@ def main() -> None:
     cat_path = output_dir / f"imputation_cat_ranks_dim_{dim}{sfx}.csv"
     dist_path = output_dir / f"imputation_metric_distributions_dim_{dim}{sfx}.csv"
 
-    legacy_cont_path = output_dir / "imputation_cont_ranks.csv"
-    legacy_cat_path = output_dir / "imputation_cat_ranks.csv"
-    legacy_dist_path = output_dir / "imputation_metric_distributions.csv"
-
-    if cont_path.exists() and cat_path.exists() and dist_path.exists():
-        print(f"Loading existing imputation figure inputs for dim={dim} from output directory...")
-        cont_ranks = pd.read_csv(cont_path)
-        cat_ranks = pd.read_csv(cat_path)
-        metric_distributions = pd.read_csv(dist_path)
-    elif not sfx and dim == 32 and legacy_cont_path.exists() and legacy_cat_path.exists() and legacy_dist_path.exists():
-        print("Loading existing legacy imputation figure inputs for dim=32 from output directory...")
-        cont_ranks = pd.read_csv(legacy_cont_path)
-        cat_ranks = pd.read_csv(legacy_cat_path)
-        metric_distributions = pd.read_csv(legacy_dist_path)
-
-        cont_ranks.to_csv(cont_path, index=False)
-        cat_ranks.to_csv(cat_path, index=False)
-        metric_distributions.to_csv(dist_path, index=False)
-    else:
-        print(f"Computing imputation figure inputs for dim={dim}...")
-        cont_ranks, cat_ranks, metric_distributions = build_imputation_figure_data(
-            dim=dim,
-            bins=bins,
-            mode=mode,
-            data_dir=data_dir,
-            suffix=sfx,
-        )
-        cont_ranks.to_csv(cont_path, index=False)
-        cat_ranks.to_csv(cat_path, index=False)
-        metric_distributions.to_csv(dist_path, index=False)
+    # Always recomputed from the result tables (cached tables used to go stale silently).
+    print(f"Computing imputation figure inputs for dim={dim}...")
+    cont_ranks, cat_ranks, metric_distributions = build_imputation_figure_data(
+        dim=dim,
+        bins=bins,
+        mode=mode,
+        data_dir=data_dir,
+        suffix=sfx,
+    )
+    cont_ranks.to_csv(cont_path, index=False)
+    cat_ranks.to_csv(cat_path, index=False)
+    metric_distributions.to_csv(dist_path, index=False)
 
     print(f"Generating figure and saving to {output_pdf}...")
     plot_imputation_results(

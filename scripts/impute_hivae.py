@@ -6,8 +6,10 @@ Runs the authors' original TensorFlow-1 implementation
 ``container/hivae.def`` at ``$HIVAE_REPO``) on every masked file of the benchmark and
 writes the imputed tables next to the other baselines:
 
-    input : data/imputation_data/missforest/{DATASET}/simulated_data/masked_values_{r}_{run}.tsv
-    output: data/imputation_data/hivae/{DATASET}/imputed_data/masked_values_{r}_{run}.tsv
+    input : data/imputation_data/missforest/{DATASET}_{m}/simulated_data/masked_values_{r}_{run}.tsv
+    output: data/imputation_data/hivae/{DATASET}_{m}/imputed_data/masked_values_{r}_{run}.tsv
+
+for every mechanism ``m`` in mcar/mar/mnar (``scripts/generate_simulated_missingness.py``).
 
 Inputs are the MissForest copies of the masked files because those are the only ones
 stored as samples x variables with NaN for every missing entry (the k-NN/AutoComplete
@@ -16,8 +18,8 @@ Outputs are samples x variables with the original row/column labels, so
 ``scripts/generate_imputation_results.py`` scores them like the KNN/MissForest files.
 
 Per file:
-1. Variable types (HI-VAE needs one per column): every variable in the dataset's
-   categorical list -> ``cat`` (observed categories re-coded 0..K-1, decoded back on
+1. Variable types (HI-VAE needs one per column): every variable typed ``cat`` in the
+   POME-layout inputs -> ``cat`` (observed categories re-coded 0..K-1, decoded back on
    output); continuous variables -> ``pos`` (log-normal) if all observed values are
    >= 0, else ``real`` (Gaussian). ``count``/``ordinal`` are not used.
 2. Every NaN (originally missing and simulated) is passed as ``--true_miss_file``,
@@ -44,6 +46,7 @@ Run from the repo root inside the HI-VAE image:
     POME_EVAL_SIF=$(ws_find pome_eval)/containers/hivae.sif \\
         container/run.sh scripts/impute_hivae.py --datasets hancock luad --jobs 8
     ... --ratios 0.1 --runs 0 --dry-run     # list what would be done
+    ... --mechanisms mnar                   # one mechanism only (default: all three)
 """
 
 import argparse
@@ -63,11 +66,8 @@ INPUT_METHOD_DIR = "missforest"          # where the samples x variables inputs 
 OUTPUT_METHOD_DIR = "hivae"
 
 # dataset CLI key -> (on-disk label, categorical-variable list inside the input dir)
-DATASETS = {
-    "hancock": ("HANCOCK", "cat_variables.csv"),
-    "luad": ("TCGA_LUAD", "TCGA_LUAD_cat_vars.csv"),
-    "mimic": ("MIMIC", "mimic_cat_variables.csv"),
-}
+DATASETS = {"hancock": "HANCOCK", "luad": "TCGA_LUAD", "mimic": "MIMIC"}
+MECHANISMS = ["mcar", "mar", "mnar"]
 
 
 # --- child mode: run the original main_scripts.py with seeds set ------------------
@@ -261,24 +261,46 @@ def collect_tasks(opts):
 
     tasks = []
     for key in opts.datasets:
-        label, cat_file = DATASETS[key]
-        in_dir = os.path.join(IMPUTATION_ROOT, INPUT_METHOD_DIR, label)
-        files = sorted(glob.glob(os.path.join(in_dir, "simulated_data", "masked_values_*.tsv")))
-        if not files:
-            print("[skip] %s: no inputs under %s" % (label, in_dir))
+        for mech in opts.mechanisms:
+            label = "%s_%s" % (DATASETS[key], mech)
+            cat_vars = categorical_variables(label)
+            if cat_vars is None:
+                print("[skip] %s: no inputs" % label)
+                continue
+            tasks.extend(_label_tasks(label, cat_vars, opts))
+    return tasks
+
+
+def categorical_variables(label):
+    """Variables typed ``cat`` in the ``type`` column of the label's POME-layout inputs."""
+    import pandas as pd
+    files = sorted(glob.glob(os.path.join(IMPUTATION_ROOT, "pome_based", label, "simulated_data",
+                                          "masked_values_*.tsv")))
+    if not files:
+        return None
+    types = pd.read_csv(files[0], sep="\t", index_col=0, usecols=lambda c: True,
+                        low_memory=False)["type"]
+    return set(types.index[types == "cat"].astype(str))
+
+
+def _label_tasks(label, cat_vars, opts):
+    tasks = []
+    in_dir = os.path.join(IMPUTATION_ROOT, INPUT_METHOD_DIR, label)
+    files = sorted(glob.glob(os.path.join(in_dir, "simulated_data", "masked_values_*.tsv")))
+    if not files:
+        print("[skip] %s: no inputs under %s" % (label, in_dir))
+        return tasks
+    for path in files:
+        ratio, run = _ratio_run(path)
+        if opts.ratios and ratio not in opts.ratios:
             continue
-        cat_vars = set(pd.read_csv(os.path.join(in_dir, cat_file))["cat_var"])
-        for path in files:
-            ratio, run = _ratio_run(path)
-            if opts.ratios and ratio not in opts.ratios:
-                continue
-            if opts.runs and run not in opts.runs:
-                continue
-            out = os.path.join(IMPUTATION_ROOT, OUTPUT_METHOD_DIR, label, "imputed_data",
-                               os.path.basename(path))
-            if os.path.exists(out) and not opts.overwrite:
-                continue
-            tasks.append((path, out, cat_vars))
+        if opts.runs and run not in opts.runs:
+            continue
+        out = os.path.join(IMPUTATION_ROOT, OUTPUT_METHOD_DIR, label, "imputed_data",
+                           os.path.basename(path))
+        if os.path.exists(out) and not opts.overwrite:
+            continue
+        tasks.append((path, out, cat_vars))
     return tasks
 
 
@@ -292,6 +314,9 @@ def main():
     p.add_argument("--datasets", nargs="+", choices=list(DATASETS), default=list(DATASETS))
     p.add_argument("--ratios", nargs="+", type=float, help="only these missingness ratios")
     p.add_argument("--runs", nargs="+", type=int, help="only these simulation runs")
+    p.add_argument("--mechanisms", nargs="+", choices=MECHANISMS, default=MECHANISMS,
+                   help="impute {DATASET}_{mechanism} (scripts/generate_simulated_missingness.py; "
+                        "default: all three)")
     p.add_argument("--model", default="model_HIVAE_inputDropout",
                    choices=["model_HIVAE_inputDropout", "model_HIVAE_factorized"])
     p.add_argument("--epochs", type=int, default=200)

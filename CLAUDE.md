@@ -29,10 +29,10 @@ Almost every figure follows the same two-phase pattern, and the two phases run i
 2. **Plot** (`scripts/plot_*.ipynb`, `scripts/generate_*_figure.py`) — read the generated
    CSVs and render PDFs into `output/` (and `scripts/` for some supplements).
 
-**Stale-cache trap:** `generate_imputation_figure.py` writes intermediate cache CSVs
-(`output/imputation_{cont_ranks,cat_ranks,metric_distributions}_dim_*.csv`). If these
-already exist the figure silently reuses them — delete them before re-running with new
-inputs. This and the full multi-figure recipe are documented in
+**Imputation inputs:** all imputation results use the masks of
+`scripts/generate_simulated_missingness.py` (labels `{DATASET}_{mcar,mar,mnar}`, unmasked tables in
+`data/imputation_base/`); the original MCAR-only benchmark files were removed. The figure scripts
+recompute their rank tables on every run. The full multi-figure recipe is in
 `REPRODUCE_IMPUTATION_FIGURES.md` (the authoritative runbook for the imputation figures).
 
 ## Linear probing: inductive (current) vs transductive (legacy)

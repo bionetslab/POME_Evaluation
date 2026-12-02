@@ -41,39 +41,31 @@ POME fits are only reproducible across processes with a fixed hash seed. Set
 ## Generating manuscript figures
 
 ### Imputation analysis
-Simply run
-```bash
-python scripts/generate_imputation_figure.py
-```
-For the full recipe (imputation, scoring, figure), see `REPRODUCE_IMPUTATION_FIGURES.md`.
+The full recipe (masks, imputation jobs, scoring, every imputation figure) is
+`REPRODUCE_IMPUTATION_FIGURES.md`. In short:
 
-**POME 1.4** (d = 64, z-discretization with 15 bins) →
-`output/imputation_ranks_with_competitors_64_pome14.pdf`:
+1. **Masks.** `scripts/generate_simulated_missingness.py` masks 1/5/10/25/50 % of every
+   variable's observed entries (10 runs each) under three mechanisms -- MCAR, MAR (driven by a
+   few never-masked baseline variables) and MNAR (driven by the value itself) -- from the
+   unmasked tables in `data/imputation_base/`. Dataset labels `{DATASET}_{mcar,mar,mnar}`.
+2. **Imputation.** POME (`src/pome_evaluation/impute_graph_based.py`), Mean/Mode, k-NN,
+   MissForest, AutoComplete (`scripts/impute_baselines.py`), **HI-VAE** (Nazabal et al., 2020;
+   the authors' original TF1 code, `scripts/impute_hivae.py`) and **TabImpute** (Feitelberg et
+   al., 2025; zero-shot pre-trained transformer, `scripts/impute_tabimpute.py`); HI-VAE and
+   TabImpute run in their own Apptainer images. All jobs:
+   `container/submit_imputation_mechanisms.sh` (main setting) and
+   `container/submit_imputation_grid.sh` (POME binning x dimension grid, MCAR).
+3. **Scores and figures.**
 ```bash
-sbatch container/submit.sh src/pome_evaluation/impute_graph_based.py --discretizations z --bins 15 \
-    --dims 64 --datasets HANCOCK                                   # per dataset; -> imputed_z_15_64_pome14
-container/run.sh scripts/generate_imputation_results.py --discretization z --bins 15 --dims 64 \
-    --pome-suffix _pome14
-container/run.sh scripts/generate_imputation_figure.py --dim 64 --suffix _pome14
-```
-
-**Competitors.** k-NN, MissForest and AutoComplete (imputed by the scripts/notebooks under
-`data/imputation_data/<method>/`), plus **HI-VAE** (Nazabal et al., 2020; the authors' original
-TF1 code) and **TabImpute** (Feitelberg et al., 2025; zero-shot pre-trained transformer). The
-latter two each have their own Apptainer image and script; both read the MissForest copies of the
-masked files and write `data/imputation_data/{hivae,tabimpute}/{DATASET}/imputed_data/`, which
-`generate_imputation_results.py` scores as tools `HI-VAE` and `TabImpute`:
-```bash
-bash container/build.sh hivae && bash container/build.sh tabimpute    # once, on a frontend
-# --export is required: submit.sh runs with --export=NONE, so a plain env var never reaches the job
-sbatch --export=POME_EVAL_SIF=$(ws_find pome_eval)/containers/hivae.sif \
-    container/submit.sh scripts/impute_hivae.py --jobs 4                # CPU only (TF 1.15)
-sbatch --export=POME_EVAL_SIF=$(ws_find pome_eval)/containers/tabimpute.sif \
-    container/submit.sh scripts/impute_tabimpute.py --datasets hancock # GPU; ~1.5/3.5/5.5 min per
-                                                                       # HANCOCK/LUAD/MIMIC file
+container/run.sh scripts/generate_mechanism_imputation_results.py --dims 16 32 64  # MCAR/MAR/MNAR
+container/run.sh scripts/generate_mechanism_imputation_figure.py   # one figure per dim x mechanism
+container/run.sh scripts/generate_imputation_results.py            # MCAR, POME grid (+ competitors)
+container/run.sh scripts/generate_imputation_figure.py --dim 32    # main figure (MCAR)
 ```
 Configuration choices (type mapping, HI-VAE's batch-size rule for sparse tables, TabImpute's
-100 x 50 windows and permutation ensemble) are documented in the two scripts' docstrings.
+100 x 50 windows and permutation ensemble, AutoComplete's Mean/Mode fallback) are documented in
+the scripts' docstrings. `--export` is required when passing environment variables to jobs:
+`container/submit.sh` runs with `--export=NONE`.
 
 ### Unsupervised stratification results
 The published figure can be reproduced with the notebook `scripts/plot_fig4_unsupervised.ipynb`. The scripts to produce the required input for this notebook under `src/pome_evaluation` are `analyze_unsupervised_clustering.py`, `analyze_cluster_preservation_2D.ipynb`, and `analyze_distance_preservation_2D.ipynb`. Necessary UMAP embeddings were computed using the script `embed_UMAP_several_runs.py`. POME's embeddings 2D visualizations were computed with the help of the notebook `project_embeddings_to_2D.ipynb`.
@@ -268,9 +260,9 @@ Simply use the notebook located at `scripts/plot_supplement_resource_benchmark.i
 ### Supplement imputation across epochs
 
 Simply use the notebook located at `scripts/plot_supplement_imputation_epochs.ipynb`.
-It reads the published `data/{DATASET}_imputation_per_epoch.csv`. The GPU script
-`scripts/generate_imputation_epoch_results.py` (see `REPRODUCE_IMPUTATION_FIGURES.md`, Step 3)
-now writes the POME 1.4 tables `data/{DATASET}_imputation_per_epoch_pome14.csv`.
+It reads `data/{DATASET}_imputation_per_epoch_pome14.csv`, written by the GPU script
+`scripts/generate_imputation_epoch_results.py` on the MCAR masks (see
+`REPRODUCE_IMPUTATION_FIGURES.md`).
 
 ## Analysis scripts for POME Evaluation
 All of the following scripts for re-running the performed analyses on POME are located in the directory `src/pome_evaluation`.
@@ -296,8 +288,12 @@ For comparing how well the embeddings of POME and its competitors predict held-o
 
 ### Generate simulated missingness datasets
 
-In order to simulate certain amounts of missingness into the given datasets, simply run the notebook `generate_simulated_missingness.ipynb` with updated paths pointing to the files of the desired dataset. Scripts and notebooks to impute simulated datasets with the different imputation methods can be found in the respective subdirectories under `data/imputation_data/`.
+Run `scripts/generate_simulated_missingness.py` (MCAR, MAR and MNAR masks; design in its
+docstring). The imputers are `src/pome_evaluation/impute_graph_based.py`,
+`scripts/impute_baselines.py`, `scripts/impute_hivae.py` and `scripts/impute_tabimpute.py`.
 
 ### Analyze imputation results
 
-In order to compute mean absolute errors and multiclass accuracies of imputed values against ground truth values, you can make use of the Python notebook `compute_imputation_results.ipynb`.
+Mean absolute errors, per-variable range-normalized MAE and multiclass accuracies of the imputed
+values against the held-out ground truth are computed by `scripts/generate_imputation_results.py`
+(MCAR, POME grid) and `scripts/generate_mechanism_imputation_results.py` (MCAR/MAR/MNAR).
