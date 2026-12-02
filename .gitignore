@@ -61,3 +61,4 @@ data/imputation_data/*/*_mar/
 data/imputation_data/*/*_mnar/
 # Licensed MIMIC base table.
 data/imputation_base/MIMIC*
+build/

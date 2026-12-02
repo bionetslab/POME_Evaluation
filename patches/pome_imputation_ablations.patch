@@ -1,0 +1,281 @@
+# POME imputation-ablation options (layer type, sample encodings, shared bins, regressor input).
+# Base: POME main aebe690 (v1.7). Apply with: container/prepare_pome_ablation.sh
+diff --git a/README.md b/README.md
+index 7ac4878..f766161 100644
+--- a/README.md
++++ b/README.md
+@@ -93,6 +93,14 @@ POME trains so that repeated runs (different seeds) yield nearly identical embed
+ ### Imputation
+ - `enable_imputation : bool = False`: Set this to true if you want to use POME for imputation after training. It has to be set at construction time.
+ 
++### Ablation options
++Defaults give standard POME; the alternatives exist to ablate design choices.
++- `layer_type : str = "GAT"`: GNN layer of the encoder - `"GAT"`, `"GCN"` or `"SAGE"` (PyG defaults each).
++- `sample_encodings : str = "fixed"`: `"learnable"` trains the sample rows of the encoding table freely instead of keeping them at their initialization.
++- `sample_encoding_init : str = "spectral"`: `"random"` initializes the sample rows randomly (Xavier, unit length) instead of with the spectral sample coordinates.
++- `shared_bins : bool = True`: `False` gives every (variable, bin) value node its own value row instead of sharing the `bins_per_continuous` bin rows across numeric variables (bin embeddings are then all NaN).
++- `regressor_inputs : str = "encoding"`: sample feature of the numeric-imputation regression head - the sample encoding (pre-GNN input) or `"embedding"` (the GNN output).
++
+ ### Inductive mode
+ `transform()` works after any fit. With `inductive=True`, `fit()` first selects the number of training epochs by a sample-holdout cross-validation: the folds hold out whole samples, and every `cv_eval_every` epochs the held-out samples are embedded exactly like `transform()` does and scored by their link-prediction ROC-AUC (observed vs. alternative values of each variable), averaged over the folds. Classical early stopping on this AUC, smoothed by an exponential moving average, selects the epoch of the best smoothed AUC; the final model is then trained on all samples for that many epochs (`num_epochs`; the per-check AUCs are in `_cv_trace`). Among the label-free criteria we compared (held-out link loss or AUC, raw or smoothed; held-out effective rank; the train-vs-held-out effective-rank gap of POME ≤ 1.4; a shorter fixed budget; the full budget), this rule had the lowest downstream linear-probing regret on unseen samples (3 datasets, embedding sizes 16/32/64, 10 splits), although the best rules were close; its defaults were tuned there. The CV roughly adds the cost of training up to the stopping epoch once per fold.
+ - `inductive : bool = False`: Inductive mode: default budget of 2,000 epochs (when `epochs` is not set) and CV early stopping.
+diff --git a/src/pome/gnn_embedding.py b/src/pome/gnn_embedding.py
+index 2e6adde..caacb60 100644
+--- a/src/pome/gnn_embedding.py
++++ b/src/pome/gnn_embedding.py
+@@ -54,6 +54,10 @@ class Embedder(BaseEstimator, ClassifierMixin):
+                  variable_anchor_weight : float = 0.1,
+                  gram_anchor_weight : float = 10.0,
+                  gram_reference_components : int = 8,
++                 sample_encodings : str = "fixed",
++                 sample_encoding_init : str = "spectral",
++                 shared_bins : bool = True,
++                 regressor_inputs : str = "encoding",
+                  inductive : bool = False,
+                  early_stopping : bool = True,
+                  cv_folds : int = 3,
+@@ -145,6 +149,28 @@ class Embedder(BaseEstimator, ClassifierMixin):
+             raise ValueError("gram_reference_components must be None or an int >= 1.")
+         self.gram_reference_components = (None if gram_reference_components is None
+                                           else int(gram_reference_components))
++        # Ablation options (defaults = standard POME).
++        # sample_encodings: "fixed" (default) keeps the sample rows of the encoding table at their
++        # initialization; "learnable" trains them freely (no anchor) together with e_j.
++        if sample_encodings not in ("fixed", "learnable"):
++            raise ValueError("sample_encodings must be 'fixed' or 'learnable'.")
++        self.sample_encodings = sample_encodings
++        # sample_encoding_init: "spectral" (default) initializes the sample rows with the spectral
++        # sample coordinates; "random" keeps the random (Xavier, unit-length) rows instead. Variable
++        # and value rows are spectrally initialized in both cases.
++        if sample_encoding_init not in ("spectral", "random"):
++            raise ValueError("sample_encoding_init must be 'spectral' or 'random'.")
++        self.sample_encoding_init = sample_encoding_init
++        # shared_bins: True (default) -- numeric value nodes use one of bins_per_continuous bin rows
++        # e_b shared by all continuous variables. False -- every (variable, bin) value node gets its
++        # own value row, like a category.
++        self.shared_bins = bool(shared_bins)
++        # regressor_inputs: sample feature of the numeric-imputation regression head. "encoding"
++        # (default): the sample's input encoding (pre-GNN); "embedding": its (unit-length) GNN
++        # output, i.e. the sample embedding.
++        if regressor_inputs not in ("encoding", "embedding"):
++            raise ValueError("regressor_inputs must be 'encoding' or 'embedding'.")
++        self.regressor_inputs = regressor_inputs
+         # Inductive use (embedding unseen samples with transform()): the budget `epochs` defaults to
+         # 2000 instead of 500, and with `early_stopping` (default) fit() first selects the number of
+         # training epochs by a sample-holdout CV: `cv_folds` folds hold out whole samples and are
+@@ -646,7 +672,10 @@ class Embedder(BaseEstimator, ClassifierMixin):
+                 v: torch.as_tensor(self._variable_embeddings[k]).detach().cpu()
+                 for k, v in enumerate(self._variable_names) if v in self._cont_vars}
+ 
+-            # Pre-encoder sample features are variable-independent; cache once for inference.
++            # Sample features: the pre-encoder encodings (default) or the GNN outputs (sample
++            # embeddings). Both are variable-independent; cache once for inference.
++            if self.regressor_inputs == "embedding":
++                training_embeds = self._all_embeddings.to(device)
+             self._sample_encodings = training_embeds[sample_node_idx].detach().to('cpu')
+ 
+             sample_feats, var_feats, targets = [], [], []
+@@ -821,6 +850,9 @@ class Embedder(BaseEstimator, ClassifierMixin):
+             variable_anchor_weight=self.variable_anchor_weight,
+             gram_anchor_weight=self.gram_anchor_weight,
+             gram_reference_components=self.gram_reference_components,
++            sample_encodings=self.sample_encodings,
++            sample_encoding_init=self.sample_encoding_init,
++            shared_bins=self.shared_bins,
+             inductive=False,
+         )
+ 
+@@ -1021,17 +1053,27 @@ class Embedder(BaseEstimator, ClassifierMixin):
+         table = spectral_encoding_table(
+             graph_data.unique_edges, graph_data.num_samples, graph_data.num_nodes,
+             model.node_to_embeddings, weight)
++        sample_ids = model.node_to_embeddings[:graph_data.num_samples, 0].to(weight.device)
++        if self.sample_encoding_init == "random":
++            # Keep the random (Xavier, unit-length) rows of the model for the samples.
++            table[sample_ids.cpu()] = weight[sample_ids].detach().cpu()
+         weight.copy_(table.to(weight.device))
+         var_ids = model.variable_embeddings_ids.to(weight.device)
+-        if self.variable_anchor_weight == float("inf"):
++        train_variables = self.variable_anchor_weight != float("inf")
++        train_samples = self.sample_encodings == "learnable"
++        if not (train_variables or train_samples):
+             weight.requires_grad_(False)
+         else:
+-            # Only variable rows receive gradients (mask applied in _train_epoch). Adam has no
+-            # weight decay here, so rows with zero gradient stay exactly at their init.
++            # Only the trained rows (variables; samples if learnable) receive gradients (mask
++            # applied in _train_epoch). Adam has no weight decay here, so rows with zero gradient
++            # stay exactly at their init.
+             mask = torch.zeros(weight.shape[0], 1, device=weight.device)
+-            mask[var_ids] = 1.0
++            if train_variables:
++                mask[var_ids] = 1.0
++            if train_samples:
++                mask[sample_ids] = 1.0
+             model.register_buffer("encoding_grad_mask", mask)
+-            if self.variable_anchor_weight > 0:
++            if train_variables and self.variable_anchor_weight > 0:
+                 model.register_buffer("variable_anchor", weight[var_ids].detach().clone())
+         if self.gram_anchor_weight > 0:
+             reference = spectral_sample_embedding(
+@@ -1266,9 +1308,11 @@ class Embedder(BaseEstimator, ClassifierMixin):
+                 # Save node-to-embedding relationship for value nodes.
+                 if value in keep_na:
+                     node_to_embeddings[value_node_id] = [variable_to_embeddings[var], na_bin_to_embeddings[value]]
+-                elif var in continuous_vars:
++                elif var in continuous_vars and self.shared_bins:
+                     node_to_embeddings[value_node_id] = [variable_to_embeddings[var], cont_bin_to_embeddings[value]]
+                 else:
++                    # Categories (and, with shared_bins=False, numeric bins): one value row per
++                    # (variable, value) node.
+                     if value_label in cat_bins_to_embeddings:
+                         node_to_embeddings[value_node_id] = [variable_to_embeddings[var], cat_bins_to_embeddings[value_label]]
+                     else:
+diff --git a/src/pome/models.py b/src/pome/models.py
+index 3c15101..336b67c 100644
+--- a/src/pome/models.py
++++ b/src/pome/models.py
+@@ -1,4 +1,4 @@
+-from torch_geometric.nn import GATConv
++from torch_geometric.nn import GATConv, GCNConv, SAGEConv
+ import torch
+ import torch.nn as nn
+ import torch.nn.functional as F
+@@ -9,11 +9,13 @@ class GraphEncoder(torch.nn.Module):
+         
+         layer_type = layer_type.upper()
+ 
+-        # Pick the right layer constructor
+-        if layer_type == "GAT":
+-            Layer = GATConv
+-        else:
+-            raise ValueError(f"Unknown layer_type: {layer_type}. Choose from ['GAT']")
++        # Pick the right layer constructor (all with PyG defaults: single-head GAT, GCN with
++        # self-loops and symmetric degree normalization, GraphSAGE with mean aggregation and a
++        # separate root weight).
++        layers = {"GAT": GATConv, "GCN": GCNConv, "SAGE": SAGEConv}
++        if layer_type not in layers:
++            raise ValueError(f"Unknown layer_type: {layer_type}. Choose from {list(layers)}")
++        Layer = layers[layer_type]
+ 
+         self.convs = torch.nn.ModuleList()
+ 
+diff --git a/tests/test_gnn_embedding.py b/tests/test_gnn_embedding.py
+index dddc02e..3ecbeda 100644
+--- a/tests/test_gnn_embedding.py
++++ b/tests/test_gnn_embedding.py
+@@ -835,3 +835,114 @@ def test_gram_reference_components_selects_top_k():
+                                                          g.num_nodes, 2))
+     assert np.isfinite(e.get_embeddings()[0].to_numpy()).all()
+ 
++
++
++# ---------------------------------------------------------------------------- ablation options
++
++@pytest.mark.parametrize("layer_type", ["GAT", "GCN", "SAGE"])
++def test_layer_types_fit_impute_and_transform(layer_type):
++    make_deterministic(0)
++    e = Embedder(epochs=20, na_encoding=NA_ENCODING, embedding_dimension=DIMENSION,
++                 device=DEVICE, layer_type=layer_type, enable_imputation=True)
++    e.fit(example_df)
++    assert np.isfinite(e.get_embeddings()[0].values).all()
++    imputed = e.impute_all(na_value=NA_ENCODING)
++    assert not (imputed.values == NA_ENCODING).any()
++    new = e.transform(example_df[SAMPLE_COLS[:3] + ["type"]])
++    assert np.isfinite(new.values).all()
++
++
++def _fit_with_init_spy(**kwargs):
++    make_deterministic(0)
++    e = Embedder(epochs=30, na_encoding=NA_ENCODING, embedding_dimension=DIMENSION,
++                 device=DEVICE, enable_imputation=True, **kwargs)
++    init = {}
++    orig = e._initialize_encodings
++    def spy(model, graph):
++        orig(model, graph)
++        init["w"] = model.node_embeddings.weight.detach().clone()
++    e._initialize_encodings = spy
++    e.fit(example_df)
++    del e._initialize_encodings
++    return e, init["w"]
++
++
++@pytest.mark.parametrize("variable_anchor_weight", [0.1, float("inf")])
++def test_learnable_sample_encodings_are_trained(variable_anchor_weight):
++    e, w0 = _fit_with_init_spy(sample_encodings="learnable",
++                               variable_anchor_weight=variable_anchor_weight)
++    moved = (e.model.node_embeddings.weight.detach() - w0).norm(dim=1) > 0
++    sample_rows = torch.zeros_like(moved)
++    sample_rows[:NUM_SAMPLES] = True
++    var_rows = torch.zeros_like(moved)
++    var_rows[e.model.variable_embeddings_ids.cpu()] = True
++    assert moved[sample_rows].all()
++    assert moved[var_rows].any() == (variable_anchor_weight != float("inf"))
++    assert not moved[~(sample_rows | var_rows)].any()
++    assert np.isfinite(e.impute_all(na_value=NA_ENCODING).values).all()
++
++
++def test_random_sample_encoding_init():
++    e_spec, w_spec = _fit_with_init_spy()
++    e_rand, w_rand = _fit_with_init_spy(sample_encoding_init="random")
++    s = slice(0, NUM_SAMPLES)
++    # Sample rows differ (random, unit length), all other rows are the same spectral table.
++    assert not torch.allclose(w_spec[s], w_rand[s])
++    assert torch.allclose(w_rand[s].norm(dim=1), torch.ones(NUM_SAMPLES), atol=1e-5)
++    assert torch.allclose(w_spec[NUM_SAMPLES:], w_rand[NUM_SAMPLES:])
++    # Fixed by default: sample rows never move.
++    assert torch.equal(e_rand.model.node_embeddings.weight.detach()[s], w_rand[s])
++
++
++def test_unshared_bins_give_each_numeric_value_node_its_own_row():
++    e = Embedder(epochs=5, na_encoding=NA_ENCODING, embedding_dimension=DIMENSION,
++                 device=DEVICE, shared_bins=False, enable_imputation=True)
++    e.fit(example_df)
++    n2e = e.model.node_to_embeddings.cpu()
++    numeric_nodes = [idx for label, idx in e._value_node_dict.items()
++                     if label.split("=")[0] in CONT_VARS]
++    rows = n2e[numeric_nodes, 1]
++    assert len(set(rows.tolist())) == len(numeric_nodes)
++    assert not torch.isin(rows, e.model.bin_embedding_ids.cpu().long()).any()
++    # No shared bin row is used -> all bin embeddings are reported as NaN.
++    assert e.get_embeddings()[2].isna().all().all()
++    shared = Embedder(epochs=5, na_encoding=NA_ENCODING, embedding_dimension=DIMENSION,
++                      device=DEVICE).fit(example_df)
++    shared_rows = shared.model.node_to_embeddings.cpu()[numeric_nodes, 1]
++    assert len(set(shared_rows.tolist())) < len(numeric_nodes)
++    assert np.isfinite(e.impute_all(na_value=NA_ENCODING).loc[CONT_VARS].values).all()
++    assert np.isfinite(e.transform(example_df[SAMPLE_COLS[:3] + ["type"]]).values).all()
++
++
++def test_regressor_inputs_embedding_uses_sample_embeddings():
++    make_deterministic(0)
++    e = Embedder(epochs=20, na_encoding=NA_ENCODING, embedding_dimension=DIMENSION,
++                 device=DEVICE, regressor_inputs="embedding", enable_imputation=True)
++    e.fit(example_df)
++    samples = list(e._sample_node_dict)
++    expected = e.get_embeddings()[0].loc[samples].values
++    assert np.allclose(e._sample_encodings.numpy(), expected)
++    make_deterministic(0)
++    ref = Embedder(epochs=20, na_encoding=NA_ENCODING, embedding_dimension=DIMENSION,
++                   device=DEVICE, enable_imputation=True).fit(example_df)
++    # Same embedder training, different regressor features.
++    assert np.allclose(ref.get_embeddings()[0].values, e.get_embeddings()[0].values)
++    assert not np.allclose(ref._sample_encodings.numpy(), e._sample_encodings.numpy())
++    assert np.isfinite(e.impute_all(na_value=NA_ENCODING).values).all()
++
++
++def test_ablation_options_validated():
++    for kwargs in ({"sample_encodings": "free"}, {"sample_encoding_init": "zeros"},
++                   {"regressor_inputs": "latent"}):
++        with pytest.raises(ValueError):
++            Embedder(**kwargs)
++
++
++def test_ablation_options_with_inductive_cv():
++    make_deterministic(0)
++    e = Embedder(epochs=20, na_encoding=NA_ENCODING, embedding_dimension=DIMENSION,
++                 device=DEVICE, inductive=True, cv_eval_every=5, layer_type="SAGE",
++                 sample_encodings="learnable", sample_encoding_init="random",
++                 shared_bins=False)
++    e.fit(example_df)
++    assert 1 <= e.num_epochs <= 20
