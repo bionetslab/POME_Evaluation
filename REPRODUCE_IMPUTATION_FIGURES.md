@@ -41,7 +41,7 @@ container/run.sh scripts/generate_simulated_missingness.py      # CPU, ~7 min, a
 | POME binning x dimension grid (MCAR) | `DISCS=z BINS="7 11" container/submit_imputation_grid.sh` and `DISCS=nonlinear container/submit_imputation_grid.sh` (the z/15 cells come from the row above) | `pome_based/{DATASET}_mcar/imputed_{disc}_{bins}_{dim}_pome` |
 | POME with 250/500/1000 epochs (MCAR) | per dataset and N: `sbatch --export=PYTHONHASHSEED=0 container/submit.sh src/pome_evaluation/impute_graph_based.py --datasets $DS --discretizations z --bins 15 --dims 64 --epochs $N --output-suffix _pome_e$N` | `.../imputed_z_15_64_pome_e$N` |
 | POME per-epoch snapshots (MCAR) | per dataset: `sbatch --export=PYTHONHASHSEED=0 container/submit.sh scripts/generate_imputation_epoch_results.py --datasets $ds` | `data/{DATASET}_imputation_per_epoch_pome.csv` |
-| POME ablations (MCAR) | once `container/prepare_pome_ablation.sh` (POME + `patches/pome_imputation_ablations.patch` -> `build/pome_imputation_ablations`), then per dataset x variant with `POME_REPO` = that copy, see the docstring of `scripts/generate_imputation_ablation_runs.py` | `.../imputed_z_15_64_abl_{variant}` |
+| POME ablations (MCAR) | once `container/prepare_pome_patch.sh pome_imputation_ablations` (POME + `patches/pome_imputation_ablations.patch` -> `build/pome_imputation_ablations`), then per dataset x variant with `POME_REPO` = that copy, see the docstring of `scripts/generate_imputation_ablation_runs.py` | `.../imputed_z_15_64_abl_{variant}` |
 
 Tool outputs: `data/imputation_data/{meanmode,knn,missforest,autocomplete,hivae,tabimpute}/{label}/imputed_data/`
 (samples x variables), POME `pome_based/{label}/imputed_*`. Every script skips files that already

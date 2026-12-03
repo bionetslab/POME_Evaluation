@@ -22,7 +22,7 @@ embedding-based head, so the effect on numeric imputation through the GNN can be
 the effect of feeding the head different features.
 
 The POME options are not part of POME itself: ``patches/pome_imputation_ablations.patch`` adds them
-to POME (commit named in the patch), and ``container/prepare_pome_ablation.sh`` builds that
+to POME (commit named in the patch), and ``container/prepare_pome_patch.sh pome_imputation_ablations`` builds that
 patched copy in ``build/pome_imputation_ablations`` (gitignored). With default options it gives the
 same embeddings and imputations as unpatched POME.
 
@@ -32,7 +32,7 @@ Outputs (per dataset and variant):
 Usage (one GPU job per dataset x variant; PYTHONHASHSEED must be fixed, otherwise the value-node
 ordering and hence every fit differ between processes):
 
-  container/prepare_pome_ablation.sh                       # once: build/pome_imputation_ablations
+  container/prepare_pome_patch.sh pome_imputation_ablations   # once: build/pome_imputation_ablations
 
   for DS in HANCOCK TCGA_LUAD MIMIC; do
     for V in $(container/run.sh scripts/generate_imputation_ablation_runs.py --list); do
@@ -110,7 +110,7 @@ def main():
     from pome.gnn_embedding import Embedder
     if "regressor_inputs" not in inspect.signature(Embedder).parameters:
         raise SystemExit("The imported POME has no ablation options: build the patched copy with "
-                         "container/prepare_pome_ablation.sh and pass POME_REPO=<that copy>.")
+                         "container/prepare_pome_patch.sh pome_imputation_ablations and pass POME_REPO=<that copy>.")
     from pome_evaluation.impute_graph_based import (DATASET_NA_ENCODING, POME_IMPUTATION_ROOT,
                                                     impute_graph_based)
 

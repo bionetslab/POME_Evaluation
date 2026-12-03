@@ -16,8 +16,9 @@ on all training samples (``Embedder(inductive=True, epochs=E)``, cosine lr over 
 
 With ``--cv-trace`` it additionally records cv_trace.csv, the label-free signals of the former
 sample-holdout CV (RankMe gap, held-out link loss / AUC; 3 folds, constant lr, every 10 epochs)
-over 2000 epochs, for the stopping-criterion analyses. That needs the POME branch
-``inductive-revision`` (``Embedder.cv_trace``), whose fixed-epoch fits are bit-identical to POME
+over 2000 epochs, for the stopping-criterion analyses. That needs ``Embedder.cv_trace``
+from ``patches/pome_inductive_stopping.patch`` (build: ``container/prepare_pome_patch.sh
+pome_inductive_stopping``, then POME_REPO=build/pome_inductive_stopping), whose fixed-epoch fits are bit-identical to POME
 main (checked on LUAD split 0, d32).
 
 Run with PYTHONHASHSEED=0 (POME fits differ across processes otherwise):
@@ -139,7 +140,7 @@ def main() -> None:
     p.add_argument("--device", default=None, help="default: cuda if available, else cpu")
     p.add_argument("--out-root", type=Path, default=OUT_ROOT)
     p.add_argument("--cv-trace", action="store_true",
-                   help="also record the former CV stopping signals (POME branch inductive-revision)")
+                   help="also record the former CV stopping signals (patched POME, see patches/pome_inductive_stopping.patch)")
     p.add_argument("--overwrite", action="store_true")
     args = p.parse_args()
 
@@ -147,8 +148,8 @@ def main() -> None:
     from pome.gnn_embedding import Embedder
     has_criterion = "stopping_criterion" in Embedder.__init__.__code__.co_varnames
     if args.cv_trace and not has_criterion:
-        sys.exit("--cv-trace needs Embedder.cv_trace: set POME_REPO to the inductive-revision branch")
-    # Fixed-epoch fits: disable the stopping rule of the inductive-revision branch, or POME main's
+        sys.exit("--cv-trace needs Embedder.cv_trace: build it with container/prepare_pome_patch.sh pome_inductive_stopping and set POME_REPO=build/pome_inductive_stopping")
+    # Fixed-epoch fits: disable the stopping rule of the patched POME (pome_inductive_stopping), or POME main's
     # CV early stopping (on by default with inductive=True), so each grid fit trains exactly E epochs.
     if has_criterion:
         args.fit_kwargs = {"stopping_criterion": "none"}

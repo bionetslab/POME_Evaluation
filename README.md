@@ -260,9 +260,10 @@ Simply use the notebook located at `scripts/plot_supplement_unsupervised_per_dim
 training epochs per target, with the epoch selected by POME's early stopping, and (panel a) the
 regret of the stopping rules. Pipeline (docstrings of the scripts for details):
 ```bash
-sbatch --export=POME_REPO=$HOME/Projects/POME-inductive-revision,PYTHONHASHSEED=0 \
+container/prepare_pome_patch.sh pome_inductive_stopping   # once: POME + patches/pome_inductive_stopping.patch
+sbatch --export=POME_REPO=$PWD/build/pome_inductive_stopping,PYTHONHASHSEED=0 \
     container/submit.sh scripts/generate_inductive_stopping_ablation.py --datasets hancock --cv-trace   # per dataset
-POME_REPO=$HOME/Projects/POME-inductive-revision container/run.sh scripts/inductive_stopping_criteria_ablation.py
+POME_REPO=$PWD/build/pome_inductive_stopping container/run.sh scripts/inductive_stopping_criteria_ablation.py
 container/run.sh scripts/analyze_inductive_epoch_probes.py
 ```
 

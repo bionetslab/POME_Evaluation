@@ -1,0 +1,458 @@
+# POME inductive stopping-criterion analysis: Embedder.cv_trace (per-check CV stopping signals) and
+# utils.select_stopping_epoch / StoppingRule, needed by generate_inductive_stopping_ablation.py --cv-trace and
+# inductive_stopping_criteria_ablation.py (Fig. S5 panel a). With stopping_criterion="none" its fixed-epoch fits
+# equal POME main's.
+# Base: POME main a476823. Apply with: container/prepare_pome_patch.sh pome_inductive_stopping
+diff --git a/src/pome/gnn_embedding.py b/src/pome/gnn_embedding.py
+index d245224..fb1aa9f 100644
+--- a/src/pome/gnn_embedding.py
++++ b/src/pome/gnn_embedding.py
+@@ -11,7 +11,8 @@ from sklearn.base import BaseEstimator, ClassifierMixin
+ from sklearn.model_selection import KFold
+ import joblib
+ from pome.models import GraphAutoencoder, ValueRegressor
+-from pome.utils import spectral_encoding_table, spectral_sample_embedding, gram_discrepancy, compute_roc, matched_overfit_index, repeat_pad_to_max_cols, bin_column_non_linear, bin_column_with_na_adjusted, signed_power_bins, get_zscore_bins
++from sklearn.metrics import roc_auc_score
++from pome.utils import StoppingRule, effective_rank, spectral_encoding_table, spectral_sample_embedding, gram_discrepancy, compute_roc, matched_overfit_index, repeat_pad_to_max_cols, bin_column_non_linear, bin_column_with_na_adjusted, signed_power_bins, get_zscore_bins
+ 
+ def make_deterministic(seed=42):
+     # 1. Basic seeding
+@@ -54,6 +55,7 @@ class Embedder(BaseEstimator, ClassifierMixin):
+                  gram_anchor_weight : float = 10.0,
+                  gram_reference_components : int = 8,
+                  inductive : bool = False,
++                 stopping_criterion : str = "rankme_gap",
+                  cv_folds : int = 3,
+                  cv_eval_every : int = 10,
+                  cv_patience : int = 3,
+@@ -152,6 +154,14 @@ class Embedder(BaseEstimator, ClassifierMixin):
+         # `epochs` budget is used. `gap_draws` is the subsampling count for the sample-matching;
+         # `cv_seed` seeds both the fold split and the (reproducible) subsampling RNG.
+         self.inductive = inductive
++        # Label-free signal driving the inductive epoch selection:
++        #   "rankme_gap": matched train-vs-held-out RankMe gap, "onset" rule (POME <= 1.4)
++        #   "val_loss":   held-out link-prediction loss of the inductively embedded CV samples,
++        #                 classical early stopping ("best" rule, `overfit_tol` = relative min. improvement)
++        #   "none":       no CV; train for `epochs`
++        if stopping_criterion not in ("rankme_gap", "val_loss", "none"):
++            raise ValueError("stopping_criterion must be 'rankme_gap', 'val_loss' or 'none'.")
++        self.stopping_criterion = stopping_criterion
+         self.cv_folds = cv_folds
+         self.cv_eval_every = cv_eval_every
+         self.cv_patience = cv_patience
+@@ -177,7 +187,7 @@ class Embedder(BaseEstimator, ClassifierMixin):
+         # is saved/restored around the CV so the subsequent full-data training is bit-identical to a
+         # fixed-epoch fit (only the epoch count changes).
+         cap = self.epochs
+-        if self.inductive:
++        if self.inductive and self.stopping_criterion != "none":
+             rng_state = torch.get_rng_state()
+             try:
+                 self._optimal_epochs = self._tune_epochs_via_cv(input_data)
+@@ -715,31 +725,71 @@ class Embedder(BaseEstimator, ClassifierMixin):
+         latent = self._frozen_encode(augmented_embeds, augmented_edge_index)
+         return latent, num_existing_nodes
+ 
++    # Stopping rule per criterion: (signal column of the CV trace, StoppingRule mode, relative tol).
++    _CRITERIA = {"rankme_gap": ("overfit_index", "onset", False),
++                 "val_loss": ("val_bce", "best", True)}
++
+     def _tune_epochs_via_cv(self, input_data):
+         """Pick the number of training epochs that best generalizes to unseen samples.
+ 
+-        Runs a K-fold CV that holds out whole samples. All folds are trained in lockstep; every
+-        ``cv_eval_every`` epochs each fold's held-out samples are injected inductively (exactly like
+-        transform()) and its sample-matched, ceiling-normalized train-vs-held-out RankMe gap
+-        (``matched_overfit_index``) is measured. This label-free index is ~0 while the representation
+-        generalizes and rises when the encoder starts overfitting the training graph. Training stops
+-        at the epoch where the mean index first rises ``overfit_tol`` above its running minimum
+-        (confirmed over ``cv_patience`` consecutive checks) -- the onset of overfitting -- and that
+-        onset epoch is returned. If the gap never widens, the full ``self.epochs`` budget is returned.
++        Runs a K-fold CV that holds out whole samples (see ``_run_cv``). Every ``cv_eval_every``
++        epochs the label-free signal of ``stopping_criterion`` is averaged over the folds and fed to
++        a ``StoppingRule`` with tolerance ``overfit_tol`` and patience ``cv_patience``:
+ 
+-        Args:
+-            input_data (pd.DataFrame): full training table (rows=variables, columns=samples + type).
++        ``"rankme_gap"``  the sample-matched, ceiling-normalized train-vs-held-out RankMe gap
++                          (``matched_overfit_index``); stop at the onset of its rise ("onset" rule).
++        ``"val_loss"``    the link-prediction loss (BCE) of the held-out samples, embedded
++                          inductively exactly like transform(); classical early stopping on it
++                          ("best" rule, ``overfit_tol`` is the relative minimum improvement).
++
++        The full trace of all signals is kept in ``self._cv_trace``.
++
++        Returns:
++            int: the CV-selected number of epochs (``self.epochs`` when CV is infeasible or the
++                 rule never fires).
++        """
++        signal, mode, relative = self._CRITERIA[self.stopping_criterion]
++        rule = StoppingRule(mode=mode, tol=self.overfit_tol, patience=self.cv_patience,
++                            relative=relative)
++        trace = self._run_cv(input_data, signal=signal, rule=rule)
++        self._cv_trace = trace
++        if trace is None:
++            return self.epochs
++        selected = max(rule.final_epoch(self.epochs), self.cv_eval_every)
++        print(f"[inductive] {self.stopping_criterion}: "
++              f"{'stopped' if rule.stopped else 'rule did not fire'}; selecting epochs={selected}.")
++        return selected
++
++    def cv_trace(self, X):
++        """Record the label-free CV signals over the full epoch budget, without stopping.
++
++        Runs the same sample-holdout CV as inductive fit() (same folds and seeds) for all
++        ``epochs`` and returns one row per (epoch, fold) with every signal (``overfit_index``,
++        ``val_bce``, ``val_auc``, ``rankme_train``, ``rankme_val``). Because the stopping rules only
++        look at past checks, applying ``utils.select_stopping_epoch`` to the fold-mean of a signal
++        reproduces the epoch fit() would select. The global torch RNG is saved and restored.
+ 
+         Returns:
+-            int: the CV-selected number of epochs (falls back to self.epochs when CV is infeasible
+-                 or when no overfitting onset is detected).
++            pd.DataFrame or None (if CV is infeasible).
++        """
++        rng_state = torch.get_rng_state()
++        try:
++            return self._run_cv(X.copy(), signal=None, rule=None)
++        finally:
++            torch.set_rng_state(rng_state)
++
++    def _run_cv(self, input_data, signal=None, rule=None):
++        """Train the CV folds in lockstep; record all signals every ``cv_eval_every`` epochs.
++
++        If `rule` is given, the fold mean of `signal` is fed to it and training stops once it fires.
++        Returns the trace (pd.DataFrame, one row per check and fold) or None if CV is infeasible.
+         """
+         sample_cols = [c for c in input_data.columns if c != self.type_column]
+         n = len(sample_cols)
+         if self.cv_folds < 2 or n < self.cv_folds:
+             print(f"[inductive] Not enough samples ({n}) for {self.cv_folds}-fold CV; "
+                   f"falling back to fixed epochs={self.epochs}.")
+-            return self.epochs
++            return None
+ 
+         kf = KFold(n_splits=self.cv_folds, shuffle=True, random_state=self.cv_seed)
+         contexts = []
+@@ -753,17 +803,13 @@ class Embedder(BaseEstimator, ClassifierMixin):
+         if len(contexts) < 2:
+             print(f"[inductive] Only {len(contexts)} usable CV fold(s); "
+                   f"falling back to fixed epochs={self.epochs}.")
+-            return self.epochs
++            return None
+ 
+         # Reproducible CPU RNG for the sample-matching subsampling (independent of the
+         # global torch stream, which fit() saves/restores around the whole CV).
+         self._cv_generator = torch.Generator().manual_seed(self.cv_seed)
+ 
+-        # Onset detection on the mean matched-gap index: track its running minimum while it stays
+-        # low, and stop once it rises `overfit_tol` above that minimum for `cv_patience` consecutive
+-        # checks, returning the epoch of the first such crossing.
+-        run_min = float("inf")
+-        onset_epoch, wait = None, 0
++        rows = []
+         for e in range(self.epochs):
+             for ctx in contexts:
+                 self._train_epoch(
+@@ -771,30 +817,19 @@ class Embedder(BaseEstimator, ClassifierMixin):
+                     ctx["train_tensors"], e)
+ 
+             if (e + 1) % self.cv_eval_every == 0:
+-                gaps = [self._cv_overfit_index_fold(ctx) for ctx in contexts]
+-                gaps = [g for g in gaps if g is not None and np.isfinite(g)]
+-                if not gaps:
+-                    continue
+-                mean_gap = float(np.mean(gaps))
+-                print(f"[inductive] epoch {e+1}: mean overfit index = {mean_gap:.4f} "
+-                      f"(running min {run_min:.4f})")
+-                if mean_gap <= run_min + self.overfit_tol:
+-                    # Still within tolerance of the best-so-far: no overfitting yet.
+-                    run_min = min(run_min, mean_gap)
+-                    onset_epoch, wait = None, 0
+-                else:
+-                    # Above tolerance: candidate overfitting onset.
+-                    if onset_epoch is None:
+-                        onset_epoch = e + 1
+-                    wait += 1
+-                    if wait >= self.cv_patience:
+-                        print(f"[inductive] overfitting onset confirmed; "
+-                              f"selecting epochs={onset_epoch}.")
+-                        return max(onset_epoch, self.cv_eval_every)
+-
+-        print(f"[inductive] no overfitting onset detected; "
+-              f"selecting full budget epochs={self.epochs}.")
+-        return self.epochs
++                check = [dict(epoch=e + 1, fold=ctx["fold_idx"], **self._cv_fold_signals(ctx))
++                         for ctx in contexts]
++                rows.extend(check)
++                if rule is not None:
++                    vals = [r[signal] for r in check if np.isfinite(r[signal])]
++                    if not vals:
++                        continue
++                    mean_val = float(np.mean(vals))
++                    if (e + 1) % (10 * self.cv_eval_every) == 0:
++                        print(f"[inductive] epoch {e+1}: mean {signal} = {mean_val:.4f}")
++                    if rule.update(e + 1, mean_val):
++                        break
++        return pd.DataFrame(rows)
+ 
+     def _build_cv_fold(self, train_df, val_df, fold_idx):
+         """Set up one CV fold: train-graph, model, training tensors, and held-out validation edges.
+@@ -868,24 +903,24 @@ class Embedder(BaseEstimator, ClassifierMixin):
+         pairs_per_sample = [fold._sample_value_node_pairs(val_data, s) for s in val_samples]
+ 
+         num_existing_nodes = graph_data.num_nodes
+-        pos_src, pos_dst, neg_src, neg_dst = [], [], [], []
++        pos_src, pos_dst, neg_src, neg_dst, neg_weight = [], [], [], [], []
+         for offset, pairs in enumerate(pairs_per_sample):
+             val_node = num_existing_nodes + offset
+             for var, value_node in pairs:
+                 pos_src.append(val_node)
+                 pos_dst.append(value_node)
+-                # Negatives: the other observed, non-NA values this variable can take.
+-                for value_label, is_not_na in var_value_dict[var]:
+-                    if not is_not_na:
+-                        continue
+-                    cand = value_node_dict[value_label]
+-                    if cand == value_node:
+-                        continue
++                # Negatives: the other observed, non-NA values this variable can take (sorted, so
++                # the order does not depend on the per-process string hash seed).
++                cands = sorted(value_node_dict[label] for label, is_not_na in var_value_dict[var]
++                               if is_not_na and value_node_dict[label] != value_node)
++                for cand in cands:
+                     neg_src.append(val_node)
+                     neg_dst.append(cand)
++                    neg_weight.append(1.0 / len(cands))
+ 
+         pos_edge_index = torch.tensor([pos_src, pos_dst], dtype=torch.long, device=self.device)
+         neg_edge_index = torch.tensor([neg_src, neg_dst], dtype=torch.long, device=self.device)
++        neg_weight = torch.tensor(neg_weight, dtype=torch.float32, device=self.device)
+ 
+         return {
+             "fold": fold,
+@@ -896,18 +931,28 @@ class Embedder(BaseEstimator, ClassifierMixin):
+             "pairs_per_sample": pairs_per_sample,
+             "pos_edge_index": pos_edge_index,
+             "neg_edge_index": neg_edge_index,
++            "neg_weight": neg_weight,
++            "fold_idx": fold_idx,
+         }
+ 
+-    def _cv_overfit_index_fold(self, ctx):
+-        """Return one fold's sample-matched, ceiling-normalized train-vs-held-out RankMe gap.
++    def _cv_fold_signals(self, ctx):
++        """Label-free generalization signals of one CV fold at the current model state.
+ 
+-        Extracts the fold's transductive TRAIN sample embeddings and its held-out samples' INDUCTIVE
+-        embeddings (both in the same L2-normalized latent space) at the current model state, and
+-        feeds them to ``matched_overfit_index``. Returns None when there are no held-out samples.
++        The fold's held-out samples are embedded inductively (exactly like transform()) and compared
++        with the fold's transductive training-sample embeddings:
++
++          overfit_index   sample-matched, ceiling-normalized RankMe gap (``matched_overfit_index``)
++          rankme_train / rankme_val   RankMe of the two embedding sets
++          val_bce         link-prediction BCE of the held-out samples' observed values vs. all
++                          alternative values of the same variable (each pair's alternatives weighted
++                          1/#alternatives, as the "all" negatives of the training loss)
++          val_auc         ROC-AUC of the same positive vs. negative links
+         """
+         fold = ctx["fold"]
++        nan = float("nan")
++        out = dict(overfit_index=nan, rankme_train=nan, rankme_val=nan, val_bce=nan, val_auc=nan)
+         if not ctx["pairs_per_sample"]:
+-            return None
++            return out
+ 
+         fold.model.eval()
+         with torch.no_grad():
+@@ -918,10 +963,25 @@ class Embedder(BaseEstimator, ClassifierMixin):
+             # (column order of the fold's train_df; see data_to_graph).
+             node_emb, _, _ = fold.model.get_embeddings(ctx["graph_data"].edge_index)
+             train_emb = node_emb[:ctx["graph_data"].num_samples]
++
++            pos, neg = ctx["pos_edge_index"], ctx["neg_edge_index"]
++            if pos.numel() > 0 and neg.numel() > 0:
++                p_pos = fold.model.decoder(latent, pos).reshape(-1).clamp(1e-7, 1 - 1e-7)
++                p_neg = fold.model.decoder(latent, neg).reshape(-1).clamp(1e-7, 1 - 1e-7)
++                w = ctx["neg_weight"]
++                bce = (-torch.log(p_pos).sum() - (w * torch.log1p(-p_neg)).sum()) / (
++                    pos.size(1) + w.sum())
++                out["val_bce"] = float(bce)
++                scores = torch.cat([p_pos, p_neg]).cpu().numpy()
++                labels = np.r_[np.ones(p_pos.numel()), np.zeros(p_neg.numel())]
++                out["val_auc"] = float(roc_auc_score(labels, scores))
+         fold.model.train()
+ 
+-        return matched_overfit_index(
++        out["overfit_index"] = matched_overfit_index(
+             train_emb, val_emb, n_draws=self.gap_draws, generator=self._cv_generator)
++        out["rankme_train"] = effective_rank(train_emb.cpu())
++        out["rankme_val"] = effective_rank(val_emb.cpu())
++        return out
+ 
+     def _move_self_tensors(self, device):
+         """Move all tensor-like attributes of self to given device."""
+diff --git a/src/pome/utils.py b/src/pome/utils.py
+index bce749d..8a90fb5 100644
+--- a/src/pome/utils.py
++++ b/src/pome/utils.py
+@@ -101,6 +101,86 @@ def matched_overfit_index(train_Z, val_Z, n_draws: int = 10, generator=None):
+         return float("nan")
+     return (rk_train - rk_val) / ceiling
+ 
++class StoppingRule:
++    """Online early-stopping rule on a scalar, lower-is-better signal checked every few epochs.
++
++    Two modes:
++
++    ``"onset"`` (the RankMe-gap rule of POME <= 1.4): track the running minimum of the signal; once
++    the signal stays more than ``tol`` above it for ``patience`` consecutive checks, stop and
++    select the epoch of the first of those checks (the onset of the rise).
++
++    ``"best"`` (classical early stopping on a validation loss): track the best (lowest) value; a
++    check improves on it only if it is lower than ``best - tol`` (``best - tol * |best|`` when
++    ``relative``). After ``patience`` consecutive checks without improvement, stop and select the
++    epoch of the best value.
++
++    Both rules only look at past checks, so applying them to a recorded trace selects the same
++    epoch as running them online during training. Non-finite values are ignored.
++    """
++
++    def __init__(self, mode="onset", tol=0.05, patience=3, relative=False):
++        if mode not in ("onset", "best"):
++            raise ValueError("mode must be 'onset' or 'best'.")
++        if tol < 0 or patience < 1:
++            raise ValueError("tol must be >= 0 and patience >= 1.")
++        self.mode, self.tol, self.patience, self.relative = mode, float(tol), int(patience), relative
++        self.best = float("inf")
++        self.best_epoch = None
++        self.onset_epoch = None
++        self.wait = 0
++        self.stopped = False
++        self.selected_epoch = None
++
++    def _margin(self):
++        return self.tol * abs(self.best) if self.relative else self.tol
++
++    def update(self, epoch, value):
++        """Feed the signal at `epoch`; returns True once the rule has stopped."""
++        if self.stopped:
++            return True
++        if value is None or not np.isfinite(value):
++            return False
++        if self.best_epoch is None:
++            self.best, self.best_epoch = float(value), epoch
++            return False
++        if self.mode == "onset":
++            if value <= self.best + self._margin():
++                self.best = min(self.best, float(value))
++                self.onset_epoch, self.wait = None, 0
++            else:
++                if self.onset_epoch is None:
++                    self.onset_epoch = epoch
++                self.wait += 1
++        else:
++            if value < self.best - self._margin():
++                self.best, self.best_epoch, self.wait = float(value), epoch, 0
++            else:
++                self.wait += 1
++        if self.wait >= self.patience:
++            self.stopped = True
++            self.selected_epoch = self.onset_epoch if self.mode == "onset" else self.best_epoch
++        return self.stopped
++
++    def final_epoch(self, budget):
++        """Selected epoch; if the rule never stopped: `budget` ("onset") or the best epoch ("best")."""
++        if self.stopped:
++            return self.selected_epoch
++        if self.mode == "best" and self.best_epoch is not None:
++            return self.best_epoch
++        return budget
++
++
++def select_stopping_epoch(epochs, values, budget, mode="onset", tol=0.05, patience=3,
++                          relative=False):
++    """Apply a StoppingRule to a recorded signal trace; returns the selected epoch."""
++    rule = StoppingRule(mode=mode, tol=tol, patience=patience, relative=relative)
++    for e, v in zip(epochs, values):
++        if rule.update(e, v):
++            break
++    return rule.final_epoch(budget)
++
++
+ def get_zscore_bins(K):
+     if K == 15:
+         return [-np.inf, -3.5, -3.0, -2.5, -2.0, -1.5, -1.0, -0.5, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, np.inf]
+diff --git a/tests/test_gnn_embedding.py b/tests/test_gnn_embedding.py
+index 1408a9c..948ffeb 100644
+--- a/tests/test_gnn_embedding.py
++++ b/tests/test_gnn_embedding.py
+@@ -886,3 +886,67 @@ def test_gram_reference_components_selects_top_k():
+                                                          g.num_nodes, 2))
+     assert np.isfinite(e.get_embeddings()[0].to_numpy()).all()
+ 
++
++
++# --- Inductive stopping criteria --------------------------------------------------------
++
++def test_stopping_rule_modes():
++    from pome.utils import StoppingRule, select_stopping_epoch
++    epochs = [10, 20, 30, 40, 50, 60]
++    # onset: rise above running min (0.1) by > tol for 2 checks -> onset epoch 40
++    vals = [0.3, 0.1, 0.12, 0.3, 0.4, 0.5]
++    assert select_stopping_epoch(epochs, vals, 60, mode="onset", tol=0.05, patience=2) == 40
++    assert select_stopping_epoch(epochs, vals, 60, mode="onset", tol=1.0, patience=2) == 60
++    # best: no improvement for 2 checks after epoch 20 -> best epoch 20
++    assert select_stopping_epoch(epochs, vals, 60, mode="best", tol=0.0, patience=2) == 20
++    # best, never fires -> best epoch so far (not the budget)
++    assert select_stopping_epoch(epochs, [5, 4, 3, 2, 1, 0.5], 60, mode="best",
++                                 tol=0.0, patience=3) == 60
++    rule = StoppingRule(mode="best", tol=0.1, patience=1, relative=True)
++    rule.update(10, 1.0)
++    assert rule.update(20, 0.95)  # 5 % < 10 % relative improvement -> stop
++    assert rule.selected_epoch == 10
++    with pytest.raises(ValueError):
++        StoppingRule(mode="other")
++
++
++def test_stopping_criterion_validation():
++    with pytest.raises(ValueError):
++        Embedder(stopping_criterion="auc")
++
++
++def test_inductive_without_stopping_equals_plain_fit():
++    def fit(**kw):
++        make_deterministic(42)
++        e = Embedder(epochs=30, na_encoding=NA_ENCODING, embedding_dimension=DIMENSION,
++                     device=DEVICE, **kw)
++        e.fit(example_df)
++        return e.get_embeddings()[0].to_numpy()
++
++    # Inductive mode without the CV epoch selection trains exactly like a plain fit.
++    assert np.array_equal(fit(), fit(inductive=True, stopping_criterion="none"))
++
++
++@pytest.mark.parametrize("criterion", ["rankme_gap", "val_loss"])
++def test_cv_trace_reproduces_selected_epoch(criterion):
++    from pome.utils import select_stopping_epoch
++    kw = dict(inductive=True, epochs=60, cv_folds=3, cv_eval_every=10, cv_patience=1,
++              overfit_tol=0.0, stopping_criterion=criterion,
++              na_encoding=NA_ENCODING, embedding_dimension=DIMENSION, device=DEVICE)
++    make_deterministic(42)
++    trace = Embedder(**kw).cv_trace(example_df)
++    assert {"overfit_index", "val_bce", "val_auc", "rankme_train", "rankme_val"} <= set(trace)
++    assert len(trace) == 6 * 3 and trace["val_bce"].notna().all()
++
++    make_deterministic(42)
++    fitted = Embedder(**kw).fit(example_df)
++    signal, mode, relative = Embedder._CRITERIA[criterion]
++    mean = trace.groupby("epoch")[signal].mean()
++    expected = max(select_stopping_epoch(mean.index, mean.values, 60, mode=mode, tol=0.0,
++                                         patience=1, relative=relative), 10)
++    assert fitted._optimal_epochs == expected
++    # The online CV stops early, so its trace is a prefix of the full one.
++    online = fitted._cv_trace.set_index(["epoch", "fold"])
++    full = trace.set_index(["epoch", "fold"]).loc[online.index, online.columns]
++    assert np.allclose(online["val_bce"], full["val_bce"])
++    assert fitted.transform(example_df[SAMPLE_COLS[-2:] + ["type"]]).shape == (2, DIMENSION)

@@ -41,8 +41,9 @@ in-sample). Uncertainty: 95 % bootstrap CI over splits
 (resampled within dataset). Test vs. budget: paired Wilcoxon signed-rank over the 30
 dataset x split units (regret difference averaged over targets and dims).
 
-Run from the project root (CPU; needs POME >= the inductive-revision branch):
-    POME_REPO=$HOME/Projects/POME-inductive-revision \\
+Run from the project root (CPU; needs the patched POME of patches/pome_inductive_stopping.patch):
+    container/prepare_pome_patch.sh pome_inductive_stopping
+    POME_REPO=$PWD/build/pome_inductive_stopping \\
         container/run.sh scripts/inductive_stopping_criteria_ablation.py
 
 Inputs:  output/inductive_stopping_ablation/{dataset}/dim_{D}/split_{NN}/{cv_trace,grid_probes}.csv
