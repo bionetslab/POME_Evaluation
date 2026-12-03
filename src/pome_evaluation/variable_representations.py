@@ -1,6 +1,6 @@
 """Candidate per-variable representations derived from a fitted POME Embedder.
 
-In POME >= 1.4 the sample and value encodings are fixed at their spectral initialization and only
+In POME the sample and value encodings are fixed at their spectral initialization and only
 the variable encodings e_j are learned, so the raw e_j are identifiable (up to a global rotation)
 and are POME's variable representation. The alternatives below summarize the variable's value
 nodes instead and are kept for comparison:

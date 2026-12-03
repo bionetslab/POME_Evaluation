@@ -37,11 +37,11 @@ container/run.sh scripts/generate_simulated_missingness.py      # CPU, ~7 min, a
 | What | Command | Output dir (per label) |
 |---|---|---|
 | Main setting, all tools, MCAR/MAR/MNAR | `container/submit_imputation_mechanisms.sh` (9 POME z/15/d32 jobs, baselines, HI-VAE, TabImpute) | see below |
-| POME d = 16, 64 (main setting) | `PARTS=pome DIMS="16 64" container/submit_imputation_mechanisms.sh` | `pome_based/{label}/imputed_z_15_{dim}_pome14` |
-| POME binning x dimension grid (MCAR) | `DISCS=z BINS="7 11" container/submit_imputation_grid.sh` and `DISCS=nonlinear container/submit_imputation_grid.sh` (the z/15 cells come from the row above) | `pome_based/{DATASET}_mcar/imputed_{disc}_{bins}_{dim}_pome14` |
-| POME with 250/500/1000 epochs (MCAR) | per dataset and N: `sbatch --export=PYTHONHASHSEED=0 container/submit.sh src/pome_evaluation/impute_graph_based.py --datasets $DS --discretizations z --bins 15 --dims 64 --epochs $N --output-suffix _pome14_e$N` | `.../imputed_z_15_64_pome14_e$N` |
-| POME per-epoch snapshots (MCAR) | per dataset: `sbatch --export=PYTHONHASHSEED=0 container/submit.sh scripts/generate_imputation_epoch_results.py --datasets $ds` | `data/{DATASET}_imputation_per_epoch_pome14.csv` |
-| POME ablations (MCAR) | once `container/prepare_pome_ablation.sh` (POME 1.7 + `patches/pome_imputation_ablations.patch` -> `build/pome_imputation_ablations`), then per dataset x variant with `POME_REPO` = that copy, see the docstring of `scripts/generate_imputation_ablation_runs.py` | `.../imputed_z_15_64_abl_{variant}` |
+| POME d = 16, 64 (main setting) | `PARTS=pome DIMS="16 64" container/submit_imputation_mechanisms.sh` | `pome_based/{label}/imputed_z_15_{dim}_pome` |
+| POME binning x dimension grid (MCAR) | `DISCS=z BINS="7 11" container/submit_imputation_grid.sh` and `DISCS=nonlinear container/submit_imputation_grid.sh` (the z/15 cells come from the row above) | `pome_based/{DATASET}_mcar/imputed_{disc}_{bins}_{dim}_pome` |
+| POME with 250/500/1000 epochs (MCAR) | per dataset and N: `sbatch --export=PYTHONHASHSEED=0 container/submit.sh src/pome_evaluation/impute_graph_based.py --datasets $DS --discretizations z --bins 15 --dims 64 --epochs $N --output-suffix _pome_e$N` | `.../imputed_z_15_64_pome_e$N` |
+| POME per-epoch snapshots (MCAR) | per dataset: `sbatch --export=PYTHONHASHSEED=0 container/submit.sh scripts/generate_imputation_epoch_results.py --datasets $ds` | `data/{DATASET}_imputation_per_epoch_pome.csv` |
+| POME ablations (MCAR) | once `container/prepare_pome_ablation.sh` (POME + `patches/pome_imputation_ablations.patch` -> `build/pome_imputation_ablations`), then per dataset x variant with `POME_REPO` = that copy, see the docstring of `scripts/generate_imputation_ablation_runs.py` | `.../imputed_z_15_64_abl_{variant}` |
 
 Tool outputs: `data/imputation_data/{meanmode,knn,missforest,autocomplete,hivae,tabimpute}/{label}/imputed_data/`
 (samples x variables), POME `pome_based/{label}/imputed_*`. Every script skips files that already
@@ -68,10 +68,10 @@ Notes:
 container/run.sh scripts/generate_mechanism_imputation_results.py --dims 16 32 64
 
 # MCAR, one table per (dataset, discretization, bins) with the competitors and all POME dims
-container/run.sh scripts/generate_imputation_results.py --overwrite            # -> data/{DATASET}_imputation_{disc}_bins_{bins}_pome14.csv
+container/run.sh scripts/generate_imputation_results.py --overwrite            # -> data/{DATASET}_imputation_{disc}_bins_{bins}_pome.csv
 for N in 250 500 1000; do
   container/run.sh scripts/generate_imputation_results.py --discretization z --bins 15 --dims 64 \
-      --pome-suffix _pome14_e$N --overwrite
+      --pome-suffix _pome_e$N --overwrite
 done
 for V in $(container/run.sh scripts/generate_imputation_ablation_runs.py --list | tail -1); do
   container/run.sh scripts/generate_imputation_results.py --discretization z --bins 15 --dims 64 \
@@ -86,7 +86,7 @@ categorical accuracy) and agree to ~1e-13 on the shared cells.
 
 | Figure | Command |
 |---|---|
-| Main figure (MCAR, all competitors) `output/imputation_ranks_with_competitors_{dim}_pome14.pdf` | `container/run.sh scripts/generate_imputation_figure.py --dim {16,32,64}` |
+| Main figure (MCAR, all competitors) `output/imputation_ranks_with_competitors_{dim}_pome.pdf` | `container/run.sh scripts/generate_imputation_figure.py --dim {16,32,64}` |
 | Per mechanism `output/imputation_mechanisms/imputation_ranks_with_competitors_{dim}_{mcar,mar,mnar}.pdf` (no Mean/Mode; the MCAR one equals the main figure) | `container/run.sh scripts/generate_mechanism_imputation_figure.py` |
 | Binning effects `output/imputation_binning_effects_pome.pdf` | `container/run.sh scripts/generate_imputation_binning_figure.py` |
 | Embedding size `output/imputation_dims_pome_z15.pdf` | `container/run.sh scripts/generate_imputation_dim_figure.py` |

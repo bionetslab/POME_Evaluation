@@ -31,9 +31,9 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--suffix",
-        default="_pome14",
+        default="_pome",
         help="Result variant: reads data/{DATASET}_imputation_z_bins_15{suffix}.csv (default "
-             "_pome14, POME's defaults on the MCAR masks) and writes "
+             "_pome, POME's defaults on the MCAR masks) and writes "
              "output/imputation_ranks_with_competitors_{dim}{suffix}.pdf.",
     )
     return parser.parse_args()

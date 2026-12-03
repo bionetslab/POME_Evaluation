@@ -27,7 +27,7 @@
 #   --only-first                     submit just the first shard (to time a fit)
 #   --dry-run                        print the sbatch commands, submit nothing
 #
-# POME >= 1.7 selects the training epochs within this budget by CV early stopping
+# POME selects the training epochs within this budget by CV early stopping
 # on the smoothed held-out link AUC (POME's and the generator's default budget is 2000).
 #
 # Each job gets a unique --log-tag so the per-run tuned-epochs logs never race

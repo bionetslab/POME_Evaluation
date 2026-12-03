@@ -2,7 +2,7 @@
 
 Methods (embeddings fit on the training split, the held-out test split transformed):
 
-    pome       POME 1.7 (final)          scripts/generate_inductive_embeddings.py   output/inductive_pome
+    pome       POME                      scripts/generate_inductive_embeddings.py   output/inductive_pome
     umap       NA-aware UMAP             scripts/generate_inductive_embeddings.py   output/inductive
     hivae      HI-VAE                    scripts/embed_hivae_inductive.py           output/inductive_competitors
     saint      SAINT (native)            scripts/embed_saint_inductive.py           output/inductive_competitors

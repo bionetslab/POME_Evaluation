@@ -2,7 +2,7 @@
 
 Re-runs the setup of the variable-semantics analysis (manuscript Sec. 2.6: all variables incl.
 label_aplasia / label_nf, d in {16, 32, 64}, 10 seeds, 2000 epochs) with POME's own defaults
-(POME >= 1.4) and, for every run, stores all candidate per-variable representations defined in
+and, for every run, stores all candidate per-variable representations defined in
 ``pome_evaluation.variable_representations`` (raw e_j, value-node centroids at input and latent
 level, latent contrast vectors, numeric concepts) plus their norms.
 
@@ -11,7 +11,7 @@ GPU job (MIMIC inputs are gitignored and must be present under data/input_datase
     sbatch container/submit.sh scripts/generate_variable_representations.py
     sbatch container/submit.sh scripts/generate_variable_representations.py --dims 32 --runs 2
 
-Output: data/embeddings/MIMIC/variable_representations_pome14/dim_{d}/run_{r}/{option}.tsv
+Output: data/embeddings/MIMIC/variable_representations_pome/dim_{d}/run_{r}/{option}.tsv
         (the published representations under variable_representations/ are not touched)
 """
 
@@ -24,7 +24,7 @@ from pome_evaluation.variable_representations import compute_options
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 INPUT_DATASETS = PROJECT_ROOT / "data" / "input_datasets"
-OUT_ROOT = PROJECT_ROOT / "data" / "embeddings" / "MIMIC" / "variable_representations_pome14"
+OUT_ROOT = PROJECT_ROOT / "data" / "embeddings" / "MIMIC" / "variable_representations_pome"
 NA_ENCODING = -99.0
 TARGETS = ("label_nf", "label_aplasia")
 

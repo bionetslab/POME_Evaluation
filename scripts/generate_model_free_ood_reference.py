@@ -55,7 +55,7 @@ def spectral_nystrom_projection(unique_edges, num_samples, num_nodes, d):
     For A_hat = D_s^-1/2 A D_v^-1/2 = U S V^T a training sample's spectral coordinate is
     x_i = U_i S^1/2 = A_hat_i V S^-1/2; up to the deg_s factor (removed by the unit normalization)
     a sample's coordinate is the sum of P_v over its value nodes, which reproduces x_i exactly for
-    training samples. (Formerly ``pome.utils.spectral_nystrom_projection``, removed in POME 1.3.)
+    training samples. (Formerly ``pome.utils.spectral_nystrom_projection``, since removed from POME.)
     """
     import scipy.sparse as sp
     from pome.utils import _spectral_components

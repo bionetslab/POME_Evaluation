@@ -1,5 +1,5 @@
 # POME imputation-ablation options (layer type, sample encodings, shared bins, regressor input).
-# Base: POME main aebe690 (v1.7). Apply with: container/prepare_pome_ablation.sh
+# Base: POME main aebe690. Apply with: container/prepare_pome_ablation.sh
 diff --git a/README.md b/README.md
 index 7ac4878..f766161 100644
 --- a/README.md

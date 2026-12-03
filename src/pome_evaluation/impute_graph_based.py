@@ -10,7 +10,7 @@ decoder's nearest-category rule.
 
 Outputs mirror the input file names: ``{name}.tsv`` (imputed matrix) plus a
 ``{name}.pkl`` sidecar storing the run's hyperparameters and AP score. POME is used with its own
-defaults (POME >= 1.4); results go to ``imputed_{disc}_{bins}_{dim}_pome14`` (``--output-suffix``).
+defaults; results go to ``imputed_{disc}_{bins}_{dim}_pome`` (``--output-suffix``).
 
 Run from the project root with the POME-enabled environment (conda env ``torch``):
 
@@ -150,9 +150,9 @@ def main():
     parser.add_argument("--seed", type=int, default=42,
                         help="per-file seed: every file is fitted after make_deterministic(seed), so "
                              "jobs split over datasets/mechanisms/cells reproduce (default: 42)")
-    parser.add_argument("--output-suffix", default="_pome14",
-                        help="appended to imputed_{disc}_{bins}_{dim} (default: _pome14; "
-                             "_pome14_e{N} for the training-epoch comparison)")
+    parser.add_argument("--output-suffix", default="_pome",
+                        help="appended to imputed_{disc}_{bins}_{dim} (default: _pome; "
+                             "_pome_e{N} for the training-epoch comparison)")
     args = parser.parse_args()
 
     informative_na = []

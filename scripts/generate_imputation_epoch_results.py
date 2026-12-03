@@ -32,10 +32,10 @@ reused for every snapshot; only the weight tensors differ between epochs.
 One CSV is written per dataset, holding one row per (masked file x snapshot
 epoch):
 
-    data/{DATASET}_imputation_per_epoch_pome14.csv
+    data/{DATASET}_imputation_per_epoch_pome.csv
         columns: run, na_ratio, epoch, mae_cont, nmae_cont, acc_cat, dataset
 
-POME is used with its own defaults (POME >= 1.4).
+POME is used with its own defaults.
 
 The script is resumable: a masked file is retrained only if some of its snapshot
 rows are missing from the existing CSV (unless ``--overwrite``).
@@ -307,7 +307,7 @@ def main() -> None:
             continue
 
         masked_files = sorted(p for p in sim_dir.glob("*.tsv"))
-        out_path = DATA_ROOT / f"{label}_imputation_per_epoch_pome14.csv"
+        out_path = DATA_ROOT / f"{label}_imputation_per_epoch_pome.csv"
         existing = load_existing(out_path)
 
         print(f"\n[{label}] {len(masked_files)} masked files -> {out_path.name}")

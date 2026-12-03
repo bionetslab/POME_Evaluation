@@ -37,7 +37,7 @@ Outputs (output/inductive_stopping_ablation/):
                             epoch selected by the best early-stopping criterion (POME's default
                             since 1.7); panel a: box plot of the per-target regrets (3 dims x
                             10 splits x 8 targets) of that rule vs. the smoothed held-out link
-                            loss, the RankMe gap of POME 1.4 (each at its tuned setting) and the
+                            loss, the RankMe gap of an earlier POME (each at its tuned setting) and the
                             full 2000-epoch budget (criteria_ablation/regret_per_target.csv)
 """
 import argparse

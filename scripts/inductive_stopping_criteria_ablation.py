@@ -18,9 +18,9 @@ Criteria (each applied online to the fold-mean CV signal with ``pome.utils.Stopp
 the code ``Embedder.fit(inductive=True)`` runs; smoothing is a causal exponential moving average,
 so every rule only looks at past checks and selects exactly the epoch it would select during
 training):
-  budget           train the full 2000 epochs (= POME 1.4: its RankMe rule never fires)
+  budget           train the full 2000 epochs (= an earlier POME: its RankMe rule never fires)
   fixed_epochs     a shorter fixed training length (hyperparameter: E)
-  rankme_gap       sample-matched train-vs-held-out RankMe gap, "onset" rule (POME 1.4's criterion)
+  rankme_gap       sample-matched train-vs-held-out RankMe gap, "onset" rule (an earlier POME's criterion)
   rankme_val       RankMe (effective rank) of the held-out embeddings, maximal ("best" rule; the
                    original use of RankMe for model selection)
   val_loss         held-out link-prediction BCE, minimal ("best" rule = classical early stopping)

@@ -7,8 +7,8 @@ Scriptable port of the legacy chain
     src/pome_evaluation/analyze_cluster_preservation_2D.ipynb   (panels i, j)
     scripts/plot_fig4_unsupervised.ipynb                         (plot, panels a-j)
 with the same metrics and settings, parameterized by the POME embedding root so that
-re-trained POME embeddings (by default the POME 1.4 embeddings of ``generate_embeddings.py``
-under ``data/embeddings_pome14``) can be evaluated without touching the published results.
+re-trained POME embeddings (by default the POME embeddings of ``generate_embeddings.py``
+under ``data/embeddings_pome``) can be evaluated without touching the published results.
 Panels k-m (HANCOCK case study) are not part of this script. The panel letters above are
 those of the published figure; this script draws a 3 x 3 layout without the published
 panel a (best-median counts): Silhouette a-c, Davies-Bouldin d-f, 2D preservation g-i.
@@ -45,7 +45,7 @@ Difference to the legacy code: Leiden is seeded (seed = run) so that the scores 
 reproducible, and step 3 reuses the step-1 labels instead of re-running unseeded Leiden.
 
 CPU:  container/run.sh scripts/generate_unsupervised_figure.py
-      (= --embeddings-root data/embeddings_pome14 --tag _pome14)
+      (= --embeddings-root data/embeddings_pome --tag _pome)
 """
 
 import argparse
@@ -78,7 +78,7 @@ from pome_evaluation.analyze_unsupervised_clustering import (  # noqa: E402
     davies_bouldin_score_custom)
 from pome_evaluation.tabular_inputs import embedding_path  # noqa: E402
 
-DEFAULT_EMB_ROOT = PROJECT_ROOT / "data" / "embeddings_pome14"
+DEFAULT_EMB_ROOT = PROJECT_ROOT / "data" / "embeddings_pome"
 OUT_DIR = PROJECT_ROOT / "output" / "unsupervised"
 DATASETS = ["HANCOCK", "MIMIC", "TCGA_LUAD"]
 DISPLAY = {"HANCOCK": "HANCOCK", "MIMIC": "MIMIC-IV", "TCGA_LUAD": "TCGA-LUAD"}
@@ -371,8 +371,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--embeddings-root", type=Path, default=DEFAULT_EMB_ROOT,
                    help="POME embedding root (<root>/<DATASET>/embeddings/...)")
-    p.add_argument("--tag", default="_pome14",
-                   help="suffix of the result CSVs / figure (default: _pome14)")
+    p.add_argument("--tag", default="_pome",
+                   help="suffix of the result CSVs / figure (default: _pome)")
     p.add_argument("--datasets", nargs="+", default=DATASETS, choices=DATASETS)
     p.add_argument("--methods", nargs="+", default=DEFAULT_METHODS,
                    choices=list(DISPLAY_METHOD.values()),

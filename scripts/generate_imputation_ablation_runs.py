@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """POME imputation ablations: impute the simulated-missingness benchmark with modified POME variants.
 
-Four design choices of POME (1.7) are ablated, each against the unchanged default (variant
+Four design choices of POME are ablated, each against the unchanged default (variant
 ``default``), in the Fig. 2 imputation setting (z-discretization, 15 bins, d = 64, 2000 epochs,
 the 50 MCAR-masked files per dataset = 5 missingness ratios x 10 masking runs, from
 ``scripts/generate_simulated_missingness.py``, dataset labels ``{DATASET}_mcar``):
@@ -22,9 +22,9 @@ embedding-based head, so the effect on numeric imputation through the GNN can be
 the effect of feeding the head different features.
 
 The POME options are not part of POME itself: ``patches/pome_imputation_ablations.patch`` adds them
-to POME 1.7 (commit named in the patch), and ``container/prepare_pome_ablation.sh`` builds that
+to POME (commit named in the patch), and ``container/prepare_pome_ablation.sh`` builds that
 patched copy in ``build/pome_imputation_ablations`` (gitignored). With default options it gives the
-same embeddings and imputations as unpatched POME 1.7.
+same embeddings and imputations as unpatched POME.
 
 Outputs (per dataset and variant):
   data/imputation_data/pome_based/{DATASET}_mcar/imputed_z_15_64_abl_{variant}/{masked file}.tsv|.pkl

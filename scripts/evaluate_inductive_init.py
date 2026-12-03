@@ -3,7 +3,7 @@
 ``Embedder.transform()`` adds each new sample as a receive-only node (edges point only from the
 training value nodes to the new sample) whose own input feature is a zero vector. Two properties
 follow, which this script checks empirically on models trained with POME's inductive defaults
-(POME >= 1.7: early stopping on the smoothed held-out link AUC within the 2000-epoch budget; the
+(POME: early stopping on the smoothed held-out link AUC within the 2000-epoch budget; the
 selected number of epochs is recorded per fit):
 
   * the new-sample input should hardly matter, because its own input is one of the ~degree + 1
@@ -39,7 +39,7 @@ of ``evaluate_inductive_ood.py`` (mean over splits, grey dotted line). The
 unseen-sample cosine to the default transform() and the AP differences with their Wilcoxon p
 are in summary_cosines.csv and summary_probes.csv.
 
-GPU part (one job per dataset; PYTHONHASHSEED=0, POME >= 1.7):
+GPU part (one job per dataset; PYTHONHASHSEED=0):
     sbatch --job-name=init_hancock --export=PYTHONHASHSEED=0 \\
         container/submit.sh scripts/evaluate_inductive_init.py --datasets hancock
 Cross-match (scXmatch environment, see evaluate_inductive_ood.py; resumable):

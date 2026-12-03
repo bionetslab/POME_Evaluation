@@ -7,7 +7,7 @@ samples) of train vs. test, as the ``main`` comparison of ``evaluate_inductive_o
 z ~ 0 / high p = unseen samples are embedded into the distribution of the training samples;
 negative z = they are separable.
 
-The current inductive mode (its RankMe criterion never fires with POME 1.4) trains the full 2000
+The current inductive mode (the RankMe criterion of an earlier POME never fires) trains the full 2000
 epochs.
 
 Runs in the scXmatch environment (see ``evaluate_inductive_ood.py`` for its setup):

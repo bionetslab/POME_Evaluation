@@ -4,8 +4,8 @@ For each dataset the graph-format input (rows = variables, columns = samples plu
 final ``type`` column) is fed to a :class:`pome.gnn_embedding.Embedder`. Every
 (dimension, run) combination is trained from scratch with a deterministic seed and
 the resulting sample / variable / bin embeddings are written to
-``data/embeddings_pome14/{DATASET}/embeddings/`` using the ``{LABEL}_{kind}_{dim}_{run}.tsv``
-naming convention. POME is used with its own defaults (POME >= 1.4); the published embeddings
+``data/embeddings_pome/{DATASET}/embeddings/`` using the ``{LABEL}_{kind}_{dim}_{run}.tsv``
+naming convention. POME is used with its own defaults; the published embeddings
 under ``data/embeddings`` are not touched.
 
 Run from the project root with the POME-enabled environment (conda env ``torch``):
@@ -23,7 +23,7 @@ import pandas as pd
 # --- Configuration -----------------------------------------------------------
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 INPUT_DATASETS = PROJECT_ROOT / "data" / "input_datasets"
-EMBEDDINGS_ROOT = PROJECT_ROOT / "data" / "embeddings_pome14"
+EMBEDDINGS_ROOT = PROJECT_ROOT / "data" / "embeddings_pome"
 
 # POME embedder hyperparameters (mirror the reference transductive pipeline).
 NA_ENCODING = -99.0
@@ -112,7 +112,7 @@ def main() -> None:
                         help="compute device (default: cuda, falls back to cpu)")
     parser.add_argument("--embeddings-root", type=Path, default=EMBEDDINGS_ROOT,
                         help="output root; files go to <root>/<DATASET>/embeddings/ "
-                             "(default: data/embeddings_pome14)")
+                             "(default: data/embeddings_pome)")
     parser.add_argument("--overwrite", action="store_true",
                         help="recompute and overwrite existing embedding files")
     args = parser.parse_args()

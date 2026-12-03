@@ -1,6 +1,6 @@
 """Manuscript figures for the POME imputation ablations.
 
-Each figure compares POME (``default``, POME 1.7) with one or more ablated variants on the simulated-
+Each figure compares POME (``default``) with one or more ablated variants on the simulated-
 missingness benchmark (z-discretization, 15 bins, d = 64, 50 masked files per dataset). Panels:
 rows = metric (categorical accuracy, numeric nMAE), columns = dataset; x = missingness ratio,
 one box per variant over the 10 masking runs. Stars mark two-sided paired Wilcoxon

@@ -3,22 +3,22 @@
 Question: does POME need one learnable input encoding per sample, or is the GAT aggregation
 over a sample's value nodes enough? With a shared encoding every sample node gets the same
 input feature, so all sample-specific information in the final embedding comes from the GAT.
-POME branch ``shared-sample-encoding`` (based on v1.2, commit 6b375ba) adds
+POME branch ``shared-sample-encoding`` (based on commit 6b375ba) adds
 
-    sample_encoding  = "individual"        one learnable table row per sample (POME <= 1.2)
+    sample_encoding  = "individual"        one learnable table row per sample (POME at 6b375ba)
                      | "shared_learnable"  one joint learnable row for all samples
                      | "shared_fixed"      one joint row, frozen at its random initialization
     regressor_inputs = "invariant"         numeric-imputation head on the normalized
-                                           pre-encoder sample feature (POME 1.2 default)
+                                           pre-encoder sample feature (default at that commit)
                      | "latent"            ... on the GAT output sample embedding instead
 
 With a shared encoding the pre-encoder sample features coincide for all samples, so the
 default ("invariant") regression head degenerates to one constant per variable; shared
 configs therefore use ``regressor_inputs="latent"``. ``individual_latent`` separates the
 effect of the head's input from that of the shared encoding. New samples in ``transform()``
-get the shared row as their input feature (individual: zeros, as in POME 1.2).
+get the shared row as their input feature (individual: zeros, as at that commit).
 
-Configs:  individual          (= POME 1.2 defaults)
+Configs:  individual          (= defaults at that commit)
           individual_latent   individual encodings, latent regression head
           shared_learnable    joint learnable encoding, latent regression head
           shared_fixed        joint frozen encoding, latent regression head

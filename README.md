@@ -22,18 +22,17 @@ pip install -e .
 On the Helma cluster, use the Apptainer image instead: `container/run.sh <script>` for CPU
 steps and `sbatch container/submit.sh <script>` for GPU steps (H200). See `container/README.md`.
 
-## POME version
+## POME
 
-All POME scripts use POME's own defaults and need **POME ≥ 1.4**. In POME 1.4 the sample and
+All POME scripts use POME's own defaults (current `main` of the POME repository). The sample and
 value encodings are fixed at their spectral initialization, and only the variable encodings `e_j`
 are learned, anchored to their initialization. Numeric imputation uses the learned `e_j`.
 
-POME 1.4 results carry the tag `_pome14` and are the scripts' default output locations, e.g.
-`data/embeddings_pome14` and `imputed_*_pome14`. The inductive analyses use the final POME 1.7
-(early stopping on the smoothed held-out link AUC) and write its embeddings to `output/inductive_pome`.
-The published results
-(untagged files) are never overwritten. To regenerate the published results themselves, check out
-the tag `pre-pome-1.4` of this repo and install POME `v1.3`.
+POME results carry the tag `_pome` and are the scripts' default output locations, e.g.
+`data/embeddings_pome` and `imputed_*_pome`. The inductive analyses (early stopping on the smoothed
+held-out link AUC) write their embeddings to `output/inductive_pome`. The published results
+(untagged files) were made with an earlier POME and are never overwritten. To regenerate them,
+check out the tag `pre-pome-1.4` of this repo and install POME at commit `fac3b24`.
 
 POME fits are only reproducible across processes with a fixed hash seed. Set
 `PYTHONHASHSEED=0` when exact reproducibility matters.
@@ -78,13 +77,13 @@ repo. As published, each method is clustered and scored in its own metric: POME 
 Euclidean distance (cosine distance, since its embeddings are unit length), UMAP in Euclidean
 distance.
 
-**POME 1.4** → `output/unsupervised/unsupervised_clustering_pome14.pdf`:
+**POME** → `output/unsupervised/unsupervised_clustering_pome.pdf`:
 ```bash
-sbatch container/submit.sh scripts/generate_embeddings.py --dims 16 32 64 --runs 10   # -> data/embeddings_pome14
+sbatch container/submit.sh scripts/generate_embeddings.py --dims 16 32 64 --runs 10   # -> data/embeddings_pome
 container/run.sh scripts/generate_unsupervised_figure.py --methods POME UMAP
 ```
 
-**Competitors (HI-VAE, SAINT, missForest + autoencoder)** → `output/unsupervised/unsupervised_clustering_pome14_competitors.pdf`.
+**Competitors (HI-VAE, SAINT, missForest + autoencoder)** → `output/unsupervised/unsupervised_clustering_pome_competitors.pdf`.
 The script also scores tabular embeddings of the same sizes (16/32/64) and runs (0-9). They are
 read from `data/embeddings_competitors/{DATASET}/embeddings/{DATASET}_{METHOD}_{dim}_{run}.tsv`
 and clustered and scored like UMAP (Euclidean kNN graph, Euclidean Silhouette, sklearn
@@ -139,7 +138,7 @@ with the generator of `scripts/generate_splits.py` (seed 42) and drops these var
 the only LUAD dataset of the inductive analyses.
 
 **Methods** (the probing script reads each one from its own embedding root):
-- **POME 1.7** (final; default early stopping): `scripts/generate_inductive_embeddings.py --methods pome`
+- **POME** (default early stopping): `scripts/generate_inductive_embeddings.py --methods pome`
   → `output/inductive_pome` (3 dims × 10 splits × 5 runs, `--dims 16 32 64 --runs 5`).
 - **UMAP** (NA-aware fork): `scripts/generate_inductive_embeddings.py --methods umap` → `output/inductive`.
 - The tabular competitors of the clustering analysis, run inductively on the same POME-format split
@@ -231,14 +230,14 @@ container/run.sh scripts/generate_survival_figure.py
 ### Exploratory analysis of variable embeddings
 The published figure showing POME's variable embedding results can be reproduced with the notebook `scripts/plot_fig5_variable_embeddings.ipynb`. As input, it takes output files of the analysis script `analyze_variable_embeddings.ipynb`. The required files storing feature importances for Aplasia and Neutropenic Fever are located under `data/feature_ranks_NF.csv` and `data/feature_ranks_aplasia.csv`.
 
-**POME 1.4** (10 seeds × encoding sizes 16/32/64 on MIMIC including both targets, with the
-learned variable encodings `e_j`) → `output/variable_embeddings/variable_results_revised_pome14.pdf`:
+**POME** (10 seeds × encoding sizes 16/32/64 on MIMIC including both targets, with the
+learned variable encodings `e_j`) → `output/variable_embeddings/variable_results_revised_pome.pdf`:
 - **a**: Spearman correlation between CatBoost importance and target-to-lab cosine, per size.
 - **b**: cross-seed reproducibility of the target-to-lab profiles.
 - **c**: fraction of seeds in which a lab falls into Aplasia's Leiden cluster (d = 32).
 
 ```bash
-sbatch container/submit.sh scripts/generate_variable_representations.py   # -> variable_representations_pome14
+sbatch container/submit.sh scripts/generate_variable_representations.py   # -> variable_representations_pome
 container/run.sh scripts/analyze_variable_representation_stability.py --importance-dir data/input_datasets
 container/run.sh scripts/plot_fig5_variable_representations.py
 ```
@@ -260,7 +259,7 @@ Simply use the notebook located at `scripts/plot_supplement_resource_benchmark.i
 ### Supplement imputation across epochs
 
 Simply use the notebook located at `scripts/plot_supplement_imputation_epochs.ipynb`.
-It reads `data/{DATASET}_imputation_per_epoch_pome14.csv`, written by the GPU script
+It reads `data/{DATASET}_imputation_per_epoch_pome.csv`, written by the GPU script
 `scripts/generate_imputation_epoch_results.py` on the MCAR masks (see
 `REPRODUCE_IMPUTATION_FIGURES.md`).
 

@@ -29,7 +29,7 @@ locally), so partial reruns still produce POME rows.
 Run from the project root (conda env ``torch`` is not required — this only reads
 CSVs and scikit-learn metrics):
 
-    python scripts/generate_imputation_results.py                       # POME grid, _pome14
+    python scripts/generate_imputation_results.py                       # POME grid, _pome
     python scripts/generate_imputation_results.py --datasets hancock --bins 15 --discretization z
     python scripts/generate_imputation_results.py --discretization z --bins 15 --dims 64 \
         --pome-suffix _abl_gcn                                          # ablation variant
@@ -320,10 +320,10 @@ def main() -> None:
                              f"(default: {list(DEFAULT_DISCRETIZATIONS)})")
     parser.add_argument("--dims", nargs="+", type=int, default=list(DEFAULT_DIMS),
                         help=f"POME embedding dimensions (default: {list(DEFAULT_DIMS)})")
-    parser.add_argument("--pome-suffix", default="_pome14",
+    parser.add_argument("--pome-suffix", default="_pome",
                         help="read POME files from imputed_{disc}_{bins}_{dim}{suffix} and write "
-                             "{DATASET}_imputation_{disc}_bins_{bins}{suffix}.csv (default _pome14: "
-                             "POME's defaults; _pome14_e{N}: N epochs; _abl_{variant}: ablations)")
+                             "{DATASET}_imputation_{disc}_bins_{bins}{suffix}.csv (default _pome: "
+                             "POME's defaults; _pome_e{N}: N epochs; _abl_{variant}: ablations)")
     parser.add_argument("--overwrite", action="store_true",
                         help="recompute and overwrite existing result CSVs")
     parser.add_argument("--dry-run", action="store_true",

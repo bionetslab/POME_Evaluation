@@ -3,7 +3,7 @@
 Question: do POME's inductive embeddings of unseen samples (transform()) land in the same
 distribution as the transductive embeddings of the training samples?
 
-  pome   current POME defaults (POME >= 1.5; spectral input encoding, a new sample node gets a
+  pome   current POME defaults (spectral input encoding, a new sample node gets a
          zero input row, so its embedding comes from the value nodes it connects to), trained for
          the inductive budget of 2000 epochs like the probing embeddings
 

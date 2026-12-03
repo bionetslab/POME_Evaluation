@@ -2,7 +2,7 @@
 """Analyse the POME imputation ablations (scripts/generate_imputation_ablation_runs.py).
 
 Every variant imputes the same 50 masked files per dataset (5 missingness ratios x 10 masking
-runs) as the paired reference ``default`` (unchanged POME 1.7, re-run in the same pipeline). For
+runs) as the paired reference ``default`` (unchanged POME, re-run in the same pipeline). For
 each dataset and variant the per-file differences variant - default are summarised:
 
   numeric      normalized MAE (``nmae_cont``; lower is better -> positive delta = worse)

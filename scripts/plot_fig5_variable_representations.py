@@ -1,6 +1,6 @@
 """Revised variable-semantics figure (manuscript Sec. 2.6), replacing the best-run panels.
 
-Uses POME's learned variable encodings e_j (``raw``; identifiable in POME >= 1.4, where the sample
+Uses POME's learned variable encodings e_j (``raw``; identifiable because the sample
 and value encodings are fixed) on the 10 seeds x 3 encoding sizes produced by
 generate_variable_representations.py and analyzed by analyze_variable_representation_stability.py.
 
@@ -13,7 +13,7 @@ generate_variable_representations.py and analyzed by analyze_variable_representa
 
 CPU only:  container/run.sh scripts/plot_fig5_variable_representations.py [--tag TAG] [--option OPT]
 Output:    output/variable_embeddings/variable_results_revised{TAG}[_{OPT}].pdf (+ .png)
-           (default tag ``_pome14``; ``_{OPT}`` only for a non-default representation)
+           (default tag ``_pome``; ``_{OPT}`` only for a non-default representation)
 """
 
 import argparse
@@ -84,9 +84,9 @@ def boxes(ax, data, y, show_points):
 def main():
     global STAB_DIR, OUT
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--tag", default="_pome14",
+    parser.add_argument("--tag", default="_pome",
                         help="suffix of the analyzed stability dir and of the output "
-                             "(default: _pome14)")
+                             "(default: _pome)")
     parser.add_argument("--option", default=OPTION,
                         help="variable representation (default: raw = learned e_j); a "
                              "non-default one adds _{option} to the output name")

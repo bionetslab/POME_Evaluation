@@ -10,7 +10,7 @@ POME  (``*_train_pome.tsv`` / ``*_test_pome.tsv``, graph format)
     inductively via ``transform()`` (single forward pass of the frozen trained
     encoder, no retraining).
 
-    POME is used with its inductive defaults (POME >= 1.7): fit() first selects the
+    POME is used with its inductive defaults: fit() first selects the
     number of training epochs by early stopping on the smoothed held-out link AUC of
     a 3-fold sample-holdout CV within the 2000-epoch budget, then trains on all
     training samples for that many epochs (``generate_inductive_stopping_ablation.py``
@@ -98,7 +98,7 @@ Outputs (each run writes a ``_train`` and a ``_test`` CSV, sample-indexed):
 The ``combined`` mode keeps the original (mode-less) layout so existing outputs
 stay valid; the restricted modes add one path segment.
 
-POME is used with its own defaults (POME >= 1.7, the final version) and, unless ``--output-dir``
+POME is used with its own defaults and, unless ``--output-dir``
 is given, writes to ``output/inductive_pome`` so that the published POME embeddings under
 ``output/inductive`` are not overwritten; UMAP writes to ``output/inductive``.
 
@@ -307,7 +307,7 @@ def embed_pome_split(dataset: str, split_id: int, dims, n_runs: int,
 
             t_start = time.perf_counter()
             make_deterministic(seed_base + run)
-            # Inductive mode (POME >= 1.7): fit() selects the epochs by CV early
+            # Inductive mode: fit() selects the epochs by CV early
             # stopping within the budget, then trains on all training samples; the
             # test samples are embedded inductively via transform() (one frozen pass).
             embedder = Embedder(

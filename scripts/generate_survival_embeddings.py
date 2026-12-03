@@ -7,7 +7,7 @@ of their k nearest neighbours among the patients diagnosed *earlier*. This scrip
 that a strict inductive setting:
 
 * **train** = patients with ``year_of_initial_diagnosis < test_year`` (725 for 2019).
-  An ``Embedder(inductive=True)`` is fit on them with the POME >= 1.7 defaults (epochs
+  An ``Embedder(inductive=True)`` is fit on them with the POME defaults (epochs
   chosen by CV early stopping on the smoothed held-out link AUC within the 2000-epoch
   budget). Their embeddings are taken from ``get_embeddings()``.
 * **test** = patients with ``year_of_initial_diagnosis == test_year`` (38 for 2019),

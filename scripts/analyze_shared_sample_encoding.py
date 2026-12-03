@@ -19,7 +19,7 @@ k-means ARI, per-cell imputation jitter), reusing ``analyze_training_noise_varia
 A ``mean_imputation`` reference row gives the NRMSE of imputing every masked numeric cell with
 the observed training mean of its variable.
 
-Each config is compared with ``individual`` (POME 1.2) per dataset x epochs: difference of the
+Each config is compared with ``individual`` (POME defaults at commit 6b375ba) per dataset x epochs: difference of the
 means over seeds and a two-sided Mann-Whitney U p-value (seeds are independent runs).
 
 CPU:  container/run.sh scripts/analyze_shared_sample_encoding.py [--root DIR]

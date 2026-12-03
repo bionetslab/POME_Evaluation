@@ -41,9 +41,9 @@ Outputs -- one ``_train`` + ``_test`` CSV per snapshot, laid out so each
 ``epoch_{E}`` directory is structurally identical to ``output/inductive`` and can
 be probed directly by ``scripts/linear_probe_inductive_embeddings.py``:
 
-    output/inductive_epochs_pome14/epoch_{E:04d}/pome/{dataset}/split_{NN}/dim_{D}/run_{R:02d}_{train,test}.csv
+    output/inductive_epochs_pome/epoch_{E:04d}/pome/{dataset}/split_{NN}/dim_{D}/run_{R:02d}_{train,test}.csv
 
-POME is used with its own defaults (POME >= 1.4); the published snapshots under
+POME is used with its own defaults; the published snapshots under
 ``output/inductive_epochs`` are not overwritten.
 
 Existing outputs are skipped unless ``--overwrite`` is passed (a config is
@@ -59,7 +59,7 @@ import pandas as pd
 # --- Configuration -----------------------------------------------------------
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SPLITS_ROOT = PROJECT_ROOT / "data" / "train_test_splits"
-DEFAULT_OUTPUT_ROOT = PROJECT_ROOT / "output" / "inductive_epochs_pome14"
+DEFAULT_OUTPUT_ROOT = PROJECT_ROOT / "output" / "inductive_epochs_pome"
 
 DATASETS = ("hancock", "luad_noleak", "mimic")
 DIMENSIONS = (16, 32, 64, 128)

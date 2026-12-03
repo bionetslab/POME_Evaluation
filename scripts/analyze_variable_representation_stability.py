@@ -18,7 +18,7 @@ representation option x embedding size, quantifies
     used, since importances are unsigned while the contrast direction is signed.
 
 CPU only:  container/run.sh scripts/analyze_variable_representation_stability.py [--importance-dir DIR]
-           [--tag TAG]   (reads/writes the ``{TAG}``-suffixed dirs; default ``_pome14``,
+           [--tag TAG]   (reads/writes the ``{TAG}``-suffixed dirs; default ``_pome``,
                          ``--tag ''`` for the published representations)
 """
 
@@ -122,8 +122,8 @@ def main():
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dims", nargs="+", type=int, default=[16, 32, 64])
     parser.add_argument("--importance-dir", type=Path, default=None)
-    parser.add_argument("--tag", default="_pome14",
-                        help="suffix of the input/output dirs (default: _pome14; '' = published)")
+    parser.add_argument("--tag", default="_pome",
+                        help="suffix of the input/output dirs (default: _pome; '' = published)")
     args = parser.parse_args()
     global IN_ROOT, OUT_DIR
     IN_ROOT = IN_ROOT.with_name(f"{IN_ROOT.name}{args.tag}")

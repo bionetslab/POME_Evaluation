@@ -148,7 +148,7 @@ def main() -> None:
     has_criterion = "stopping_criterion" in Embedder.__init__.__code__.co_varnames
     if args.cv_trace and not has_criterion:
         sys.exit("--cv-trace needs Embedder.cv_trace: set POME_REPO to the inductive-revision branch")
-    # On the inductive-revision branch, disable its stopping rule (= POME main >= 1.5).
+    # On the inductive-revision branch, disable its stopping rule (= POME main).
     args.fit_kwargs = {"stopping_criterion": "none"} if has_criterion else {}
     warnings.filterwarnings("ignore", category=UserWarning, module="torch_geometric")
     warnings.filterwarnings("ignore", category=FutureWarning, module="sklearn")
