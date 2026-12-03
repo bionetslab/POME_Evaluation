@@ -13,7 +13,7 @@
 #
 # Use this ONLY for the GPU-heavy scripts (they import `pome`/torch):
 #     generate_embeddings.py, generate_inductive_embeddings.py,
-#     generate_inductive_epoch_snapshots.py, generate_imputation_epoch_results.py,
+#     generate_imputation_epoch_results.py,
 #     src/pome_evaluation/impute_graph_based.py
 # Everything else (imputation figures, survival, linear probing, all plotting
 # notebooks) is CPU-only -- run those with container/run.sh, no Slurm needed.

@@ -249,8 +249,22 @@ python scripts/generate_imputation_binning_figure.py
 python scripts/generate_imputation_dim_figure.py
 ```
 
-### Supplement unsuperivsed results per embedding sizes
-Simply use the notebook located at `scripts/plot_supplement_unsupervised_per_dimension.ipynb`.
+### Supplement unsupervised results per embedding size (Fig. S4)
+Simply use the notebook located at `scripts/plot_supplement_unsupervised_per_dimension.ipynb`
+(reads `output/unsupervised/visualization_{distance,cluster}_preservation_results_pome.csv` from
+`scripts/generate_unsupervised_figure.py`).
+
+### Supplement inductive training length (Fig. S5)
+
+`output/inductive_stopping_ablation/ap_per_target.pdf`: linear-probe AP on unseen samples vs.
+training epochs per target, with the epoch selected by POME's early stopping, and (panel a) the
+regret of the stopping rules. Pipeline (docstrings of the scripts for details):
+```bash
+sbatch --export=POME_REPO=$HOME/Projects/POME-inductive-revision,PYTHONHASHSEED=0 \
+    container/submit.sh scripts/generate_inductive_stopping_ablation.py --datasets hancock --cv-trace   # per dataset
+POME_REPO=$HOME/Projects/POME-inductive-revision container/run.sh scripts/inductive_stopping_criteria_ablation.py
+container/run.sh scripts/analyze_inductive_epoch_probes.py
+```
 
 ### Supplement resource benchmark
 

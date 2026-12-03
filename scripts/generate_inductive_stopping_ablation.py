@@ -2,8 +2,8 @@
 
 How does the downstream generalization of POME's inductive embeddings depend on the number of
 training epochs, up to the default inductive budget of 2000 epochs? This answers the reviewer
-request to validate the (former) early-stopping criterion against downstream performance: POME
->= 1.5 trains to the fixed budget without early stopping.
+request to validate the (former) early-stopping criterion against downstream performance. The grid fits
+train each to a fixed number of epochs (POME's early stopping disabled).
 
 Per dataset x split x dim (one seed) and every training length E in ``--epoch-grid``, POME is fit
 on all training samples (``Embedder(inductive=True, epochs=E)``, cosine lr over E) and writes
@@ -18,7 +18,7 @@ With ``--cv-trace`` it additionally records cv_trace.csv, the label-free signals
 sample-holdout CV (RankMe gap, held-out link loss / AUC; 3 folds, constant lr, every 10 epochs)
 over 2000 epochs, for the stopping-criterion analyses. That needs the POME branch
 ``inductive-revision`` (``Embedder.cv_trace``), whose fixed-epoch fits are bit-identical to POME
-main >= 1.5 (checked on LUAD split 0, d32).
+main (checked on LUAD split 0, d32).
 
 Run with PYTHONHASHSEED=0 (POME fits differ across processes otherwise):
 
@@ -148,8 +148,14 @@ def main() -> None:
     has_criterion = "stopping_criterion" in Embedder.__init__.__code__.co_varnames
     if args.cv_trace and not has_criterion:
         sys.exit("--cv-trace needs Embedder.cv_trace: set POME_REPO to the inductive-revision branch")
-    # On the inductive-revision branch, disable its stopping rule (= POME main).
-    args.fit_kwargs = {"stopping_criterion": "none"} if has_criterion else {}
+    # Fixed-epoch fits: disable the stopping rule of the inductive-revision branch, or POME main's
+    # CV early stopping (on by default with inductive=True), so each grid fit trains exactly E epochs.
+    if has_criterion:
+        args.fit_kwargs = {"stopping_criterion": "none"}
+    elif "early_stopping" in Embedder.__init__.__code__.co_varnames:
+        args.fit_kwargs = {"early_stopping": False}
+    else:
+        args.fit_kwargs = {}
     warnings.filterwarnings("ignore", category=UserWarning, module="torch_geometric")
     warnings.filterwarnings("ignore", category=FutureWarning, module="sklearn")
     device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")

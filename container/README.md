@@ -53,7 +53,6 @@ container/run.sh --gpu scripts/generate_embeddings.py
 
 Only these import `pome`/torch and want a GPU:
 `generate_embeddings.py`, `generate_inductive_embeddings.py`,
-`generate_inductive_epoch_snapshots.py`,
 `src/pome_evaluation/impute_graph_based.py`,
 `scripts/generate_imputation_epoch_results.py`.
 

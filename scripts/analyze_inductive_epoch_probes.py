@@ -34,8 +34,7 @@ Inputs:  output/inductive_stopping_ablation/{dataset}/dim_{D}/split_{NN}/grid_pr
 Outputs (output/inductive_stopping_ablation/):
   epoch_peaks.csv           AP maxima over the epoch grid vs. the 2000-epoch budget
   ap_per_target.pdf/.png    AP vs. epochs per target: mean +- SEM over splits, per dim, with the
-                            epoch selected by the best early-stopping criterion (POME's default
-                            since 1.7); panel a: box plot of the per-target regrets (3 dims x
+                            epoch selected by the best early-stopping criterion (POME's default); panel a: box plot of the per-target regrets (3 dims x
                             10 splits x 8 targets) of that rule vs. the smoothed held-out link
                             loss, the RankMe gap of an earlier POME (each at its tuned setting) and the
                             full 2000-epoch budget (criteria_ablation/regret_per_target.csv)
