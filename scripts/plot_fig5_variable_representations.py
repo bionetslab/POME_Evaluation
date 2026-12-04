@@ -75,7 +75,6 @@ def boxes(ax, data, y, show_points):
         sns.stripplot(data=data, x="dim", y=y, hue="target", hue_order=HUE_ORDER,
                       palette=PALETTE, dodge=True, ax=ax, size=5, color="black", alpha=0.6,
                       edgecolor="white", linewidth=0.5, legend=False)
-    ax.axhline(0, color="0.5", lw=1, ls="--", zorder=0)
     ax.set_xlabel("Encoding size", fontsize=xylabelsize)
     ax.tick_params(labelsize=ticklabelsize)
     ax.get_legend().remove()
@@ -115,11 +114,13 @@ def main():
     panel_label(ax, "b", offset)
 
     ax = axes["c"]
-    ax.barh(co["name"], co["frac_runs_with_aplasia"], color=PALETTE["Aplasia"], height=0.7)
+    # third tab10 colour, distinct from the two target colours of panels a and b
+    ax.barh(co["name"], co["frac_runs_with_aplasia"], color=sns.color_palette("tab10")[2],
+            height=0.7)
     ax.invert_yaxis()
     ax.set_xlim(0, 1)
     ax.set_xlabel("Fraction of seeds in Aplasia cluster", fontsize=xylabelsize)
-    ax.set_title(f"Co-clustering with Aplasia\nacross seeds (encoding size {COCLUSTER_DIM})",
+    ax.set_title("Co-clustering with Aplasia\nacross seeds",
                  fontsize=titlefontsize)
     ax.tick_params(axis="x", labelsize=ticklabelsize)
     ax.tick_params(axis="y", labelsize=ticklabelsize * 0.75)
