@@ -70,8 +70,8 @@ the scripts' docstrings. `--export` is required when passing environment variabl
 `scripts/generate_unsupervised_figure.py` computes the whole figure: clustering scores, cluster
 stability, 2D projections, and distance and cluster preservation. It replaces the notebook chain
 of the published figure, which was removed on 2026-12-04 (see the git history). Leiden is seeded
-(seed = run), so all scores are reproducible. Every method is clustered and scored from its own
-embeddings. As published, POME is scored in squared Euclidean distance (cosine distance, since
+with one fixed seed (0) for all runs, so all scores are reproducible. Every method is clustered
+and scored from its own embeddings. As published, POME is scored in squared Euclidean distance (cosine distance, since
 its embeddings are unit length), and all other methods in Euclidean distance.
 
 The UMAP embeddings are in `data/embeddings/{DATASET}/embeddings/{DATASET}_UMAP_{dim}_{run}.csv`
@@ -116,8 +116,8 @@ container/run.sh scripts/generate_unsupervised_figure.py        # default --meth
 size × method, the script takes the Leiden labels of the 10 runs. For every pair of samples, it
 computes the fraction p of runs in which the two samples share a cluster, and the binary entropy
 of p in bits. 0 bits means the pair is always or never together; 1 bit means it is together in
-half the runs. A run differs in both the training run and the Leiden seed. Each box shows one
-value per sample: its mean entropy over all other samples, so lower values mean more stable
+half the runs. All runs use the same Leiden seed, so they differ only in the training run. Each
+box shows one value per sample: its mean entropy over all other samples, so lower values mean more stable
 clusters. The regenerated MIMIC UMAP embeddings reproduce the scores of the published ones
 (median Silhouette 0.265-0.271 vs. 0.265-0.269, Davies-Bouldin 1.19-1.20 vs. 1.18-1.20). Output:
 `output/unsupervised/{DATASET}_cluster_stability{tag}.csv`.

@@ -23,7 +23,7 @@ Steps (each cached; rerun with --overwrite to recompute):
      HIVAE (scripts/embed_hivae.py), SAINT (SAINT's own missing-value masking,
      scripts/embed_saint.py) and MFAE = missForest + autoencoder
      (scripts/impute_full_missforest.py, scripts/embed_autoencoder.py). Scored like UMAP: Leiden
-     (RBConfiguration, seed = run) on the Euclidean kNN graph (k = 5 % of samples), Euclidean
+     (RBConfiguration, seed 0) on the Euclidean kNN graph (k = 5 % of samples), Euclidean
      Silhouette, sklearn Davies-Bouldin. A method is skipped while any of its embeddings is
      missing.
      -> output/unsupervised/{DATASET}_leiden_knn_clustering_scores_competitors.csv
@@ -39,8 +39,8 @@ Steps (each cached; rerun with --overwrite to recompute):
      (steps 1-1c): for every pair of samples (i, j) the co-clustering fraction p_ij = share of
      runs in which i and j are in the same cluster, and its binary entropy
      H_ij = -p log2 p - (1 - p) log2(1 - p) (0 bits: the pair is always or never together;
-     1 bit: together in half the runs). A run differs in both the embedding (training run) and
-     the Leiden seed. Per sample: the mean of H_ij over all other samples j (plotted, one box
+     1 bit: together in half the runs). All runs use the same Leiden seed (LEIDEN_SEED), so
+     they differ only in the embedding (training run). Per sample: the mean of H_ij over all other samples j (plotted, one box
      point per sample); the mean over all pairs is printed.
      -> output/unsupervised/{DATASET}_cluster_stability{tag}.csv
   2. 2D projections (PCA, UMAP, t-SNE of the standardized embedding; random_state 42).
@@ -51,8 +51,8 @@ Steps (each cached; rerun with --overwrite to recompute):
      -> output/unsupervised/visualization_{distance,cluster}_preservation_results{tag}.csv
   4. Figure -> output/unsupervised/unsupervised_clustering{tag}.pdf
 
-Difference to the legacy code: Leiden is seeded (seed = run) so that the scores are
-reproducible, and step 3 reuses the step-1 labels instead of re-running unseeded Leiden.
+Difference to the legacy code: Leiden is seeded (one fixed seed, 0, for all runs) so that the
+scores are reproducible and the cluster stability reflects the embedding, not the seed; and step 3 reuses the step-1 labels instead of re-running unseeded Leiden.
 
 CPU:  container/run.sh scripts/generate_unsupervised_figure.py
       (= --embeddings-root data/embeddings_pome --tag _pome)
@@ -95,6 +95,7 @@ DATASETS = ["HANCOCK", "MIMIC", "TCGA_LUAD"]
 DISPLAY = {"HANCOCK": "HANCOCK", "MIMIC": "MIMIC-IV", "TCGA_LUAD": "TCGA-LUAD"}
 DIMS = [16, 32, 64]
 N_RUNS = 10
+LEIDEN_SEED = 0   # one seed for all runs, so runs differ in the embedding, not the seed
 K_LIST = [10, 30, 50]
 PROJECTIONS = ["UMAP", "PCA", "tSNE"]
 # file label of a competitor embedding -> name in the figure
@@ -135,7 +136,7 @@ def clustering_scores(root, dataset, tag, overwrite):
         for run in range(N_RUNS):
             emb = load_embedding(root, dataset, dim, run)
             X = emb.to_numpy()
-            lab = leiden_labels(X, seed=run)
+            lab = leiden_labels(X, seed=LEIDEN_SEED)
             rows.append(dict(run=run, k=len(np.unique(lab)),
                              silhouette=silhouette_score(X, lab, metric="sqeuclidean"),
                              db_custom=davies_bouldin_score_custom(X, lab, metric="sqeuclidean"),
@@ -178,7 +179,7 @@ def competitor_scores(dataset, overwrite):
         for (dim, run), path in paths.items():
             emb = pd.read_csv(path, sep="\t", index_col=0)
             X = emb.to_numpy()
-            lab = leiden_labels(X, seed=run, metric="euclidean")
+            lab = leiden_labels(X, seed=LEIDEN_SEED, metric="euclidean")
             rows.append(dict(run=run, k=len(np.unique(lab)),
                              silhouette=silhouette_score(X, lab),
                              davies_bouldin=davies_bouldin_score(X, lab),
@@ -210,7 +211,7 @@ def umap_scores(dataset, overwrite):
     for (dim, run), path in paths.items():
         emb = pd.read_csv(path, index_col=0)
         X = emb.to_numpy()
-        lab = leiden_labels(X, seed=run, metric="euclidean")
+        lab = leiden_labels(X, seed=LEIDEN_SEED, metric="euclidean")
         rows.append(dict(run=run, k=len(np.unique(lab)), silhouette=silhouette_score(X, lab),
                          davies_bouldin=davies_bouldin_score(X, lab),
                          method="UMAP_KNN_Leiden", dim=dim))
