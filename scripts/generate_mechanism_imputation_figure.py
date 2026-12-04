@@ -5,7 +5,7 @@ Same layout, metrics, ranking and significance tests as the main imputation figu
 (``scripts/generate_imputation_figure.py``): average ranks across datasets per missingness
 ratio (a, e) and per-dataset violins with Mann-Whitney tests against POME (b-d, f-h), for
 categorical accuracy and per-variable range-normalized MAE. Tools: POME (the given dim),
-MissForest, KNN, AutoComplete, HI-VAE and TabImpute -- the competitors of the main figure, so
+MissForest, KNN, AutoComplete, HI-VAE, TabImpute and TabICL -- the competitors of the main figure, so
 order and colours match it; the Mean/Mode baseline is left out.
 
 Input: ``data/imputation_mechanisms_results.csv`` from
@@ -40,7 +40,7 @@ from pome_evaluation.imputation_plotting import plot_imputation_results  # noqa:
 
 RESULTS = PROJECT_ROOT / "data" / "imputation_mechanisms_results.csv"
 OUT_DIR = PROJECT_ROOT / "output" / "imputation_mechanisms"
-TOOLS = ["POME", "MissForest", "KNN", "AutoComplete", "HI-VAE", "TabImpute"]
+TOOLS = ["POME", "MissForest", "KNN", "AutoComplete", "HI-VAE", "TabImpute", "TabICL"]
 # Cohort keys of imputation_analysis (labels "TCGA-LUAD", "HANCOCK", "MIMIC IV").
 COHORTS = {"tcga": "TCGA_LUAD", "hancock": "HANCOCK", "mimic": "MIMIC"}
 N_FILES = 50  # 5 ratios x 10 runs

@@ -9,7 +9,7 @@ and scores them against the held-out ground truth.
 
 Scored tools:
 - **KNN**, **AutoComplete**, **MissForest** (``scripts/impute_baselines.py``),
-  **HI-VAE** and **TabImpute** baselines (imputed once per masked file, so their
+  **HI-VAE**, **TabImpute** and **TabICL** baselines (imputed once per masked file, so their
   rows are dim-independent, ``dim=-1``).
 - **POME** for every requested embedding dimension, read from
   ``imputed_{discretization}_{bins}_{dim}{--pome-suffix}`` directories.
@@ -78,6 +78,7 @@ BASELINES = (
     ("MissForest", "missforest"),      # scripts/impute_baselines.py
     ("HI-VAE", "hivae"),               # scripts/impute_hivae.py
     ("TabImpute", "tabimpute"),        # scripts/impute_tabimpute.py
+    ("TabICL", "tabicl"),              # scripts/impute_tabicl.py
 )
 
 # Inputs are the MCAR masks of scripts/generate_simulated_missingness.py (dataset label + suffix).

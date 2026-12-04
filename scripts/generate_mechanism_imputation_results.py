@@ -11,8 +11,9 @@ Tools and where their imputations are read from (``data/imputation_data/<dir>/{D
 
     Mean/Mode, KNN, MissForest, AutoComplete   meanmode|knn|missforest|autocomplete/imputed_data
                                                (scripts/impute_baselines.py)
-    HI-VAE, TabImpute                          hivae|tabimpute/imputed_data
-                                               (scripts/impute_hivae.py / impute_tabimpute.py --mechanisms ...)
+    HI-VAE, TabImpute, TabICL                  hivae|tabimpute|tabicl/imputed_data
+                                               (scripts/impute_hivae.py / impute_tabimpute.py /
+                                               impute_tabicl.py --mechanisms ...)
     POME                                       pome_based/imputed_{disc}_{bins}_{dim}{suffix}
                                                (src/pome_evaluation/impute_graph_based.py --mechanisms ...)
 
@@ -40,7 +41,8 @@ import generate_imputation_results as gir  # noqa: E402  (shared nMAE + variable
 
 OUT_PATH = PROJECT_ROOT / "data" / "imputation_mechanisms_results.csv"
 SAMPLE_TOOLS = (("Mean/Mode", "meanmode"), ("KNN", "knn"), ("MissForest", "missforest"),
-                ("AutoComplete", "autocomplete"), ("HI-VAE", "hivae"), ("TabImpute", "tabimpute"))
+                ("AutoComplete", "autocomplete"), ("HI-VAE", "hivae"), ("TabImpute", "tabimpute"),
+                ("TabICL", "tabicl"))
 
 
 def _read(path: Path, graph: bool) -> pd.DataFrame:

@@ -13,7 +13,7 @@ from itertools import combinations
 
 from .imputation_analysis import POME_DATASET_LABELS, POME_DATASET_ORDER, POME_DIM_ORDER
 
-METHOD_ORDER = ["POME", "MissForest", "KNN", "AutoComplete", "HI-VAE", "TabImpute"]
+METHOD_ORDER = ["POME", "MissForest", "KNN", "AutoComplete", "HI-VAE", "TabImpute", "TabICL"]
 
 
 def _plot_rank_panel(ax, ranks_df, title, xylabelsize, ticklabelsize, titlefontsize,palette):

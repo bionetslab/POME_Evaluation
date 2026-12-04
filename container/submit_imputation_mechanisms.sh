@@ -7,16 +7,17 @@
 #   baselines     one job: Mean/Mode, KNN, MissForest, AutoComplete (CPU, files in parallel)
 #   HI-VAE        one job in hivae.sif (CPU, files in parallel)
 #   TabImpute     one GPU job in tabimpute.sif
+#   TabICL        GPU jobs in pome_eval.sif: one per dataset, MIMIC one per mechanism
 #
 # Every script skips files that already exist, so re-submitting only fills gaps.
 # Afterwards (CPU, frontend):  container/run.sh scripts/generate_mechanism_imputation_results.py
 #
-#   container/submit_imputation_mechanisms.sh                   # submit all 12 jobs
+#   container/submit_imputation_mechanisms.sh                   # submit all 17 jobs
 #   DRY_RUN=1 container/submit_imputation_mechanisms.sh         # print the sbatch commands
 #   PARTS="pome" DATASETS="MIMIC" container/submit_imputation_mechanisms.sh
 #
-# Env overrides: PARTS (pome baselines hivae tabimpute), DATASETS, MECHANISMS, DIMS (POME),
-# TIME_POME / TIME_CPU / TIME_TABIMPUTE (walltimes), JOBS (parallel files in CPU jobs),
+# Env overrides: PARTS (pome baselines hivae tabimpute tabicl), DATASETS, MECHANISMS, DIMS (POME),
+# TIME_POME / TIME_CPU / TIME_TABIMPUTE / TIME_TABICL (walltimes), JOBS (parallel files in CPU jobs),
 # DRY_RUN (1 = echo only).
 
 set -euo pipefail
@@ -25,13 +26,14 @@ SETUP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SUBMIT="$SETUP_DIR/submit.sh"
 WS="${WS:-$(ws_find pome_eval 2>/dev/null || echo /hnvme/workspace/y105dc10-pome_eval)}"
 
-PARTS="${PARTS:-pome baselines hivae tabimpute}"
+PARTS="${PARTS:-pome baselines hivae tabimpute tabicl}"
 DATASETS="${DATASETS:-HANCOCK TCGA_LUAD MIMIC}"
 MECHANISMS="${MECHANISMS:-mcar mar mnar}"
 DIMS="${DIMS:-32}"
 TIME_POME="${TIME_POME:-24:00:00}"
 TIME_CPU="${TIME_CPU:-24:00:00}"
 TIME_TABIMPUTE="${TIME_TABIMPUTE:-12:00:00}"
+TIME_TABICL="${TIME_TABICL:-06:00:00}"
 JOBS="${JOBS:-8}"
 DRY_RUN="${DRY_RUN:-0}"
 
@@ -79,6 +81,15 @@ for part in $PARTS; do
         submit "TabImpute" --job-name=mech_tabimpute --time="$TIME_TABIMPUTE" \
             --export=POME_EVAL_SIF="$WS/containers/tabimpute.sif" "$SUBMIT" scripts/impute_tabimpute.py \
             --datasets "${keys[@]}" --mechanisms $MECHANISMS ;;
+    tabicl)
+        # ~2 min per MIMIC file vs <1 min for the others: split MIMIC by mechanism.
+        for k in "${keys[@]}"; do
+            if [[ "$k" == mimic ]]; then groups=($MECHANISMS); else groups=("$MECHANISMS"); fi
+            for g in "${groups[@]}"; do
+                submit "TabICL $k $g" --job-name="mech_tabicl_${k}_${g// /_}" --time="$TIME_TABICL" \
+                    "$SUBMIT" scripts/impute_tabicl.py --datasets "$k" --mechanisms $g
+            done
+        done ;;
     *) echo "unknown part $part" >&2; exit 1 ;;
     esac
 done

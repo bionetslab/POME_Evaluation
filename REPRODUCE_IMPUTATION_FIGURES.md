@@ -36,14 +36,14 @@ container/run.sh scripts/generate_simulated_missingness.py      # CPU, ~7 min, a
 
 | What | Command | Output dir (per label) |
 |---|---|---|
-| Main setting, all tools, MCAR/MAR/MNAR | `container/submit_imputation_mechanisms.sh` (9 POME z/15/d32 jobs, baselines, HI-VAE, TabImpute) | see below |
+| Main setting, all tools, MCAR/MAR/MNAR | `container/submit_imputation_mechanisms.sh` (9 POME z/15/d32 jobs, baselines, HI-VAE, TabImpute, 5 TabICL) | see below |
 | POME d = 16, 64 (main setting) | `PARTS=pome DIMS="16 64" container/submit_imputation_mechanisms.sh` | `pome_based/{label}/imputed_z_15_{dim}_pome` |
 | POME binning x dimension grid (MCAR) | `DISCS=z BINS="7 11" container/submit_imputation_grid.sh` and `DISCS=nonlinear container/submit_imputation_grid.sh` (the z/15 cells come from the row above) | `pome_based/{DATASET}_mcar/imputed_{disc}_{bins}_{dim}_pome` |
 | POME with 250/500/1000 epochs (MCAR) | per dataset and N: `sbatch --export=PYTHONHASHSEED=0 container/submit.sh src/pome_evaluation/impute_graph_based.py --datasets $DS --discretizations z --bins 15 --dims 64 --epochs $N --output-suffix _pome_e$N` | `.../imputed_z_15_64_pome_e$N` |
 | POME per-epoch snapshots (MCAR) | per dataset: `sbatch --export=PYTHONHASHSEED=0 container/submit.sh scripts/generate_imputation_epoch_results.py --datasets $ds` | `data/{DATASET}_imputation_per_epoch_pome.csv` |
 | POME ablations (MCAR) | once `container/prepare_pome_patch.sh pome_imputation_ablations` (POME + `patches/pome_imputation_ablations.patch` -> `build/pome_imputation_ablations`), then per dataset x variant with `POME_REPO` = that copy, see the docstring of `scripts/generate_imputation_ablation_runs.py` | `.../imputed_z_15_64_abl_{variant}` |
 
-Tool outputs: `data/imputation_data/{meanmode,knn,missforest,autocomplete,hivae,tabimpute}/{label}/imputed_data/`
+Tool outputs: `data/imputation_data/{meanmode,knn,missforest,autocomplete,hivae,tabimpute,tabicl}/{label}/imputed_data/`
 (samples x variables), POME `pome_based/{label}/imputed_*`. Every script skips files that already
 exist, so re-submitting only fills gaps.
 
@@ -58,6 +58,12 @@ Notes:
   level for categoricals, so its categorical accuracy equals Mean/Mode's.
 - TabImpute needs ~5-6 min per file; split it into several jobs (e.g. per dataset x mechanism,
   optionally `--ratios ...`) to stay under the 12 h limit.
+- TabICL (`scripts/impute_tabicl.py`, `tabicl` 2.2.0 `TabICLUnsupervised.impute`, package defaults)
+  runs in `pome_eval.sif` with `tabicl` from `$(ws_find pome_eval)/pylib`. It reads both checkpoints
+  (`tabicl-{classifier,regressor}-v2-20260212.ckpt`, HF repo `jingang/TabICL`) from
+  `$(ws_find pome_eval)/models/tabicl/`, since compute nodes cannot download. About 45 s per file for
+  HANCOCK, 55 s for TCGA-LUAD and 2 min for MIMIC on an H200, hence one job each for HANCOCK and
+  TCGA-LUAD and one per mechanism for MIMIC.
 - Do not run `submit_imputation_grid.sh` and `submit_imputation_mechanisms.sh` for the same cell at
   the same time (both write the z/15 MCAR directories).
 
