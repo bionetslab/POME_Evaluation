@@ -145,8 +145,9 @@ if [[ -n "${STAGE_OUT:-}" ]]; then
     done
 fi
 
+# OMP_NUM_THREADS must be passed explicitly: the image's environment would otherwise reset it to 8.
 apptainer run --nv "${BINDS[@]}" --pwd "$REPO" \
-    --env PYTHONPATH="$PYPATH" \
+    --env PYTHONPATH="$PYPATH" --env OMP_NUM_THREADS="$OMP_NUM_THREADS" \
     "$SIF" "$SCRIPT" "$@"
 
 echo ">> Finished. Outputs under ${REPO}/output (and data/ for embeddings)."

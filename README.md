@@ -267,9 +267,17 @@ POME_REPO=$PWD/build/pome_inductive_stopping container/run.sh scripts/inductive_
 container/run.sh scripts/analyze_inductive_epoch_probes.py
 ```
 
-### Supplement resource benchmark
+### Supplement resource benchmark (Fig. S7)
 
-Simply use the notebook located at `scripts/plot_supplement_resource_benchmark.ipynb`.
+Runtime and peak GPU/host memory of POME (defaults, 2000 epochs, d = 32, imputation included) on
+simulated mixed-type data over samples {1k ... 50k} x variables {10 ... 400} on one H200, a CPU
+subset (48 cores) and a 50 % missingness slice, 3 seeds each:
+```bash
+container/submit_resource_benchmark.sh                        # one job per config and seed
+container/run.sh scripts/plot_supplement_resource_benchmark.py   # -> output/resource_benchmark/resource_benchmark.pdf
+```
+The figure shows the H200 grid (embedding time, GPU memory, host RAM) and GPU memory vs. observed
+entries; CPU times and imputation times are in `output/resource_benchmark/resource_benchmark_summary.csv`.
 
 ### Supplement imputation across epochs
 
