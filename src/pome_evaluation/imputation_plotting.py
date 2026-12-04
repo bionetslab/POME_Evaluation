@@ -16,7 +16,7 @@ from .imputation_analysis import POME_DATASET_LABELS, POME_DATASET_ORDER, POME_D
 METHOD_ORDER = ["POME", "MissForest", "KNN", "AutoComplete", "HI-VAE", "TabImpute", "TabICL"]
 
 
-def _plot_rank_panel(ax, ranks_df, title, xylabelsize, ticklabelsize, titlefontsize,palette):
+def _plot_rank_panel(ax, ranks_df, title, xylabelsize, ticklabelsize, titlefontsize, palette):
     sns.lineplot(
         data=ranks_df,
         x="na_ratio",
@@ -28,7 +28,8 @@ def _plot_rank_panel(ax, ranks_df, title, xylabelsize, ticklabelsize, titlefonts
         markersize=9,
         palette=palette
     )
-    ax.set_xlabel("Simulated missingness ratio", fontsize=xylabelsize)
+    # Short label: "Simulated missingness ratio" runs into the y-axis label of the panel to the right.
+    ax.set_xlabel("Missingness ratio", fontsize=xylabelsize)
     ax.set_ylabel("Average rank ↓", fontsize=xylabelsize)
     ax.tick_params(axis="x", labelsize=ticklabelsize)
     ax.tick_params(axis="y", labelsize=ticklabelsize)
