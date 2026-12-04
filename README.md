@@ -177,7 +177,8 @@ with its classical `fit`/`predict_proba` on the raw training-split table and the
 scores the test split → `output/linear_probing/inductive_tabicl_reference.csv` (one row per split and
 target). It produces no embedding and uses no probe, and it sees the labels, so it is not a competitor
 but an upper reference: each target panel draws its median AP over splits as a dashed line. It takes no
-part in the panel-a win count; the plot script prints how many wins also beat it (none so far). TabICL
+part in the panel-a win count; the plot script prints how many wins also beat it (one so far: POME with the
+logistic regression on TCGA-LUAD Disease Free Status). TabICL
 is used instead of TabPFN because TabPFN ≥ 2.5 requires a Prior Labs license login before its weights
 download. `tabicl`, `einops` and `huggingface_hub` are installed with
 `pip install --no-deps --target $(ws_find pome_eval)/pylib` (`run.sh`/`submit.sh` put it on
