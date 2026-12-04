@@ -67,15 +67,16 @@ the scripts' docstrings. `--export` is required when passing environment variabl
 `container/submit.sh` runs with `--export=NONE`.
 
 ### Unsupervised stratification results
-The published figure can be reproduced with the notebook `scripts/plot_fig4_unsupervised.ipynb`. The scripts to produce the required input for this notebook under `src/pome_evaluation` are `analyze_unsupervised_clustering.py`, `analyze_cluster_preservation_2D.ipynb`, and `analyze_distance_preservation_2D.ipynb`. Necessary UMAP embeddings were computed using the script `embed_UMAP_several_runs.py`. POME's embeddings 2D visualizations were computed with the help of the notebook `project_embeddings_to_2D.ipynb`.
+`scripts/generate_unsupervised_figure.py` computes the whole figure: clustering scores, cluster
+stability, 2D projections, and distance and cluster preservation. It replaces the notebook chain
+of the published figure, which was removed on 2026-12-04 (see the git history). Leiden is seeded
+(seed = run), so all scores are reproducible. Every method is clustered and scored from its own
+embeddings. As published, POME is scored in squared Euclidean distance (cosine distance, since
+its embeddings are unit length), and all other methods in Euclidean distance.
 
-`scripts/generate_unsupervised_figure.py` is a scriptable port of this chain, with Leiden
-seeded so that the scores are reproducible. It recomputes the POME side (clustering scores, 2D
-projections, distance and cluster preservation) for re-trained embeddings. It copies the UMAP
-rows from the published score tables, because the MIMIC UMAP embeddings are not stored in this
-repo. As published, each method is clustered and scored in its own metric: POME in squared
-Euclidean distance (cosine distance, since its embeddings are unit length), UMAP in Euclidean
-distance.
+The UMAP embeddings are in `data/embeddings/{DATASET}/embeddings/{DATASET}_UMAP_{dim}_{run}.csv`
+(`src/pome_evaluation/embed_UMAP_combined.py`). The MIMIC ones are not redistributed; regenerate
+them with `container/run.sh scripts/embed_umap.py --datasets MIMIC`.
 
 **POME** → `output/unsupervised/unsupervised_clustering_pome.pdf`:
 ```bash
@@ -110,6 +111,20 @@ sbatch --export=PYTHONHASHSEED=0 container/submit.sh scripts/impute_full_missfor
 container/run.sh scripts/embed_autoencoder.py                   # after the missForest job
 container/run.sh scripts/generate_unsupervised_figure.py        # default --methods POME UMAP HI-VAE SAINT missForest+AE
 ```
+
+**Cluster stability (bottom row of columns a-c, not in the published figure).** For each dataset × embedding
+size × method, the script takes the Leiden labels of the 10 runs. For every pair of samples, it
+computes the fraction p of runs in which the two samples share a cluster, and the binary entropy
+of p in bits. 0 bits means the pair is always or never together; 1 bit means it is together in
+half the runs. A run differs in both the training run and the Leiden seed. Each box shows one
+value per sample: its mean entropy over all other samples, so lower values mean more stable
+clusters. The regenerated MIMIC UMAP embeddings reproduce the scores of the published ones
+(median Silhouette 0.265-0.271 vs. 0.265-0.269, Davies-Bouldin 1.19-1.20 vs. 1.18-1.20). Output:
+`output/unsupervised/{DATASET}_cluster_stability{tag}.csv`.
+
+**Layout:** a 3 × 4 grid. Columns a-c hold one dataset each, with rows for Silhouette,
+Davies-Bouldin and co-clustering entropy. Column d holds the 2D preservation of POME. Each axis
+label of a score ends in an arrow (↑ / ↓) for the better direction.
 
 ### Linear probing analysis
 `scripts/linear_probe_inductive_embeddings.py` probes the inductive sample embeddings of POME and its
@@ -294,19 +309,15 @@ It reads `data/{DATASET}_imputation_per_epoch_pome.csv`, written by the GPU scri
 All of the following scripts for re-running the performed analyses on POME are located in the directory `src/pome_evaluation`.
 ### Compute low-dimensional UMAP embeddings
 
-For computing required low-dimensional UMAP embeddings on input datasets, run the script `embed_UMAP_several_runs.py` with the desired dataset to embed specified on the top part of the file. 
+For computing the UMAP baseline embeddings, run `scripts/embed_umap.py` (a port of
+`embed_UMAP_combined.py`; `--datasets`, `--dims`, `--runs`). The single-modality variants are
+`embed_UMAP_numeric_only.py` and `embed_UMAP_cat_only.py`.
 
-### Project POME embeddings to 2D
+### Unsupervised clusterability and visualization
 
-For computing 2D visualizations (using PCA, t-SNE, UMAP) of POME's 16-, 32-, and 64-dimensional embeddings, you can run the notebook `project_embeddings_to_2D.ipynb`.
-
-### Analyze unsupervised clusterability
-
-For computing clusterability metrics on POME and UMAP embeddings, run the script `analyze_unsupervised_clustering.py` with the desired dataset specified in the beginning of the file.
-
-### Analyze visualization techniques
-
-For analyzing which visualization technique best preserves high-dimension cluster, run the notebook `analyze_cluster_preservation_2D.ipynb`. For analyzing which visualization technique best preservese local neighborhood structures, simply run the notebook `analyze_distance_preservation_2D.ipynb`.
+Clustering scores, cluster stability, 2D projections and their distance and cluster
+preservation are all computed by `scripts/generate_unsupervised_figure.py` (see
+"Unsupervised stratification results" above).
 
 ### Analyze supervised learning results
 

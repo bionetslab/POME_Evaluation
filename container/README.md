@@ -35,8 +35,8 @@ notebook are **CPU-only**.
 container/run.sh scripts/generate_imputation_figure.py --dim 32
 
 # execute a notebook in place (re-runs all cells, saves outputs back)
-container/run.sh scripts/plot_fig4_unsupervised.ipynb
-container/run.sh --html scripts/plot_fig4_unsupervised.ipynb   # also export HTML
+container/run.sh scripts/plot_fig5_variable_embeddings.ipynb
+container/run.sh --html scripts/plot_fig5_variable_embeddings.ipynb   # also export HTML
 
 # interactive Jupyter Lab (prints the SSH tunnel command to use)
 container/run.sh lab --port 8890

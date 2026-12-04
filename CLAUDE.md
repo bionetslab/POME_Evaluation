@@ -132,10 +132,10 @@ replaced entirely by an Apptainer image (see below).
 ## Package layout & imports
 
 - `src/pome_evaluation/` — the library: analysis helpers (`imputation_analysis.py`,
-  `analyze_unsupervised_clustering.py`, `survival_*.py`) and plotting helpers
+  `clustering_metrics.py`, `survival_*.py`) and plotting helpers
   (`imputation_plotting.py`, `survival_plotting.py`). Some files here are *also* runnable
   standalone analysis scripts/notebooks (e.g. `impute_graph_based.py`, the `embed_UMAP_*`
-  scripts, the `analyze_*.ipynb` notebooks).
+  scripts).
 - `scripts/` — CLI entrypoints. Each does `sys.path.insert(0, .../src)` at import time to
   find `pome_evaluation`, so **there is no installed package** — `pip install -e .` from
   the README will not work (no `pyproject.toml`/`setup.py` exists). Run scripts directly
@@ -171,7 +171,7 @@ python scripts/linear_probe_inductive_embeddings.py          # probes all modes 
 python scripts/plot_inductive_type_combination.py --dim 64
 
 # Execute a plotting notebook headless (re-runs all cells in place)
-jupyter nbconvert --to notebook --execute --inplace scripts/plot_fig4_unsupervised.ipynb
+jupyter nbconvert --to notebook --execute --inplace scripts/plot_supplement_unsupervised_per_dimension.ipynb
 ```
 
 Most `generate_*.py` scripts share flags: `--datasets`, `--dims`, `--overwrite`,

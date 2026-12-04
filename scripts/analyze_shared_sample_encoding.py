@@ -48,7 +48,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 import analyze_training_noise_variance as tn  # noqa: E402
 from linear_probe_inductive_embeddings import load_binary_targets  # noqa: E402
-from pome_evaluation.analyze_unsupervised_clustering import normalized_cluster_entropy  # noqa: E402
+from pome_evaluation.clustering_metrics import normalized_cluster_entropy  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_ROOT = PROJECT_ROOT / "output" / "shared_sample_encoding"
@@ -71,7 +71,7 @@ def effective_rank(X):
 
 
 def clustering_metrics(X):
-    """Leiden-on-kNN clustering of one embedding, as in analyze_unsupervised_clustering."""
+    """Leiden-on-kNN clustering of one embedding, as in generate_unsupervised_figure.py."""
     adj = kneighbors_graph(X, n_neighbors=int(0.05 * len(X)), mode="connectivity",
                            include_self=False, metric="sqeuclidean")
     src, dst = adj.nonzero()

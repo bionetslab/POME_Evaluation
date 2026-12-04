@@ -10,8 +10,8 @@ bash container/build.sh
 ## Re-run one script / notebook (CPU, no Slurm — the common case)
 ```bash
 container/run.sh scripts/generate_imputation_figure.py --dim 32   # a script
-container/run.sh scripts/plot_fig4_unsupervised.ipynb             # a notebook (in place)
-container/run.sh --html scripts/plot_fig4_unsupervised.ipynb      # + export HTML
+container/run.sh scripts/plot_fig5_variable_embeddings.ipynb      # a notebook (in place)
+container/run.sh --html scripts/plot_fig5_variable_embeddings.ipynb  # + export HTML
 container/run.sh lab --port 8890                                  # Jupyter Lab (prints tunnel cmd)
 container/run.sh shell                                            # shell in the container
 ```
