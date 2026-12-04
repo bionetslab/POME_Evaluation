@@ -118,9 +118,9 @@ def main():
     # a and c share one colour scale so that GPU and CPU times are directly comparable
     t = summ.loc[summ["missing"] == 0.2, "embedding_s"]
     tlim = (t.min(), t.max())
-    heatmap(axes["a"], summ, "embedding_s", "Embedding time, H200 GPU", fmt_time, "viridis", vlim=tlim)
+    heatmap(axes["a"], summ, "embedding_s", "Embedding time, GPU", fmt_time, "viridis", vlim=tlim)
     heatmap(axes["b"], summ, "peak_gpu_gb", "Peak GPU memory (GB)", lambda v: f"{v:.1f}", "magma")
-    heatmap(axes["c"], summ, "embedding_s", "Embedding time, CPU (48 cores)", fmt_time, "viridis",
+    heatmap(axes["c"], summ, "embedding_s", "Embedding time, CPU", fmt_time, "viridis",
             device="cpu", vlim=tlim)
 
     fits = []
