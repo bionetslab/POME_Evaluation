@@ -5,8 +5,9 @@ that are otherwise identical (same data, seeds and settings; outputs tagged ``_p
 
   Imputation  d = 64, z-discretization with 15 bins: normalized MAE (numeric) and accuracy
               (categorical) of POME per missingness ratio, mean over the masking runs.
-  Clustering  Leiden on the kNN graph of the embeddings (10 seeds x d = 16/32/64): silhouette and
-              Davies-Bouldin (POME's squared Euclidean ``db_custom``), median and SD over seeds.
+  Clustering  Leiden (one fixed seed) on the kNN graph of the embeddings (10 training runs x
+              d = 16/32/64): silhouette and Davies-Bouldin (POME's squared Euclidean
+              ``db_custom``), median and SD over the training runs.
 
 Inputs:
   data/{DATASET}_imputation_z_bins_15_pome[_e{N}].csv          (generate_imputation_results.py)
@@ -116,9 +117,9 @@ def plot(imp, clu, path):
                lambda r: f"{r:.0%} missing"),
               (imp, "na_ratio", "acc_mean", "Categorical imputation\naccuracy",
                lambda r: f"{r:.0%} missing"),
-              (clu, "dim", "silhouette_median", "Clustering\nsilhouette (median of seeds)",
+              (clu, "dim", "silhouette_median", "Clustering\nsilhouette (median of runs)",
                lambda d: f"d = {d}"),
-              (clu, "dim", "db_median", "Clustering\nDavies-Bouldin (median of seeds)",
+              (clu, "dim", "db_median", "Clustering\nDavies-Bouldin (median of runs)",
                lambda d: f"d = {d}")]
     fig, axes = plt.subplots(len(panels), 3, figsize=(10.5, 10), constrained_layout=True,
                              sharex=True)
