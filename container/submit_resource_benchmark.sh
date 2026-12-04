@@ -11,8 +11,9 @@
 # Parts:
 #   gpu      samples {1k,2k,5k,10k,20k,50k} x variables {10,25,50,100,200,400} on one H200
 #            (32 cores, 192 GB host RAM, 141 GB GPU)
-#   cpu      samples {1k,2k,5k,10k} x variables {10,25,50,100} on the CPU partition (48 cores, one
-#            NUMA domain -- the smallest single-node CPU job Helma allows)
+#   cpu      the same samples x variables grid on the CPU partition (48 cores, one NUMA domain -- the
+#            smallest single-node CPU job Helma allows -- and 93.6 GB host RAM; tables beyond ~4.5M
+#            observed entries exceed that memory)
 #   missing  10k samples x all variables at 50 % missingness on the H200, to check that the cost
 #            follows the number of observed entries rather than the table size
 #
@@ -40,8 +41,8 @@ submit() {  # part device samples variables missing seed
         else                                t=12:00:00; fi
         res=(--partition=h200 --gres=gpu:h200:1)
     else
-        if   (( entries <= 100000 ));  then t=04:00:00
-        else                                t=24:00:00; fi
+        if   (( entries <= 1000000 )); then t=04:00:00
+        else                                t=12:00:00; fi
         res=(--partition=cpu --gres=none --cpus-per-task=48)
     fi
     local cmd=(sbatch --parsable --job-name="rb_${part}_n${n}_p${p}_s${seed}" --time=$t "${res[@]}"
@@ -56,7 +57,7 @@ for part in $PARTS; do
         case $part in
         gpu)     for n in 1000 2000 5000 10000 20000 50000; do for p in 10 25 50 100 200 400; do
                      submit gpu cuda $n $p 0.2 $seed; done; done ;;
-        cpu)     for n in 1000 2000 5000 10000; do for p in 10 25 50 100; do
+        cpu)     for n in 1000 2000 5000 10000 20000 50000; do for p in 10 25 50 100 200 400; do
                      submit cpu cpu $n $p 0.2 $seed; done; done ;;
         missing) for p in 10 25 50 100 200 400; do
                      submit missing cuda 10000 $p 0.5 $seed; done ;;
