@@ -44,6 +44,7 @@ UNSUP_DIR = PROJECT_ROOT / "output" / "unsupervised"
 OUT_DIR = PROJECT_ROOT / "output" / "training_epochs"
 
 EPOCHS = [250, 500, 1000, 2000]
+IMPUTATION_DIM = 64   # the epoch re-runs exist for d = 64 only
 DATASETS = [("HANCOCK", "HANCOCK"), ("TCGA_LUAD", "TCGA-LUAD"), ("MIMIC", "MIMIC-IV")]
 # Ordinal blue ramp (light -> dark) for ordered series (missingness ratio, dimension).
 RAMP = ["#86b6ef", "#5598e7", "#2a78d6", "#1c5cab", "#104281", "#0d366b"]
@@ -63,7 +64,9 @@ def load_imputation():
                 print(f"[warn] missing {path.name}")
                 continue
             df = pd.read_csv(path, index_col=0)
-            rows.append(df[df["tool"] == "POME"].assign(dataset=label, epochs=ep))
+            # the 2000-epoch file is the main benchmark, which also holds d = 16 / 32
+            rows.append(df[(df["tool"] == "POME") & (df["dim"] == IMPUTATION_DIM)]
+                        .assign(dataset=label, epochs=ep))
     df = pd.concat(rows, ignore_index=True)
     return (df.groupby(["dataset", "na_ratio", "epochs"])
             .agg(nmae_mean=("nmae_cont", "mean"), nmae_sd=("nmae_cont", "std"),
