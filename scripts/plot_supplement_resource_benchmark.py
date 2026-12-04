@@ -32,7 +32,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-plt.rcParams.update({"axes.labelsize": 15, "axes.titlesize": 16, "xtick.labelsize": 12, "ytick.labelsize": 12})
+plt.rcParams.update({"axes.labelsize": 16, "axes.titlesize": 17, "xtick.labelsize": 13, "ytick.labelsize": 13})
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RUN_DIR = PROJECT_ROOT / "output" / "resource_benchmark" / "runs"
@@ -81,12 +81,12 @@ def heatmap(ax, summ, value, title, fmt, cmap):
         for j, p in enumerate(cols):
             v = grid.loc[n, p]
             if pd.notna(v):
-                ax.text(j, i, fmt(v), ha="center", va="center", fontsize=12,
+                ax.text(j, i, fmt(v), ha="center", va="center", fontsize=13,
                         color="black" if data[i, j] > np.nanmean(data) else "white")
             else:
                 s = stat.loc[n, p]
                 ax.text(j, i, "OOM" if isinstance(s, str) and "oom" in s else "-",
-                        ha="center", va="center", fontsize=12, color="0.3")
+                        ha="center", va="center", fontsize=13, color="0.3")
     ax.set_xticks(range(len(cols)), [str(c) for c in cols])
     ax.set_yticks(range(len(rows)), [f"{r:,}" for r in rows])
     ax.set_xlabel("Variables")
@@ -131,7 +131,7 @@ def main():
     ax.plot(xs / 1e6, intercept + slope * xs, color="0.3", lw=1, ls="--",
             label=f"y = {slope * 1e6:.1f} KB $\\times$ #observed entries")
     ax.set_xlabel("Observed entries ($\\times 10^6$)"); ax.set_ylabel("Peak GPU memory (GB)")
-    ax.set_title("GPU memory vs. observed entries"); ax.legend(fontsize=13)
+    ax.set_title("GPU memory vs. observed entries"); ax.legend(fontsize=14)
 
     for key, ax in axes.items():
         ax.text(-0.14, 1.04, key, transform=ax.transAxes, fontsize=26, fontweight="bold")
