@@ -5,7 +5,7 @@ Extends the original MCAR-only simulation (``src/pome_evaluation/generate_simula
 with informative mechanisms (reviewer request). All three mechanisms share one sampler, so they
 differ *only* in what the masking probability depends on:
 
-For every non-driver variable ``j`` with ``n_j`` observed entries, exactly ``ratio * n_j`` of them
+For every masked variable ``j`` with ``n_j`` observed entries, exactly ``ratio * n_j`` of them
 (stochastically rounded) are masked, drawn without replacement with probability proportional to
 ``exp(beta * score_ij)`` (Gumbel top-k). Continuous scores are replaced by rank-based normal scores
 (``Phi^-1((rank - 0.5) / n)``) over the observed entries of ``j``, so ``beta`` has the same meaning
@@ -13,24 +13,26 @@ for skewed variables (e.g. lab values) as for symmetric ones: one SD higher scor
 masking odds by ``exp(beta)``. Binary scores stay 0/1, so the high-score entries get ``exp(beta)``
 times the masking odds.
 
-- ``mcar``: ``score = 0`` -> uniform draw, independent of all values.
+- ``mcar``: ``score = 0`` -> uniform draw, independent of all values. All variables are masked,
+  the drivers included.
 - ``mar``:  ``score`` = prediction of ``j`` from the driver variables (linear regression for
   continuous ``j``; for categorical ``j`` the logistic-regression probability of *not* being its
   most frequent level), fitted on the observed entries of ``j``. Depends only on the drivers, which
-  are never masked, so the mechanism is MAR. Entries whose value the drivers predict to be high
-  (continuous) or to be a less frequent level (categorical) are masked more often.
+  are never masked under MAR, so the mechanism is MAR.
 - ``mnar``: ``score`` = the entry's own value (continuous ``j``), or the indicator of not being the
-  most frequent level (categorical ``j``) -- self-masking. Same direction as ``mar``, but on the
-  actual instead of the predicted value.
+  most frequent level (categorical ``j``) -- self-masking. All variables are masked, the drivers
+  included.
 
-In both informative mechanisms the masked values thus move away from what Mean/Mode imputation
-predicts (higher values; minority levels). Masking the majority level instead would hand
-categorical accuracy to the trivial mode imputer.
+Direction: under ``mar`` and ``mnar`` a fair coin per variable decides whether the score is used as
+is or reversed, i.e. whether high or low values (continuous), resp. the less frequent levels or the
+most frequent level (categorical), are masked preferentially. The coin is drawn once per (dataset,
+variable) from (--seed, dataset, variable name) and shared by ``mar`` and ``mnar`` and all ratios
+and runs, so a variable is masked in the same direction everywhere; ``direction`` in the
+diagnostics (+1: high values / less frequent levels, -1: low values / most frequent level).
 
-Drivers (a few well-observed baseline variables per dataset, no outcomes) are excluded from masking
-and scoring in *all three* mechanisms, so the mechanisms are compared on the same variables and with
-the same information available to the imputers. Categorical drivers are one-hot encoded (their
-integer codes need not be ordinal); missing driver entries get the column mean.
+Drivers (a few well-observed baseline variables per dataset, no outcomes) are the inputs of the MAR
+regression. Categorical drivers are one-hot encoded (their integer codes need not be ordinal);
+missing driver entries get the column mean.
 
 The unmasked base tables are ``data/imputation_base/{DATASET}.tsv`` (POME graph layout: variables x
 samples + ``type`` column, real missing entries = the dataset's NA sentinel; MIMIC gitignored). They
@@ -52,9 +54,12 @@ Outputs, per dataset ``D`` and mechanism ``m`` (dataset label ``D_m``, e.g. ``HA
   ``shift`` (continuous: mean rank-normal score of the masked minus the kept entries, in SD units;
   categorical: total-variation distance between the level distributions of masked and kept entries)
   and ``driver_auc`` (5-fold cross-validated AUC of a logistic regression predicting the mask from
-  the drivers; ~0.5 for MCAR and MNAR-independent-of-drivers, NaN with fewer than 5 masked entries).
+  the drivers -- for a driver variable from the *other* drivers; ~0.5 for MCAR, NaN with fewer than
+  5 masked entries). ``shift`` is signed in the raw direction (high values / less frequent levels
+  positive), so under MAR/MNAR its sign follows ``direction``.
 
-Every draw is seeded from (dataset, mechanism, ratio, run, --seed); nothing depends on
+Every draw is seeded from (dataset, mechanism, ratio, run, --seed), every coin from (dataset,
+variable, --seed); nothing depends on
 ``PYTHONHASHSEED``. Existing output files are kept unless ``--overwrite`` is given (the masks are
 deterministic, so diagnostics are always recomputed and match the files on disk).
 
@@ -66,6 +71,7 @@ Run from the project root:
 import argparse
 import pickle
 import sys
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -83,7 +89,8 @@ DIAGNOSTICS_DIR = PROJECT_ROOT / "output" / "simulated_missingness"
 
 # id: fixed integer for seeding. na: sentinel for missing entries in the POME graph layout (same as
 # DATASET_NA_ENCODING in src/pome_evaluation/impute_graph_based.py). sample_index: index name of the
-# sample-layout files (as in the published ones). drivers: never masked; inputs of the MAR regression.
+# sample-layout files (as in the published ones). drivers: inputs of the MAR regression;
+# never masked under MAR, masked like every other variable under MCAR and MNAR.
 DATASETS = {
     "HANCOCK": {
         "id": 0,
@@ -111,7 +118,9 @@ DATASETS = {
     },
 }
 MECHANISMS = {"mcar": 0, "mar": 1, "mnar": 2}
-DEFAULT_RATIOS = [0.01, 0.05, 0.1, 0.25, 0.5]
+DRIVERS_MASKED = {"mcar": True, "mar": False, "mnar": True}
+COIN_STREAM = 3  # seed component separating the direction coins from the mask draws
+DEFAULT_RATIOS = [0.15, 0.3, 0.45, 0.6, 0.75]
 
 # --- base data ---------------------------------------------------------------------------------
 
@@ -169,27 +178,40 @@ def _normal_scores(s: np.ndarray) -> np.ndarray:
     return _zscore(norm.ppf((rankdata(s) - 0.5) / len(s)))
 
 
-def mechanism_score(mechanism: str, x_obs: pd.Series, is_cat: bool, d_obs: np.ndarray) -> np.ndarray:
-    """z-scored masking score of the observed entries of one variable (0 everywhere -> uniform)."""
+def direction_coin(seed: int, dataset_id: int, var: str) -> int:
+    """Fair coin per (dataset, variable): +1 = mask high values / less frequent levels
+    preferentially, -1 = low values / the most frequent level. Seeded from the variable name
+    (crc32), so independent of the column order."""
+    rng = np.random.default_rng([seed, dataset_id, COIN_STREAM, zlib.crc32(var.encode())])
+    return 1 if rng.random() < 0.5 else -1
+
+
+def mechanism_score(mechanism: str, x_obs: pd.Series, is_cat: bool, d_obs: np.ndarray,
+                    direction: int = 1) -> np.ndarray:
+    """Masking score of the observed entries of one variable (0 everywhere -> uniform).
+
+    ``direction`` +1 gives high values (continuous) / the less frequent levels (categorical) the
+    high score, -1 low values / the most frequent level.
+    """
     zeros = np.zeros(len(x_obs))
     if mechanism == "mcar":
         return zeros
     if is_cat:
         mode = x_obs.value_counts().sort_index().idxmax()  # ties -> smallest level, deterministic
-        target = (x_obs != mode).to_numpy(dtype=float)     # minority levels get the high score
-        if target.min() == target.max():
+        not_mode = (x_obs != mode).to_numpy(dtype=float)
+        if not_mode.min() == not_mode.max():
             return zeros
         if mechanism == "mar":
-            p_minority = LogisticRegression(max_iter=1000).fit(d_obs, target).predict_proba(d_obs)[:, 1]
-            return _normal_scores(p_minority)
-        # Raw 0/1, not z-scored: a minority-level entry has exp(beta) times the masking odds of a
-        # majority-level entry. z-scoring would give rare levels a score of sqrt((1-p)/p) and mask
-        # almost only them.
-        return target
+            p_minority = LogisticRegression(max_iter=1000).fit(d_obs, not_mode).predict_proba(d_obs)[:, 1]
+            return direction * _normal_scores(p_minority)
+        # Raw 0/1, not z-scored: an entry of the preferred group (less frequent levels for +1, the
+        # most frequent level for -1) has exp(beta) times the masking odds of the others. z-scoring
+        # would give rare levels a score of sqrt((1-p)/p) and mask almost only them.
+        return not_mode if direction > 0 else 1.0 - not_mode
     y = x_obs.to_numpy(dtype=float)
     if mechanism == "mar":
         y = LinearRegression().fit(d_obs, y).predict(d_obs)
-    return _normal_scores(y)
+    return direction * _normal_scores(y)
 
 
 def draw_mask(score: np.ndarray, ratio: float, beta: float, rng: np.random.Generator) -> np.ndarray:
@@ -273,12 +295,19 @@ def main():
         if missing:
             raise ValueError(f"{dataset}: drivers not in data: {missing}")
         D = driver_matrix(values, types, cfg["drivers"])
-        targets = [v for v in values.columns if v not in cfg["drivers"]]
-        print(f"{dataset}: {values.shape[0]} samples, {len(targets)} target variables, "
-              f"drivers {cfg['drivers']} ({D.shape[1]} regression features)")
+        # Diagnostics of a masked driver: predict its mask from the *other* drivers.
+        D_other = {d: driver_matrix(values, types, [o for o in cfg["drivers"] if o != d])
+                   for d in cfg["drivers"]}
+        directions = {v: direction_coin(args.seed, cfg["id"], v) for v in values.columns}
+        n_up = sum(c > 0 for c in directions.values())
+        print(f"{dataset}: {values.shape[0]} samples, {values.shape[1]} variables, "
+              f"drivers {cfg['drivers']} ({D.shape[1]} regression features); "
+              f"direction coins {n_up} x +1, {len(directions) - n_up} x -1")
 
         for mechanism in args.mechanisms:
             label = f"{dataset}_{mechanism}"
+            targets = [v for v in values.columns
+                       if DRIVERS_MASKED[mechanism] or v not in cfg["drivers"]]
             # Scores are deterministic per variable; only the draw changes between ratios/runs.
             per_var = {}
             for var in targets:
@@ -287,8 +316,9 @@ def main():
                     continue
                 x_obs = values[var][obs]
                 is_cat = types[var] == "cat"
-                per_var[var] = (obs, x_obs, is_cat, D[obs],
-                                mechanism_score(mechanism, x_obs, is_cat, D[obs]))
+                d_diag = (D_other[var] if var in cfg["drivers"] else D)[obs]
+                per_var[var] = (obs, x_obs, is_cat, d_diag,
+                                mechanism_score(mechanism, x_obs, is_cat, D[obs], directions[var]))
 
             for ratio in args.ratios:
                 for run in range(args.runs):
@@ -303,6 +333,8 @@ def main():
                         rows.append({
                             "dataset": dataset, "mechanism": mechanism, "beta": args.beta,
                             "ratio": ratio, "run": run, "variable": var,
+                            "is_driver": var in cfg["drivers"],
+                            "direction": 0 if mechanism == "mcar" else directions[var],
                             "type": types[var], "n_obs": len(x_obs), "n_masked": int(masked_obs.sum()),
                             "shift": mask_shift(x_obs, masked_obs, is_cat),
                             "driver_auc": (np.nan if args.no_diagnostics

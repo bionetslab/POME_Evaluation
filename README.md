@@ -43,9 +43,11 @@ POME fits are only reproducible across processes with a fixed hash seed. Set
 The full recipe (masks, imputation jobs, scoring, every imputation figure) is
 `REPRODUCE_IMPUTATION_FIGURES.md`. In short:
 
-1. **Masks.** `scripts/generate_simulated_missingness.py` masks 1/5/10/25/50 % of every
+1. **Masks.** `scripts/generate_simulated_missingness.py` masks 15/30/45/60/75 % of every
    variable's observed entries (10 runs each) under three mechanisms -- MCAR, MAR (driven by a
-   few never-masked baseline variables) and MNAR (driven by the value itself) -- from the
+   few baseline variables, which stay unmasked under MAR) and MNAR (driven by the value itself);
+   under MAR/MNAR a coin per variable picks whether high or low values (most or less frequent
+   levels) are masked preferentially -- from the
    unmasked tables in `data/imputation_base/`. Dataset labels `{DATASET}_{mcar,mar,mnar}`.
 2. **Imputation.** POME (`src/pome_evaluation/impute_graph_based.py`), Mean/Mode, k-NN,
    MissForest, AutoComplete (`scripts/impute_baselines.py`), **HI-VAE** (Nazabal et al., 2020;

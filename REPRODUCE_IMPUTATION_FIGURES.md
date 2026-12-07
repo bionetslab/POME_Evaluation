@@ -1,12 +1,17 @@
 # Reproducing the imputation figures
 
 Every imputation result is computed on the masks of `scripts/generate_simulated_missingness.py`:
-MCAR, MAR and MNAR, each at missingness ratios 1/5/10/25/50 % x 10 runs per dataset, under the
+MCAR, MAR and MNAR, each at missingness ratios 15/30/45/60/75 % x 10 runs per dataset, under the
 dataset labels `{DATASET}_{mcar,mar,mnar}`. MCAR is the main benchmark (main figure, binning,
 embedding size, training epochs, ablations); MAR/MNAR answer the reviewer's informative-missingness
 question. The original MCAR-only benchmark (`{DATASET}` labels, masks drawn by the former
 `generate_simulated_missingness.ipynb`, per-tool notebooks) was removed; the new MCAR masks replace
 it. It is still in the git history before the commit that removed it.
+
+The ratios were 1/5/10/25/50 % until 2026-12-07. The MCAR supplementary analyses of section 2
+(binning x dimension grid, 250/500/1000 epochs, per-epoch snapshots, ablations) have not been rerun
+since and still refer to masks of that earlier version (before drivers were masked and before the
+direction coin).
 
 Run everything **from the project root** on Helma through the Apptainer image
 (`container/run.sh <script>` on a frontend, `sbatch container/submit.sh <script>` for jobs; see
@@ -23,8 +28,10 @@ container/run.sh scripts/generate_simulated_missingness.py      # CPU, ~7 min, a
 
 - Unmasked tables: `data/imputation_base/{DATASET}.tsv` (POME graph layout + `type` column; rebuilt
   once from the originally published MCAR files and verified against a second one).
-- Design (per-variable exact masking ratio, weights `exp(beta * score)`, drivers never masked,
-  beta = 1): docstring of the script.
+- Design (per-variable exact masking ratio, weights `exp(beta * score)`, beta = 1; drivers are
+  masked under MCAR and MNAR and never masked under MAR; under MAR/MNAR a per-variable coin decides
+  whether high or low values, resp. the less frequent levels or the most frequent level, are masked
+  preferentially): docstring of the script.
 - Outputs per label: `data/imputation_groundtruth/{label}/masked_values_{ratio}_{run}.pkl`,
   `data/imputation_data/pome_based/{label}/simulated_data/` (graph layout) and
   `data/imputation_data/missforest/{label}/simulated_data/` (samples x variables, input of all other
@@ -36,7 +43,7 @@ container/run.sh scripts/generate_simulated_missingness.py      # CPU, ~7 min, a
 
 | What | Command | Output dir (per label) |
 |---|---|---|
-| Main setting, all tools, MCAR/MAR/MNAR | `container/submit_imputation_mechanisms.sh` (9 POME z/15/d32 jobs, baselines, HI-VAE, TabImpute, 5 TabICL) | see below |
+| Main setting, all tools, MCAR/MAR/MNAR | `container/submit_imputation_mechanisms.sh` (9 POME z/15/d32 jobs, baselines, HI-VAE, 9 TabImpute, 5 TabICL) | see below |
 | POME d = 16, 64 (main setting) | `PARTS=pome DIMS="16 64" container/submit_imputation_mechanisms.sh` | `pome_based/{label}/imputed_z_15_{dim}_pome` |
 | POME binning x dimension grid (MCAR) | `DISCS=z BINS="7 11" container/submit_imputation_grid.sh` and `DISCS=nonlinear container/submit_imputation_grid.sh` (the z/15 cells come from the row above) | `pome_based/{DATASET}_mcar/imputed_{disc}_{bins}_{dim}_pome` |
 | POME with 250/500/1000 epochs (MCAR) | per dataset and N: `sbatch --export=PYTHONHASHSEED=0 container/submit.sh src/pome_evaluation/impute_graph_based.py --datasets $DS --discretizations z --bins 15 --dims 64 --epochs $N --output-suffix _pome_e$N` | `.../imputed_z_15_64_pome_e$N` |
@@ -56,8 +63,8 @@ Notes:
   (`n_fallback`).
 - MissForest (`missforest` package defaults: LightGBM with linear trees) predicts the most frequent
   level for categoricals, so its categorical accuracy equals Mean/Mode's.
-- TabImpute needs ~5-6 min per file; split it into several jobs (e.g. per dataset x mechanism,
-  optionally `--ratios ...`) to stay under the 12 h limit.
+- TabImpute needs ~3-6 min per file; the submit script runs one job per dataset x mechanism to
+  stay under the 12 h limit.
 - TabICL (`scripts/impute_tabicl.py`, `tabicl` 2.2.0 `TabICLUnsupervised.impute`, package defaults)
   runs in `pome_eval.sif` with `tabicl` from `$(ws_find pome_eval)/pylib`. It reads both checkpoints
   (`tabicl-{classifier,regressor}-v2-20260212.ckpt`, HF repo `jingang/TabICL`) from

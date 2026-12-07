@@ -6,13 +6,13 @@
 #   POME          one GPU job per dataset x mechanism (9), main setting z / 15 bins / d=32
 #   baselines     one job: Mean/Mode, KNN, MissForest, AutoComplete (CPU, files in parallel)
 #   HI-VAE        one job in hivae.sif (CPU, files in parallel)
-#   TabImpute     one GPU job in tabimpute.sif
+#   TabImpute     GPU jobs in tabimpute.sif, one per dataset x mechanism
 #   TabICL        GPU jobs in pome_eval.sif: one per dataset, MIMIC one per mechanism
 #
 # Every script skips files that already exist, so re-submitting only fills gaps.
 # Afterwards (CPU, frontend):  container/run.sh scripts/generate_mechanism_imputation_results.py
 #
-#   container/submit_imputation_mechanisms.sh                   # submit all 17 jobs
+#   container/submit_imputation_mechanisms.sh                   # submit all 25 jobs
 #   DRY_RUN=1 container/submit_imputation_mechanisms.sh         # print the sbatch commands
 #   PARTS="pome" DATASETS="MIMIC" container/submit_imputation_mechanisms.sh
 #
@@ -78,9 +78,14 @@ for part in $PARTS; do
             --export=POME_EVAL_SIF="$WS/containers/hivae.sif" "$SUBMIT" scripts/impute_hivae.py \
             --datasets "${keys[@]}" --mechanisms $MECHANISMS --jobs "$JOBS" ;;
     tabimpute)
-        submit "TabImpute" --job-name=mech_tabimpute --time="$TIME_TABIMPUTE" \
-            --export=POME_EVAL_SIF="$WS/containers/tabimpute.sif" "$SUBMIT" scripts/impute_tabimpute.py \
-            --datasets "${keys[@]}" --mechanisms $MECHANISMS ;;
+        # ~3 h (HANCOCK, TCGA-LUAD) to ~5 h (MIMIC) per dataset x mechanism: one job each.
+        for k in "${keys[@]}"; do
+            for m in $MECHANISMS; do
+                submit "TabImpute $k $m" --job-name="mech_tabimpute_${k}_${m}" --time="$TIME_TABIMPUTE" \
+                    --export=POME_EVAL_SIF="$WS/containers/tabimpute.sif" "$SUBMIT" \
+                    scripts/impute_tabimpute.py --datasets "$k" --mechanisms "$m"
+            done
+        done ;;
     tabicl)
         # ~2 min per MIMIC file vs <1 min for the others: split MIMIC by mechanism.
         for k in "${keys[@]}"; do

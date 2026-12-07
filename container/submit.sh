@@ -48,6 +48,10 @@ REPO="${POME_EVAL_REPO:-}"
 if [[ -z "$REPO" ]]; then
     if [[ -n "$SETUP_DIR" && -d "$SETUP_DIR/../scripts" ]]; then
         REPO="$(cd "$SETUP_DIR/.." && pwd)"
+    elif [[ -n "${SLURM_SUBMIT_DIR:-}" && -f "$SLURM_SUBMIT_DIR/container/submit.sh" ]]; then
+        # Under Slurm this runs from a spool copy: use the checkout it was submitted from
+        # (e.g. a git worktree) instead of the hard-coded default.
+        REPO="$SLURM_SUBMIT_DIR"
     else
         REPO="$HOME/Projects/POME_Evaluation.git"
     fi
