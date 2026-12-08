@@ -53,12 +53,14 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 ROOT = PROJECT_ROOT / "output" / "inductive_stopping_ablation"
 DATASETS = {"hancock": "HANCOCK", "luad_noleak": "TCGA-LUAD", "mimic": "MIMIC-IV"}
 BUDGET = 2000  # POME's default inductive training budget
+# every text element is this many points above the matplotlib defaults / original sizes
+FONT_DELTA = 2
 DIM_COLORS = {16: "#2ca02c", 32: "#1f77b4", 64: "#d62728"}
 # regret panel: POME's default early stopping vs. the comparison rules (criteria_ablation criteria)
 REGRET_BARS = {"val_auc_ema": "POME\n(link AUC)",
-               "val_loss_ema": "Link loss",
-               "rankme_gap": "RankMe gap",
-               "budget": "Max. budget\n(2000 epochs)"}
+               "val_loss_ema": "Link\nloss",
+               "rankme_gap": "RankMe\ngap",
+               "budget": "Max.\nbudget\n(2000 epochs)"}
 
 
 def load(root):
@@ -122,9 +124,9 @@ def plot_regret(ax, regrets):
     for patch, col in zip(bp["boxes"], ["#777777"] + ["#dddddd"] * (len(data) - 1)):
         patch.set_facecolor(col)
     ax.set_xticks(np.arange(1, len(data) + 1))
-    ax.set_xticklabels(REGRET_BARS.values(), fontsize=8)
+    ax.set_xticklabels(REGRET_BARS.values(), fontsize=8 + FONT_DELTA)
     ax.set_ylabel("Regret (AP)")
-    ax.set_title("Early-stopping comparison", fontsize=10)
+    ax.set_title("Early-stopping comparison", fontsize=10 + FONT_DELTA)
 
 
 def plot_targets(probes, out, stop_epochs, regrets):
@@ -134,6 +136,7 @@ def plot_targets(probes, out, stop_epochs, regrets):
               for t in sorted(probes[probes.dataset == ds].target.unique())]
     ncol = 3
     nrow = -(-(len(panels) + 1) // ncol)
+    plt.rcParams["font.size"] = 10 + FONT_DELTA  # axis labels, tick labels (default 10)
     fig, axes = plt.subplots(nrow, ncol, figsize=(4 * ncol, 2.9 * nrow), squeeze=False)
     flat = axes.ravel()
     plot_regret(flat[0], regrets)
@@ -161,7 +164,7 @@ def plot_targets(probes, out, stop_epochs, regrets):
                     ax.plot([e, first], [y, y], "--", color=col, lw=1.2, zorder=4)
                 ax.plot(e, y, "*", color=col, ms=13, mec="black", mew=0.7, zorder=5)
         ax.set_xlim(-60, BUDGET * 1.03)
-        ax.set_title(f"{dsl}: {t}", fontsize=10)
+        ax.set_title(f"{dsl}: {t}", fontsize=10 + FONT_DELTA)
         if k % ncol == 0:
             ax.set_ylabel("Probe AP (test split)")
         if k + ncol > len(panels):  # no panel below
@@ -171,10 +174,10 @@ def plot_targets(probes, out, stop_epochs, regrets):
     handles += [plt.Line2D([], [], ls="", marker="*", ms=12, color="grey", mec="black", mew=0.7,
                            label="POME early stopping (median selected epoch over splits)")]
     for k, ax in enumerate(flat[:len(panels) + 1]):
-        ax.text(-0.13, 1.13, "abcdefghijklmnop"[k], transform=ax.transAxes, fontsize=13,
+        ax.text(-0.13, 1.13, "abcdefghijklmnop"[k], transform=ax.transAxes, fontsize=13 + FONT_DELTA,
                 fontweight="bold", va="top", ha="left")
     fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.995),
-               ncol=len(handles), fontsize=9, frameon=True, fancybox=False, edgecolor="black")
+               ncol=len(handles), fontsize=9 + FONT_DELTA, frameon=True, fancybox=False, edgecolor="black")
     fig.tight_layout(rect=(0, 0, 1, 0.96))
     for ext in ("pdf", "png"):
         fig.savefig(out / f"ap_per_target.{ext}", dpi=200)

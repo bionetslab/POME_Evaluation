@@ -27,17 +27,14 @@ Per dataset x dim x split (one fit per unit, seed ``--seed``) and per input x fr
     cross-match test (scXmatch) of test vs. training samples, run by ``--crossmatch``
 
 Figure (``--summarize``, embedding size ``FIGURE_DIM`` = 32 only; the summary CSVs keep all
-dims): top row (a) cosine of the training samples' re-embedding to their transductive embedding,
+dims), one row: (a) cosine of the training samples' re-embedding to their transductive embedding,
 against the fraction of samples per transform() call (0.01, 0.1, 1; zero input: filled, random
 input: open markers, joined by a vertical line; datasets slightly offset horizontally), (b) bars
 of the mean absolute linear-probe AP difference between random and zero input of the unseen
-samples (over targets and splits) per fraction and dataset, legend in the
-third slot; bottom row (c-e) box plots of the cross-match z (unseen vs. training samples) over the
-10 splits per dataset and embedding size (all dims run, e.g. 16/32/64; all unseen samples in one
-transform() call; zero input filled, random outlined), with the model-free raw-value reference
-of ``evaluate_inductive_ood.py`` (mean over splits, grey dotted line). The
+samples (over targets and splits) per fraction and dataset, legend in the third slot. The
 unseen-sample cosine to the default transform() and the AP differences with their Wilcoxon p
-are in summary_cosines.csv and summary_probes.csv.
+are in summary_cosines.csv and summary_probes.csv; the cross-match z of unseen vs. training
+samples per dataset, embedding size and input is in summary_crossmatch.csv.
 
 GPU part (one job per dataset; PYTHONHASHSEED=0):
     sbatch --job-name=init_hancock --export=PYTHONHASHSEED=0 \\
@@ -47,8 +44,7 @@ Cross-match (scXmatch environment, see evaluate_inductive_ood.py; resumable):
 Summary + figure (CPU):
     container/run.sh scripts/evaluate_inductive_init.py --summarize
 
-Inputs:  data/train_test_splits/{dataset}/split_{NN}_{train,test}_pome.tsv, data/input_datasets,
-         output/inductive_ood/ood_crossmatch_results.csv (model-free references)
+Inputs:  data/train_test_splits/{dataset}/split_{NN}_{train,test}_pome.tsv, data/input_datasets
 Outputs: output/inductive_init_check/{dataset}_cosines.csv, {dataset}_probes.csv (resumable),
          emb/ (npz, untracked), crossmatch.csv, summary_cosines.csv, summary_probes.csv,
          summary_crossmatch.csv, figure_inductive_init.pdf/.png
@@ -69,7 +65,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 OUT = PROJECT_ROOT / "output" / "inductive_init_check"
 FIGURE_DIM = 32  # embedding size shown in the figure
-OOD_RESULTS = PROJECT_ROOT / "output" / "inductive_ood" / "ood_crossmatch_results.csv"
 DATASETS = {"hancock": "HANCOCK", "luad_noleak": "TCGA-LUAD", "mimic": "MIMIC-IV"}
 EPOCHS = None  # POME's inductive default: early stopping within the 2000-epoch budget
 INITS = ["zero", "random"]
@@ -294,20 +289,16 @@ def summarize(args):
     colors = {"hancock": "#2a78d6", "luad_noleak": "#eb6834", "mimic": "#1baf7a"}
     cs = cs[(cs.dim == FIGURE_DIM) & cs.fraction.isin(FIGURE_FRACTIONS)]
     ps = ps[(ps.dim == FIGURE_DIM) & ps.fraction.isin(FIGURE_FRACTIONS)]
-    if len(xm):
-        xs = xs[(xs.dim == FIGURE_DIM) & xs.fraction.isin(FIGURE_FRACTIONS)]
     fill = {"zero": True, "random": False}
-    muted = "#8a8986"
-    fig = plt.figure(figsize=(7.2, 5.0))
-    gs = fig.add_gridspec(2, 3, hspace=0.75, wspace=0.75)
+    fig = plt.figure(figsize=(7.2, 2.2))
+    gs = fig.add_gridspec(1, 3, wspace=0.75)
     top = [fig.add_subplot(gs[0, j]) for j in range(3)]
-    bottom = [fig.add_subplot(gs[1, j]) for j in range(3)]
 
     def line(ax, g, y, color, dim, init):
         ax.plot(g.fraction, g[y], "-", color=color, lw=1.1,
                 marker="o", ms=3.5, mfc=color if fill[init] else "white", mec=color, mew=0.9)
 
-    # panels a-c: per dataset and fraction, zero (filled) and random (open) input joined by a
+    # panels a: per dataset and fraction, zero (filled) and random (open) input joined by a
     # vertical line; the datasets side by side around each fraction (log x, multiplicative offset)
     offset = {ds: 10 ** (0.14 * (k - 1)) for k, ds in enumerate(colors)}
 
@@ -342,37 +333,6 @@ def summarize(args):
     ax.tick_params(labelsize=6)
     plots = [top[0]]
 
-    ref = pd.read_csv(OOD_RESULTS) if OOD_RESULTS.exists() else pd.DataFrame()
-    if len(ref):
-        ref = ref[(ref.comparison == "main") & (ref.config == "raw_onehot")]
-    for ax, (ds, dsl) in zip(bottom, DATASETS.items()):
-        # c-e: box plots of the per-split z (10 splits) per embedding size, zero
-        # (filled) left of random (outlined) input; all unseen samples in one transform() call
-        # (the fraction makes no difference)
-        if len(xm):
-            xd = xm[(xm.dataset == ds) & np.isclose(xm.fraction, 1.0)]
-            dims = sorted(xd.dim.unique())
-            for i, d in enumerate(dims):
-                for init, dx in (("zero", -0.2), ("random", 0.2)):
-                    z = xd.loc[(xd.dim == d) & (xd.init == init), "z_score"].to_numpy()
-                    if not len(z):
-                        continue
-                    bp = ax.boxplot([z], positions=[i + dx], widths=0.32, patch_artist=True,
-                                    showfliers=False, medianprops=dict(color="black", lw=1.0),
-                                    boxprops=dict(lw=0.8), whiskerprops=dict(lw=0.8),
-                                    capprops=dict(lw=0.8))
-                    bp["boxes"][0].set_facecolor(colors[ds] if fill[init] else "white")
-                    bp["boxes"][0].set_alpha(0.55 if fill[init] else 1)
-            ax.set_xticks(range(len(dims)), [str(d) for d in dims])
-            ax.set_xlim(-0.6, len(dims) - 0.4)
-        # model-free reference (mean over splits): raw values (binary sample x value-node matrix)
-        r = ref[(ref.dataset == ds) & (ref.config == "raw_onehot")] if len(ref) else ref
-        if len(r):
-            ax.axhline(r.z_score.mean(), color=muted, ls=":", lw=0.9)
-        ax.set_title(f"Out-of-distribution\nanalysis ({dsl})", fontsize=7)
-        ax.set_ylabel("Cross-match z", fontsize=7)
-        ax.set_xlabel("Embedding size d", fontsize=7)
-        ax.tick_params(labelsize=6)
     for ax in plots:
         ax.set_xscale("log")
         ax.set_xticks(FIGURE_FRACTIONS, [f"{f:g}" for f in FIGURE_FRACTIONS])
@@ -381,7 +341,7 @@ def summarize(args):
         ax.set_xlabel("Fraction of samples per transform() call", fontsize=7)
         ax.tick_params(labelsize=6)
         ax.ticklabel_format(axis="y", useOffset=False)
-    for ax, key in zip(top[:2] + bottom, "abcde"):
+    for ax, key in zip(top[:2], "ab"):
         ax.text(-0.32, 1.22, key, transform=ax.transAxes, fontsize=10, fontweight="bold",
                 va="top", ha="left")
     handles = [plt.Line2D([], [], color=c, marker="o", ms=3.5, label=DATASETS[d])
@@ -389,8 +349,7 @@ def summarize(args):
     handles += [plt.Line2D([], [], ls="", label=""),  # pad: columns fill top to bottom
                 plt.Line2D([], [], ls="", marker="o", ms=4, color="#555", label="Zero input"),
                 plt.Line2D([], [], ls="", marker="o", ms=4, mfc="white", mec="#555", mew=0.9,
-                           label="Random input"),
-                plt.Line2D([], [], color=muted, ls=":", label="Raw values (reference)")]
+                           label="Random input")]
     handles = [h for h in handles if h.get_label()]  # one column: no padding needed
     top[2].axis("off")
     top[2].legend(handles=handles, loc="center", fontsize=6, frameon=True, fancybox=False,
