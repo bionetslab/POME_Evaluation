@@ -113,7 +113,7 @@ def main():
         ax.axhline(1.0, color="black", lw=0.8, ls="--")
         ax.set_ylim(bottom=1.0)  # 1 = best tool on every file; bars show the excess over it
         ax.set_xlabel("Missingness mechanism", fontsize=xylabelsize)
-        ylabel = "Max. fold change vs. best ↓\n" + ("(best acc. / acc.)" if metric == "acc_cat"
+        ylabel = "Max. fold change vs. best\n" + ("(best acc. / acc.)" if metric == "acc_cat"
                                                     else "(nMAE / best nMAE)")
         ax.set_ylabel(ylabel, fontsize=xylabelsize)
         ax.set_title(f"{row_title}\n(worst case vs. best tool)", fontsize=titlefontsize)
