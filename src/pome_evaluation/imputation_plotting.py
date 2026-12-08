@@ -11,7 +11,13 @@ import seaborn as sns
 from statannotations.Annotator import Annotator
 from itertools import combinations
 
-from .imputation_analysis import POME_DATASET_LABELS, POME_DATASET_ORDER, POME_DIM_ORDER
+from .imputation_analysis import (
+    CAT_SCORE,
+    CAT_SCORE_LABEL,
+    POME_DATASET_LABELS,
+    POME_DATASET_ORDER,
+    POME_DIM_ORDER,
+)
 
 METHOD_ORDER = ["POME", "MissForest", "KNN", "AutoComplete", "HI-VAE", "TabImpute", "TabICL"]
 
@@ -219,8 +225,8 @@ def plot_imputation_results(
         _plot_violin_panel(
             ax=axes[axis_name],
             subset=subset,
-            y="acc_cat",
-            ylabel="Multiclass accuracy",
+            y=CAT_SCORE,
+            ylabel=CAT_SCORE_LABEL,
             title=f"Categorical variables\n({dataset})",
             method_order=method_order,
             method_label_map=method_label_map,
@@ -335,8 +341,8 @@ def plot_binning_effects_results(
     xylabelsize = 18
 
     col_specs = [
-        ("acc_cat", "Multiclass accuracy", "z"),
-        ("acc_cat", "Multiclass accuracy", "nonlinear"),
+        (CAT_SCORE, CAT_SCORE_LABEL, "z"),
+        (CAT_SCORE, CAT_SCORE_LABEL, "nonlinear"),
         ("nmae_cont", "Norm. MAE (per-variable range)", "z"),
         ("nmae_cont", "Norm. MAE (per-variable range)", "nonlinear"),
     ]
@@ -364,7 +370,7 @@ def plot_binning_effects_results(
             ax.tick_params(axis="x", labelsize=ticklabelsize)
             ax.tick_params(axis="y", labelsize=ticklabelsize)
 
-            metric_title = "Categorical variables" if metric == "acc_cat" else "Numeric variables"
+            metric_title = "Categorical variables" if metric == CAT_SCORE else "Numeric variables"
             ax.set_title(f"{metric_title}\n({strategy_labels[strategy]})", fontsize=titlefontsize)
 
     _annotate_panel_letters(axes=axes, fig=fig, labelfontsize=labelfontsize)
@@ -439,8 +445,8 @@ def plot_imputation_dim_results(
         _plot_dim_violin_panel(
             ax=axes[0, col],
             subset=subset,
-            y="acc_cat",
-            ylabel="Multiclass accuracy",
+            y=CAT_SCORE,
+            ylabel=CAT_SCORE_LABEL,
             title=f"Categorical variables\n({dataset})",
             xylabelsize=xylabelsize,
             ticklabelsize=ticklabelsize,

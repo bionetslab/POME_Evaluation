@@ -30,6 +30,11 @@ POME_NBINS_ORDER = [7, 11, 15]
 POME_DIM_ORDER = [16, 32, 64]
 # Result tables of scripts/generate_imputation_results.py (POME defaults: suffix _pome).
 POME_RESULT_SUFFIX = "_pome"
+# Categorical imputation score of all figures: per-variable balanced accuracy averaged over the
+# variables (imputation_benchmark.macro_balanced_accuracy). ``acc_cat`` (pooled accuracy) stays in
+# the result tables but is dominated by majority classes.
+CAT_SCORE = "bacc_cat"
+CAT_SCORE_LABEL = "Balanced accuracy"
 POME_FILE_RE = re.compile(r"^(?P<dataset>.+?)_imputation_(?P<strategy>z|nonlinear)_bins_(?P<nbins>\d+)"
                           + re.escape(POME_RESULT_SUFFIX) + r"\.csv$")
 
@@ -144,7 +149,7 @@ def _build_rank_tables_from_frames(
     )
     cat_ranks = compute_average_ranks_across_cohorts(
         frames=frames,
-        score_column="acc_cat",
+        score_column=CAT_SCORE,
         higher_is_better=True,
     )
     return cont_ranks, cat_ranks
@@ -156,7 +161,7 @@ def _build_metric_distributions(
     """Build long-form metric distributions per dataset and method."""
     distributions = []
     for cohort, frame in frames.items():
-        dist_frame = frame[["tool", "acc_cat", "mae_cont", "nmae_cont", "na_ratio", "run"]].copy()
+        dist_frame = frame[["tool", CAT_SCORE, "mae_cont", "nmae_cont", "na_ratio", "run"]].copy()
         dist_frame = dist_frame.rename(columns={"tool": "method"})
         dist_frame["dataset"] = COHORT_LABELS.get(cohort, cohort)
         distributions.append(dist_frame)
@@ -186,9 +191,9 @@ def build_imputation_figure_data(
     Returns:
         cont_ranks: Average-rank table for numeric variables (nmae_cont,
             per-variable IQR-normalized MAE)
-        cat_ranks: Average-rank table for categorical variables (acc_cat)
+        cat_ranks: Average-rank table for categorical variables (CAT_SCORE)
         metric_distributions: Long-form raw metrics with columns
-            [dataset, method, acc_cat, mae_cont, nmae_cont, na_ratio, run]
+            [dataset, method, bacc_cat, mae_cont, nmae_cont, na_ratio, run]
             aggregated over all missingness ratios (no filtering by na_ratio).
     """
     frames = load_imputation_benchmark_data(dim=dim, bins=bins, mode=mode, data_dir=data_dir,
@@ -225,7 +230,7 @@ def load_pome_binning_results(data_dir: str = "data") -> pd.DataFrame:
         pome_df["dataset"] = dataset_key
         pome_df["strategy"] = strategy
         pome_df["nbins"] = nbins
-        records.append(pome_df[["dataset", "strategy", "nbins", "dim", "acc_cat", "mae_cont", "nmae_cont"]])
+        records.append(pome_df[["dataset", "strategy", "nbins", "dim", CAT_SCORE, "mae_cont", "nmae_cont"]])
 
     if not records:
         raise ValueError(f"No POME rows were loaded from {data_dir}.")
@@ -266,7 +271,7 @@ def load_pome_z15_dim_results(data_dir: str = "data") -> pd.DataFrame:
 
         subset["dataset"] = POME_DATASET_LABELS[dataset_key]
         subset["dim"] = subset["dim"].astype(int)
-        frames.append(subset[["dataset", "dim", "acc_cat", "mae_cont"]])
+        frames.append(subset[["dataset", "dim", CAT_SCORE, "mae_cont"]])
 
     combined = pd.concat(frames, ignore_index=True)
 

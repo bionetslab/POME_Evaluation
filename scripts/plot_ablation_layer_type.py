@@ -33,7 +33,7 @@ def main():
     data = load_ablation_results(variants, data_dir=PROJECT_ROOT / "data")
     output = PROJECT_ROOT / "output" / "imputation_ablation_layer_type.pdf"
     tests = plot_ablation_figure(data, variants, LABELS, output, legend_title="GNN layer",
-                                 metrics=("acc_cat", "nmae_cont"))
+                                 metrics=("bacc_cat", "nmae_cont"))
     print(tests.to_string(index=False))
     print(f"Wrote {output.relative_to(PROJECT_ROOT)}")
 

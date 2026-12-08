@@ -4,7 +4,7 @@
 Same layout, metrics, ranking and significance tests as the main imputation figure
 (``scripts/generate_imputation_figure.py``): average ranks across datasets per missingness
 ratio (a, e) and per-dataset violins with Mann-Whitney tests against POME (b-d, f-h), for
-categorical accuracy and per-variable range-normalized MAE. Tools: POME (the given dim),
+categorical per-variable balanced accuracy and per-variable range-normalized MAE. Tools: POME (the given dim),
 MissForest, KNN, AutoComplete, HI-VAE, TabImpute and TabICL -- the competitors of the main figure, so
 order and colours match it; the Mean/Mode baseline is left out.
 

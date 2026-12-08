@@ -61,7 +61,7 @@ Notes:
   cannot impute get Mean/Mode -- counts per file in `output/imputation_mechanisms/impute_baselines_log.csv`
   (`n_fallback`).
 - MissForest (`missforest` package defaults: LightGBM with linear trees) predicts the most frequent
-  level for categoricals, so its categorical accuracy equals Mean/Mode's.
+  level for categoricals, so its categorical scores equal Mean/Mode's.
 - TabImpute needs ~3-6 min per file; the submit script runs one job per dataset x mechanism to
   stay under the 12 h limit.
 - TabICL (`scripts/impute_tabicl.py`, `tabicl` 2.2.0 `TabICLUnsupervised.impute`, package defaults)
@@ -92,7 +92,14 @@ done
 ```
 
 Both scorers use the same metrics (MAE, MAPE, per-variable range-normalized MAE `nmae_cont`,
-categorical accuracy) and agree to ~1e-13 on the shared cells.
+categorical accuracy `acc_cat` and balanced accuracy `bacc_cat`) and agree to ~1e-13 on the shared cells.
+
+**Categorical score in all figures: `bacc_cat`** (since 2026-12-08, reviewer request), computed by
+`pome_evaluation.imputation_benchmark.macro_balanced_accuracy`: per masked file, the balanced
+accuracy (mean recall over the classes present in the held-out truth) of each categorical variable,
+then the unweighted mean over the variables. Pooled `acc_cat` stays in the tables but is dominated by
+majority classes (Mean/Mode reaches 0.86 on HANCOCK). The figure modules read the column name from
+`imputation_analysis.CAT_SCORE`.
 
 ## 4. Figures
 
@@ -100,7 +107,7 @@ categorical accuracy) and agree to ~1e-13 on the shared cells.
 |---|---|
 | Main figure (MCAR, all competitors) `output/imputation_ranks_with_competitors_{dim}_pome.pdf` | `container/run.sh scripts/generate_imputation_figure.py --dim {16,32,64}` |
 | Per mechanism `output/imputation_mechanisms/imputation_ranks_with_competitors_{dim}_{mcar,mar,mnar}.pdf` (no Mean/Mode; the MCAR one equals the main figure) | `container/run.sh scripts/generate_mechanism_imputation_figure.py` |
-| Alternative: ranks MCAR/MAR/MNAR side by side + worst-case fold change to the best tool `output/imputation_mechanisms/imputation_ranks_foldchange_{dim}.pdf` (max over 3 datasets x 5 ratios x 10 runs) | `container/run.sh scripts/generate_mechanism_rank_foldchange_figure.py --dim {16,32,64}` |
+| Alternative: ranks MCAR/MAR/MNAR side by side + worst-case fold change to the best tool `output/imputation_mechanisms/imputation_ranks_foldchange_{dim}_bacc.pdf` (max over 3 datasets x 5 ratios x 10 runs; `--cat-metric acc_cat` gives the pooled-accuracy version without suffix) | `container/run.sh scripts/generate_mechanism_rank_foldchange_figure.py --dim {16,32,64}` |
 | Binning effects `output/imputation_binning_effects_pome.pdf` | `container/run.sh scripts/generate_imputation_binning_figure.py` |
 | Embedding size `output/imputation_dims_pome_z15.pdf` | `container/run.sh scripts/generate_imputation_dim_figure.py` |
 | Imputation vs. training epochs `scripts/supplement_imputation_per_epoch.pdf` | `container/run.sh scripts/plot_supplement_imputation_epochs.ipynb` |

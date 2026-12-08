@@ -2,7 +2,7 @@
 
 Each figure compares POME (``default``) with one or more ablated variants on the simulated-
 missingness benchmark (z-discretization, 15 bins, d = 64, 50 masked files per dataset). Panels:
-rows = metric (categorical accuracy, numeric nMAE), columns = dataset; x = missingness ratio,
+rows = metric (categorical balanced accuracy, numeric nMAE), columns = dataset; x = missingness ratio,
 one box per variant over the 10 masking runs. Stars mark two-sided paired Wilcoxon
 signed-rank tests of variant vs default on the same masked files (per ratio, n = 10),
 Benjamini-Hochberg corrected within each panel; non-significant comparisons are not marked.
@@ -26,7 +26,7 @@ from .imputation_analysis import POME_DATASET_LABELS, POME_DATASET_ORDER
 from .imputation_plotting import _annotate_panel_letters
 
 METRICS = {
-    "acc_cat": ("Categorical variables", "Multiclass accuracy ↑"),
+    "bacc_cat": ("Categorical variables", "Balanced accuracy ↑"),
     "nmae_cont": ("Numeric variables", "Norm. MAE (per-variable range) ↓"),
 }
 _TAB10 = sns.color_palette("tab10", n_colors=10)
@@ -83,7 +83,7 @@ def paired_tests(subset, metric, reference, variants, ratios):
 
 
 def plot_ablation_figure(data, variants, labels, output_path, legend_title,
-                         metrics=("acc_cat", "nmae_cont"), reference="default", figsize=None):
+                         metrics=("bacc_cat", "nmae_cont"), reference="default", figsize=None):
     """Draw one ablation figure; returns the per-panel test table (also written as CSV)."""
     order = [reference] + [v for v in variants if v != reference]
     palette = {reference: POME_COLOR}

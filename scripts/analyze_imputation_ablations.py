@@ -6,7 +6,7 @@ runs) as the paired reference ``default`` (unchanged POME, re-run in the same pi
 each dataset and variant the per-file differences variant - default are summarised:
 
   numeric      normalized MAE (``nmae_cont``; lower is better -> positive delta = worse)
-  categorical  accuracy (``acc_cat``; higher is better -> negative delta = worse)
+  categorical  per-variable balanced accuracy (``bacc_cat``; higher is better -> negative delta = worse)
 
 with their mean, 95 % t-interval, number of files the variant is better on, and a two-sided
 Wilcoxon signed-rank test (Benjamini-Hochberg over the variants within dataset x metric).
@@ -41,7 +41,7 @@ from generate_imputation_ablation_runs import VARIANTS, output_suffix  # noqa: E
 DATA_ROOT = PROJECT_ROOT / "data"
 OUT_DIR = PROJECT_ROOT / "output" / "imputation_ablations"
 DATASETS = [("HANCOCK", "HANCOCK"), ("TCGA_LUAD", "TCGA-LUAD"), ("MIMIC", "MIMIC-IV")]
-METRICS = [("nmae_cont", "numeric nMAE", "lower"), ("acc_cat", "categorical accuracy", "higher")]
+METRICS = [("nmae_cont", "numeric nMAE", "lower"), ("bacc_cat", "categorical balanced accuracy", "higher")]
 BASELINES = ["MissForest", "KNN"]
 LABELS = {
     "gcn": "GCN layers",
@@ -180,12 +180,12 @@ def main():
     df = load()
     by_ratio = (df.groupby(["dataset", "variant", "na_ratio"])
                 .agg(nmae_mean=("nmae_cont", "mean"), nmae_sd=("nmae_cont", "std"),
-                     acc_mean=("acc_cat", "mean"), acc_sd=("acc_cat", "std"),
+                     bacc_mean=("bacc_cat", "mean"), bacc_sd=("bacc_cat", "std"),
                      runs=("run", "nunique")).reset_index())
     by_ratio.to_csv(OUT_DIR / "by_ratio.csv", index=False)
     summary = paired_summary(df)
     summary.to_csv(OUT_DIR / "summary.csv", index=False)
-    overall = (df.groupby(["dataset", "variant"])[["nmae_cont", "acc_cat"]].mean()
+    overall = (df.groupby(["dataset", "variant"])[["nmae_cont", "bacc_cat"]].mean()
                .unstack("dataset"))
     with pd.option_context("display.width", 200, "display.precision", 4):
         print(overall)

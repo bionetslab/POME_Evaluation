@@ -19,7 +19,8 @@ continuous variables via POME's regression head re-fit on that epoch's
 embeddings. The imputed values are scored against the held-out ground truth in
 ``data/imputation_groundtruth/{DATASET}_mcar`` -- raw MAE (``mae_cont``) and
 per-variable range-normalized MAE (``nmae_cont``) on the continuous entries, and
-accuracy on the categorical entries (``acc_cat``). ``nmae_cont`` reuses the
+accuracy (``acc_cat``) and per-variable balanced accuracy (``bacc_cat``,
+``imputation_benchmark.macro_balanced_accuracy``) on the categorical entries. ``nmae_cont`` reuses the
 normalization helpers of ``generate_imputation_results.py`` verbatim, so the
 per-epoch numbers are on exactly the same scale as the competitor and binning
 figures.
@@ -33,7 +34,7 @@ One CSV is written per dataset, holding one row per (masked file x snapshot
 epoch):
 
     data/{DATASET}_imputation_per_epoch_pome.csv
-        columns: run, na_ratio, epoch, mae_cont, nmae_cont, acc_cat, dataset
+        columns: run, na_ratio, epoch, mae_cont, nmae_cont, acc_cat, bacc_cat, dataset
 
 POME is used with its own defaults.
 
@@ -62,6 +63,7 @@ from sklearn.metrics import accuracy_score, mean_absolute_error
 # reimplementing it, so nmae_cont is comparable across all imputation figures.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from generate_imputation_results import MECHANISM_SUFFIX, _load_variable_range, _macro_nmae
+from pome_evaluation.imputation_benchmark import macro_balanced_accuracy  # noqa: E402
 
 # --- Configuration -----------------------------------------------------------
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -108,16 +110,16 @@ def groundtruth_path(label: str, na_ratio: str, run: str) -> Path:
 
 
 def score_imputation(imputed_df: pd.DataFrame, gt_dict: dict,
-                     scales: dict) -> tuple[float, float, float]:
+                     scales: dict) -> tuple[float, float, float, float]:
     """Score one imputed matrix (variables x samples) against ground truth.
 
-    Returns (mae_cont, nmae_cont, acc_cat): raw mean-absolute-error over the
+    Returns (mae_cont, nmae_cont, acc_cat, bacc_cat): raw mean-absolute-error over the
     held-out continuous entries, the same error per-variable normalized by that
     variable's min-max range and macro-averaged (``scales`` maps variable ->
     range), and accuracy over the categorical entries. POME emits exact category
     codes, so categoricals are compared without rounding.
     """
-    gt_cont, pred_cont, cont_vars, gt_cat, pred_cat = [], [], [], [], []
+    gt_cont, pred_cont, cont_vars, gt_cat, pred_cat, cat_vars = [], [], [], [], [], []
     for (sample, variable), (gt_value, gt_type) in gt_dict.items():
         pred = imputed_df.loc[variable, sample]
         if gt_type == "cont":
@@ -127,13 +129,15 @@ def score_imputation(imputed_df: pd.DataFrame, gt_dict: dict,
         else:
             gt_cat.append(gt_value)
             pred_cat.append(pred)
+            cat_vars.append(variable)
 
     mae_cont = mean_absolute_error(gt_cont, pred_cont) if gt_cont else np.nan
     nmae_cont = _macro_nmae(np.array(gt_cont, dtype=float),
                             np.array(pred_cont, dtype=float),
                             np.array(cont_vars), scales)
     acc_cat = accuracy_score(gt_cat, pred_cat) if gt_cat else np.nan
-    return float(mae_cont), float(nmae_cont), float(acc_cat)
+    bacc_cat = macro_balanced_accuracy(gt_cat, pred_cat, cat_vars)
+    return float(mae_cont), float(nmae_cont), float(acc_cat), float(bacc_cat)
 
 
 def impute_at_snapshot(embedder, state_dict, na_encoding: float) -> pd.DataFrame:
@@ -224,7 +228,7 @@ def process_masked_file(label: str, graph_path: Path, epochs_list: list[int],
         # deterministic and independent of snapshot order.
         make_deterministic(seed)
         imputed_df = impute_at_snapshot(embedder, snaps[epoch], na_encoding)
-        mae_cont, nmae_cont, acc_cat = score_imputation(imputed_df, gt_dict, scales)
+        mae_cont, nmae_cont, acc_cat, bacc_cat = score_imputation(imputed_df, gt_dict, scales)
         rows.append({
             "run": int(float(run)),
             "na_ratio": na_ratio,
@@ -232,10 +236,11 @@ def process_masked_file(label: str, graph_path: Path, epochs_list: list[int],
             "mae_cont": mae_cont,
             "nmae_cont": nmae_cont,
             "acc_cat": acc_cat,
+            "bacc_cat": bacc_cat,
             "dataset": label,
         })
         print(f"      [ok]   epoch {epoch:04d}  mae_cont={mae_cont:.3f}  "
-              f"nmae_cont={nmae_cont:.4f}  acc_cat={acc_cat:.3f}")
+              f"nmae_cont={nmae_cont:.4f}  acc_cat={acc_cat:.3f}  bacc_cat={bacc_cat:.3f}")
     return rows
 
 

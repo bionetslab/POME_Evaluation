@@ -160,3 +160,24 @@ def mean_mode_fill(df: pd.DataFrame, cat_vars, only=None) -> pd.DataFrame:
         cells = out[var].isna() if only is None else (out[var].isna() & only[var])
         out.loc[cells, var] = fill
     return out
+
+
+def macro_balanced_accuracy(truth, pred, variables) -> float:
+    """Categorical imputation score ``bacc_cat`` of one masked file.
+
+    Balanced accuracy per variable (sklearn: mean recall over the classes present in that
+    variable's held-out truth), then the unweighted mean over the variables. Every variable and,
+    within it, every class counts equally, so majority classes cannot hide poor recall of rare ones.
+    NaN if the file has no categorical entries.
+    """
+    import warnings
+
+    from sklearn.metrics import balanced_accuracy_score
+
+    if len(truth) == 0:
+        return np.nan
+    frame = pd.DataFrame({"v": np.asarray(variables), "t": np.asarray(truth, dtype=float),
+                          "p": np.asarray(pred, dtype=float)})
+    with warnings.catch_warnings():  # predicted classes absent from a variable's truth
+        warnings.simplefilter("ignore", UserWarning)
+        return float(np.mean([balanced_accuracy_score(g["t"], g["p"]) for _, g in frame.groupby("v")]))

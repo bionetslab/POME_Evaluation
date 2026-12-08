@@ -3,8 +3,8 @@
 The POME results use 2000 epochs. This compares them with re-runs at 250, 500 and 1000 epochs
 that are otherwise identical (same data, seeds and settings; outputs tagged ``_pome_e{N}``):
 
-  Imputation  d = 64, z-discretization with 15 bins: normalized MAE (numeric) and accuracy
-              (categorical) of POME per missingness ratio, mean over the masking runs.
+  Imputation  d = 64, z-discretization with 15 bins: normalized MAE (numeric) and per-variable
+              balanced accuracy (categorical) of POME per missingness ratio, mean over the masking runs.
   Clustering  Leiden (one fixed seed) on the kNN graph of the embeddings (10 training runs x
               d = 16/32/64): silhouette and Davies-Bouldin (POME's squared Euclidean
               ``db_custom``), median and SD over the training runs.
@@ -70,7 +70,7 @@ def load_imputation():
     df = pd.concat(rows, ignore_index=True)
     return (df.groupby(["dataset", "na_ratio", "epochs"])
             .agg(nmae_mean=("nmae_cont", "mean"), nmae_sd=("nmae_cont", "std"),
-                 acc_mean=("acc_cat", "mean"), acc_sd=("acc_cat", "std"),
+                 bacc_mean=("bacc_cat", "mean"), bacc_sd=("bacc_cat", "std"),
                  runs=("run", "nunique"))
             .reset_index())
 
@@ -118,7 +118,7 @@ def series(ax, df, key, value, labeller):
 def plot(imp, clu, path):
     panels = [(imp, "na_ratio", "nmae_mean", "Numeric imputation\nnormalized MAE",
                lambda r: f"{r:.0%} missing"),
-              (imp, "na_ratio", "acc_mean", "Categorical imputation\naccuracy",
+              (imp, "na_ratio", "bacc_mean", "Categorical imputation\nbalanced accuracy",
                lambda r: f"{r:.0%} missing"),
               (clu, "dim", "silhouette_median", "Clustering\nsilhouette (median of runs)",
                lambda d: f"d = {d}"),

@@ -38,6 +38,7 @@ CSVs and scikit-learn metrics):
 import argparse
 import os
 import pickle
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -50,6 +51,9 @@ from sklearn.metrics import (
 
 # --- Configuration -----------------------------------------------------------
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PROJECT_ROOT / "src"))
+from pome_evaluation.imputation_benchmark import macro_balanced_accuracy  # noqa: E402
+
 DATA_ROOT = PROJECT_ROOT / "data"
 GROUNDTRUTH_ROOT = DATA_ROOT / "imputation_groundtruth"
 IMPUTED_ROOT = DATA_ROOT / "imputation_data"
@@ -104,6 +108,7 @@ def _empty_results() -> dict:
         "mae_cont": [],
         "nmae_cont": [],
         "acc_cat": [],
+        "bacc_cat": [],
         "mre_cont": [],
         "dim": [],
         "bins": [],
@@ -113,13 +118,14 @@ def _empty_results() -> dict:
 
 def save_result_to_dict(results_dict, num_run, na_ratio, tool_name, mae_cont,
                         acc_cat, mre_cont, nmae_cont=np.nan, dim=-1, bins=-1,
-                        discretization=""):
+                        discretization="", bacc_cat=np.nan):
     results_dict["run"].append(num_run)
     results_dict["na_ratio"].append(na_ratio)
     results_dict["tool"].append(tool_name)
     results_dict["mae_cont"].append(mae_cont)
     results_dict["nmae_cont"].append(nmae_cont)
     results_dict["acc_cat"].append(acc_cat)
+    results_dict["bacc_cat"].append(bacc_cat)
     results_dict["mre_cont"].append(mre_cont)
     results_dict["dim"].append(dim)
     results_dict["bins"].append(bins)
@@ -233,7 +239,7 @@ def process_groundtruth_file(gt_path: Path, label: str, dims, bins: int,
         return
 
     # --- Collect ground-truth and predicted values -------------------------
-    gt_cont, gt_cat = [], []
+    gt_cont, gt_cat, cat_vars = [], [], []
     # variable name per continuous entry, aligned with gt_cont and each tool's
     # collected[idx]["cont"]; used to per-variable normalize the MAE.
     cont_vars = []
@@ -247,6 +253,7 @@ def process_groundtruth_file(gt_path: Path, label: str, dims, bins: int,
             cont_vars.append(variable)
         else:
             gt_cat.append(gt_value)
+            cat_vars.append(variable)
         for idx, (_name, lookup, round_cat, _dim) in enumerate(predictors):
             pred = lookup(sample, variable)
             if gt_type == "cont":
@@ -266,6 +273,7 @@ def process_groundtruth_file(gt_path: Path, label: str, dims, bins: int,
         mae_cont = mean_absolute_error(gt_cont, cont)
         mre_cont = mean_absolute_percentage_error(gt_cont, cont)
         acc_cat = accuracy_score(gt_cat, cat)
+        bacc_cat = macro_balanced_accuracy(gt_cat, cat, cat_vars)
         nmae_cont = _macro_nmae(gt_cont_array, np.array(cont, dtype=float),
                                 cont_var_array, scales)
         save_result_to_dict(
@@ -276,6 +284,7 @@ def process_groundtruth_file(gt_path: Path, label: str, dims, bins: int,
             mae_cont=mae_cont,
             nmae_cont=nmae_cont,
             acc_cat=acc_cat,
+            bacc_cat=bacc_cat,
             mre_cont=mre_cont,
             dim=dim if name == "POME" else -1,
             bins=bins if name == "POME" else -1,

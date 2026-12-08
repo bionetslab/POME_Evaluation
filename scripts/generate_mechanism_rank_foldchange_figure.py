@@ -2,8 +2,8 @@
 """Alternative imputation figure: rank panels for MCAR/MAR/MNAR side by side plus worst-case fold changes.
 
 Layout (2 x 4), one embedding size for POME (default d = 64):
-  row 1 categorical variables (multiclass accuracy, or with --cat-metric bacc_cat the per-variable
-  balanced accuracy averaged over variables), row 2 numeric variables (range-normalized MAE);
+  row 1 categorical variables (per-variable balanced accuracy averaged over variables, or with
+  --cat-metric acc_cat the pooled multiclass accuracy), row 2 numeric variables (range-normalized MAE);
   columns 1-3: average rank across datasets per missingness ratio (as panels a/e of the main figure)
   for MCAR, MAR and MNAR; column 4: per mechanism and tool, the maximum fold change to the best tool.
 
@@ -16,8 +16,8 @@ Input: ``data/imputation_mechanisms_results.csv`` (``scripts/generate_mechanism_
 Output: ``output/imputation_mechanisms/imputation_ranks_foldchange_{dim}{_bacc}.pdf`` plus
 ``..._foldchange_{dim}{_bacc}.csv`` (max, median and argmax file of the fold change per tool/mechanism/type).
 
-    python scripts/generate_mechanism_rank_foldchange_figure.py --dim 64
-    python scripts/generate_mechanism_rank_foldchange_figure.py --dim 64 --cat-metric bacc_cat
+    python scripts/generate_mechanism_rank_foldchange_figure.py --dim 64              # -> ..._64_bacc
+    python scripts/generate_mechanism_rank_foldchange_figure.py --dim 64 --cat-metric acc_cat
 """
 import argparse
 import string
@@ -76,8 +76,8 @@ def fold_changes(frames: dict, mechanism: str, rows) -> pd.DataFrame:
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--dim", type=int, default=64, choices=[16, 32, 64])
-    p.add_argument("--cat-metric", default="acc_cat", choices=list(CAT_METRICS),
-                   help="Categorical score: pooled accuracy (default) or per-variable balanced accuracy.")
+    p.add_argument("--cat-metric", default="bacc_cat", choices=list(CAT_METRICS),
+                   help="Categorical score: per-variable balanced accuracy (default) or pooled accuracy.")
     p.add_argument("--results", type=Path, default=RESULTS)
     p.add_argument("--out-dir", type=Path, default=OUT_DIR)
     args = p.parse_args()
