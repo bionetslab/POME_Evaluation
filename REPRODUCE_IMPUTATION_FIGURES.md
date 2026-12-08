@@ -100,6 +100,7 @@ categorical accuracy) and agree to ~1e-13 on the shared cells.
 |---|---|
 | Main figure (MCAR, all competitors) `output/imputation_ranks_with_competitors_{dim}_pome.pdf` | `container/run.sh scripts/generate_imputation_figure.py --dim {16,32,64}` |
 | Per mechanism `output/imputation_mechanisms/imputation_ranks_with_competitors_{dim}_{mcar,mar,mnar}.pdf` (no Mean/Mode; the MCAR one equals the main figure) | `container/run.sh scripts/generate_mechanism_imputation_figure.py` |
+| Alternative: ranks MCAR/MAR/MNAR side by side + worst-case fold change to the best tool `output/imputation_mechanisms/imputation_ranks_foldchange_{dim}.pdf` (max over 3 datasets x 5 ratios x 10 runs) | `container/run.sh scripts/generate_mechanism_rank_foldchange_figure.py --dim {16,32,64}` |
 | Binning effects `output/imputation_binning_effects_pome.pdf` | `container/run.sh scripts/generate_imputation_binning_figure.py` |
 | Embedding size `output/imputation_dims_pome_z15.pdf` | `container/run.sh scripts/generate_imputation_dim_figure.py` |
 | Imputation vs. training epochs `scripts/supplement_imputation_per_epoch.pdf` | `container/run.sh scripts/plot_supplement_imputation_epochs.ipynb` |
