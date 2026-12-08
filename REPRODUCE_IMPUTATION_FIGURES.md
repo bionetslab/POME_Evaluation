@@ -8,10 +8,9 @@ question. The original MCAR-only benchmark (`{DATASET}` labels, masks drawn by t
 `generate_simulated_missingness.ipynb`, per-tool notebooks) was removed; the new MCAR masks replace
 it. It is still in the git history before the commit that removed it.
 
-The ratios were 1/5/10/25/50 % until 2026-12-07. The MCAR supplementary analyses of section 2
-(binning x dimension grid, 250/500/1000 epochs, per-epoch snapshots, ablations) have not been rerun
-since and still refer to masks of that earlier version (before drivers were masked and before the
-direction coin).
+The ratios were 1/5/10/25/50 % until 2026-12-07. All MCAR analyses of section 2 (main setting,
+binning x dimension grid, 250/500/1000 epochs, per-epoch snapshots, ablations) were rerun on the
+current masks and ratios on 2026-12-07.
 
 Run everything **from the project root** on Helma through the Apptainer image
 (`container/run.sh <script>` on a frontend, `sbatch container/submit.sh <script>` for jobs; see
@@ -47,7 +46,7 @@ container/run.sh scripts/generate_simulated_missingness.py      # CPU, ~7 min, a
 | POME d = 16, 64 (main setting) | `PARTS=pome DIMS="16 64" container/submit_imputation_mechanisms.sh` | `pome_based/{label}/imputed_z_15_{dim}_pome` |
 | POME binning x dimension grid (MCAR) | `DISCS=z BINS="7 11" container/submit_imputation_grid.sh` and `DISCS=nonlinear container/submit_imputation_grid.sh` (the z/15 cells come from the row above) | `pome_based/{DATASET}_mcar/imputed_{disc}_{bins}_{dim}_pome` |
 | POME with 250/500/1000 epochs (MCAR) | per dataset and N: `sbatch --export=PYTHONHASHSEED=0 container/submit.sh src/pome_evaluation/impute_graph_based.py --datasets $DS --discretizations z --bins 15 --dims 64 --epochs $N --output-suffix _pome_e$N` | `.../imputed_z_15_64_pome_e$N` |
-| POME per-epoch snapshots (MCAR) | per dataset: `sbatch --export=PYTHONHASHSEED=0 container/submit.sh scripts/generate_imputation_epoch_results.py --datasets $ds` | `data/{DATASET}_imputation_per_epoch_pome.csv` |
+| POME per-epoch snapshots (MCAR) | per dataset: `sbatch --export=PYTHONHASHSEED=0 container/submit.sh scripts/generate_imputation_epoch_results.py --datasets $ds` (lowercase: hancock, luad, mimic) | `data/{DATASET}_imputation_per_epoch_pome.csv` |
 | POME ablations (MCAR) | once `container/prepare_pome_patch.sh pome_imputation_ablations` (POME + `patches/pome_imputation_ablations.patch` -> `build/pome_imputation_ablations`), then per dataset x variant with `POME_REPO` = that copy, see the docstring of `scripts/generate_imputation_ablation_runs.py` | `.../imputed_z_15_64_abl_{variant}` |
 
 Tool outputs: `data/imputation_data/{meanmode,knn,missforest,autocomplete,hivae,tabimpute,tabicl}/{label}/imputed_data/`
