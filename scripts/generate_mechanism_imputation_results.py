@@ -5,7 +5,9 @@ For every dataset, mechanism and masked file (``data/imputation_groundtruth/{D}_
 ``scripts/generate_simulated_missingness.py``) the imputed values of each tool are compared with
 the held-out ground truth, with the metrics of ``scripts/generate_imputation_results.py``:
 MAE / MAPE (``mre_cont``) / per-variable range-normalized MAE (``nmae_cont``, ranges from the
-original unmasked data) on the continuous entries and accuracy on the categorical entries.
+original unmasked data) on the continuous entries and, on the categorical entries, accuracy
+(``acc_cat``, pooled over all entries) and balanced accuracy (``bacc_cat``: mean per-class recall
+per variable, averaged over the categorical variables with masked entries in the file).
 
 Tools and where their imputations are read from (``data/imputation_data/<dir>/{D}_{m}/``):
 
@@ -27,11 +29,12 @@ label) is printed so that incomplete cells are visible -- compare tools only on 
 import argparse
 import pickle
 import sys
+import warnings
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sklearn.metrics import accuracy_score, mean_absolute_error, mean_absolute_percentage_error
+from sklearn.metrics import accuracy_score, balanced_accuracy_score, mean_absolute_error, mean_absolute_percentage_error
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
@@ -52,6 +55,16 @@ def _read(path: Path, graph: bool) -> pd.DataFrame:
     df.index = df.index.astype(str)
     df.columns = df.columns.astype(str)
     return df.apply(pd.to_numeric, errors="coerce")
+
+
+def _macro_balanced_accuracy(truth, pred, variables) -> float:
+    """Balanced accuracy per variable (mean recall over its true classes), averaged over variables."""
+    if len(truth) == 0:
+        return np.nan
+    frame = pd.DataFrame({"v": variables, "t": truth, "p": pred})
+    with warnings.catch_warnings():  # predicted classes absent from the truth of a variable
+        warnings.simplefilter("ignore", UserWarning)
+        return float(np.mean([balanced_accuracy_score(g["t"], g["p"]) for _, g in frame.groupby("v")]))
 
 
 def score_file(gt_path: Path, lbl: str, args, scales: dict):
@@ -89,6 +102,8 @@ def score_file(gt_path: Path, lbl: str, args, scales: dict):
             "mre_cont": (mean_absolute_percentage_error(cont_truth, cont_pred)
                          if is_cont.any() else np.nan),
             "acc_cat": accuracy_score(truth[~is_cont], cat_pred) if (~is_cont).any() else np.nan,
+            "bacc_cat": _macro_balanced_accuracy(truth[~is_cont], cat_pred,
+                                                 np.array(variables)[~is_cont]),
             "n_cont": int(is_cont.sum()), "n_cat": int((~is_cont).sum()),
         })
     return rows

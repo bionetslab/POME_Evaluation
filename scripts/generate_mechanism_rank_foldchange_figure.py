@@ -2,20 +2,22 @@
 """Alternative imputation figure: rank panels for MCAR/MAR/MNAR side by side plus worst-case fold changes.
 
 Layout (2 x 4), one embedding size for POME (default d = 64):
-  row 1 categorical variables (multiclass accuracy), row 2 numeric variables (range-normalized MAE);
+  row 1 categorical variables (multiclass accuracy, or with --cat-metric bacc_cat the per-variable
+  balanced accuracy averaged over variables), row 2 numeric variables (range-normalized MAE);
   columns 1-3: average rank across datasets per missingness ratio (as panels a/e of the main figure)
   for MCAR, MAR and MNAR; column 4: per mechanism and tool, the maximum fold change to the best tool.
 
 Fold change, per (dataset, missingness ratio, run) = one masked file: oriented so that 1 = best and
-larger = worse, i.e. best accuracy / tool accuracy and tool nMAE / best nMAE, where "best" is the
+larger = worse, i.e. best (balanced) accuracy / tool (balanced) accuracy and tool nMAE / best nMAE, where "best" is the
 best of the seven tools on that file. The bar is the maximum over all 3 datasets x 5 ratios x 10 runs
 (150 files per mechanism).
 
 Input: ``data/imputation_mechanisms_results.csv`` (``scripts/generate_mechanism_imputation_results.py``).
-Output: ``output/imputation_mechanisms/imputation_ranks_foldchange_{dim}.pdf`` plus
-``..._foldchange_{dim}.csv`` (max, median and argmax file of the fold change per tool/mechanism/type).
+Output: ``output/imputation_mechanisms/imputation_ranks_foldchange_{dim}{_bacc}.pdf`` plus
+``..._foldchange_{dim}{_bacc}.csv`` (max, median and argmax file of the fold change per tool/mechanism/type).
 
     python scripts/generate_mechanism_rank_foldchange_figure.py --dim 64
+    python scripts/generate_mechanism_rank_foldchange_figure.py --dim 64 --cat-metric bacc_cat
 """
 import argparse
 import string
@@ -35,7 +37,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 sys.path.insert(0, str(PROJECT_ROOT / "scripts"))
 from generate_mechanism_imputation_figure import TOOLS, cohort_frames  # noqa: E402
-from pome_evaluation.imputation_analysis import _build_rank_tables_from_frames  # noqa: E402
+from pome_evaluation.imputation_analysis import compute_average_ranks_across_cohorts  # noqa: E402
 from pome_evaluation.imputation_plotting import METHOD_ORDER, _plot_rank_panel  # noqa: E402
 
 RESULTS = PROJECT_ROOT / "data" / "imputation_mechanisms_results.csv"
@@ -43,15 +45,22 @@ OUT_DIR = PROJECT_ROOT / "output" / "imputation_mechanisms"
 MECHANISMS = ["mcar", "mar", "mnar"]
 MECH_LABELS = {"mcar": "MCAR", "mar": "MAR", "mnar": "MNAR"}
 FILE_KEYS = ["dataset", "na_ratio", "run"]
-# (metric column, higher is better, row title)
-ROWS = [("acc_cat", True, "Categorical variables"), ("nmae_cont", False, "Numeric variables")]
+# categorical metric column -> (output-name suffix, y-label of the fold-change panel)
+CAT_METRICS = {"acc_cat": ("", "(best acc. / acc.)"),
+               "bacc_cat": ("_bacc", "(best bal. acc. / bal. acc.)")}
+CONT_YLABEL = "(nMAE / best nMAE)"
 
 
-def fold_changes(frames: dict, mechanism: str) -> pd.DataFrame:
+def metric_rows(cat_metric: str):
+    """(metric column, higher is better, row title) for the two figure rows."""
+    return [(cat_metric, True, "Categorical variables"), ("nmae_cont", False, "Numeric variables")]
+
+
+def fold_changes(frames: dict, mechanism: str, rows) -> pd.DataFrame:
     """Per-file fold change to the best tool (>= 1, 1 = best) for both metrics."""
     df = pd.concat(frames.values(), ignore_index=True)
     out = []
-    for metric, higher_better, _ in ROWS:
+    for metric, higher_better, _ in rows:
         sub = df[FILE_KEYS + ["tool", metric]].copy()
         grp = sub.groupby(FILE_KEYS)[metric]
         if higher_better:
@@ -67,19 +76,22 @@ def fold_changes(frames: dict, mechanism: str) -> pd.DataFrame:
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--dim", type=int, default=64, choices=[16, 32, 64])
+    p.add_argument("--cat-metric", default="acc_cat", choices=list(CAT_METRICS),
+                   help="Categorical score: pooled accuracy (default) or per-variable balanced accuracy.")
     p.add_argument("--results", type=Path, default=RESULTS)
     p.add_argument("--out-dir", type=Path, default=OUT_DIR)
     args = p.parse_args()
 
     res = pd.read_csv(args.results)
+    rows = metric_rows(args.cat_metric)
     ranks, fcs = {}, []
     for mech in MECHANISMS:
         frames, missing = cohort_frames(res, args.dim, mech)
         if frames is None:
             sys.exit(f"dim={args.dim} {mech}: incomplete results ({'; '.join(missing)})")
-        cont_ranks, cat_ranks = _build_rank_tables_from_frames(frames)
-        ranks[mech] = {"acc_cat": cat_ranks, "nmae_cont": cont_ranks}
-        fcs.append(fold_changes(frames, mech))
+        ranks[mech] = {metric: compute_average_ranks_across_cohorts(frames, metric, higher_better)
+                       for metric, higher_better, _ in rows}
+        fcs.append(fold_changes(frames, mech, rows))
     fc = pd.concat(fcs, ignore_index=True)
 
     idx = fc.groupby(["metric", "mechanism", "tool"])["fold_change"].idxmax()
@@ -98,7 +110,7 @@ def main():
 
     labelfontsize, titlefontsize, ticklabelsize, xylabelsize = 20, 20, 16, 18
     fig, axes = plt.subplots(2, 4, figsize=(18, 10), layout="constrained")
-    for r, (metric, _, row_title) in enumerate(ROWS):
+    for r, (metric, _, row_title) in enumerate(rows):
         for c, mech in enumerate(MECHANISMS):
             _plot_rank_panel(axes[r, c], ranks[mech][metric], f"{row_title}\n({MECH_LABELS[mech]})",
                              xylabelsize, ticklabelsize, titlefontsize, palette)
@@ -113,8 +125,8 @@ def main():
         ax.axhline(1.0, color="black", lw=0.8, ls="--")
         ax.set_ylim(bottom=1.0)  # 1 = best tool on every file; bars show the excess over it
         ax.set_xlabel("Missingness mechanism", fontsize=xylabelsize)
-        ylabel = "Max. fold change vs. best\n" + ("(best acc. / acc.)" if metric == "acc_cat"
-                                                    else "(nMAE / best nMAE)")
+        ylabel = "Max. fold change vs. best\n" + (CAT_METRICS[metric][1] if metric in CAT_METRICS
+                                                   else CONT_YLABEL)
         ax.set_ylabel(ylabel, fontsize=xylabelsize)
         ax.set_title(f"{row_title}\n(worst case vs. best tool)", fontsize=titlefontsize)
         ax.tick_params(labelsize=ticklabelsize)
@@ -129,7 +141,7 @@ def main():
                 fontweight="bold")
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    stem = args.out_dir / f"imputation_ranks_foldchange_{args.dim}"
+    stem = args.out_dir / f"imputation_ranks_foldchange_{args.dim}{CAT_METRICS[args.cat_metric][0]}"
     summary.to_csv(f"{stem}.csv", index=False)
     fig.savefig(f"{stem}.pdf", bbox_inches="tight")
     fig.savefig(f"{stem}.png", bbox_inches="tight", dpi=80)
