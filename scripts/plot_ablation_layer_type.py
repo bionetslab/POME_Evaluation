@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Ablation 1: GNN layer type (GAT in POME vs GCN vs GraphSAGE).
+"""Ablation 1: GNN layer type (GAT in POME vs GCN vs SAGEConv).
 
 Paired comparison with POME on the simulated-missingness benchmark (z-discretization, 15 bins,
 d = 64, 2000 epochs; 5 missingness ratios x 10 masking runs per dataset). Stars: paired Wilcoxon
@@ -24,7 +24,7 @@ from pome_evaluation.ablation_plotting import load_ablation_results, plot_ablati
 LABELS = {
     "default": "GAT (POME)",
     "gcn": "GCN",
-    "sage": "GraphSAGE",
+    "sage": "SAGEConv",
 }
 
 
