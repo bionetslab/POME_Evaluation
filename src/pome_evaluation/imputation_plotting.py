@@ -470,3 +470,67 @@ def plot_imputation_dim_results(
     output_file.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_file, format="pdf", bbox_inches="tight")
     return fig, axes
+
+
+def plot_imputation_violins(
+    metric_distributions,
+    output_path: str,
+    figsize: tuple[float, float] = (12, 10),
+):
+    """Per-dataset violins of the main imputation figure without its rank panels.
+
+    2 x 3 grid: categorical per-variable balanced accuracy (top) and range-normalized MAE
+    (bottom), one column per dataset (HANCOCK, MIMIC-IV, TCGA-LUAD); all missingness ratios
+    pooled, Mann-Whitney tests of POME against each competitor -- the same violins, order and
+    colours as panels b-d and f-h of ``plot_imputation_results``.
+    """
+    fig, axes = plt.subplots(2, 3, figsize=figsize, layout="constrained")
+    dataset_order = ["HANCOCK", "MIMIC IV", "TCGA-LUAD"]
+    present = set(metric_distributions["method"].unique())
+    method_order = [m for m in METHOD_ORDER if m in present]
+    method_order += sorted(present - set(METHOD_ORDER))
+    method_label_map = {"KNN": r"$k$-NN"}
+    palette = dict(zip(method_order, sns.color_palette("Set2", n_colors=len(method_order))))
+    fonts = dict(xylabelsize=18, ticklabelsize=16, titlefontsize=20)
+
+    rows = [
+        (CAT_SCORE, CAT_SCORE_LABEL, "Categorical variables", 1, ["b", "c", "d"]),
+        ("nmae_cont", "Norm. MAE (per-variable range)", "Numeric variables", 2, ["f", "g", "h"]),
+    ]
+    for row, (y, ylabel, kind, mode, panels) in enumerate(rows):
+        for col, (dataset, panel) in enumerate(zip(dataset_order, panels)):
+            subset = metric_distributions[metric_distributions["dataset"] == dataset]
+            _plot_violin_panel(
+                ax=axes[row, col],
+                subset=subset,
+                y=y,
+                ylabel=ylabel if col == 0 else "",
+                title=f"{kind}\n({dataset})",
+                method_order=method_order,
+                method_label_map=method_label_map,
+                palette=palette,
+                mode=mode,
+                panel=panel,
+                **fonts,
+            )
+
+    handles = [Line2D([0], [0], color=palette[m], lw=4) for m in method_order]
+    labels = [method_label_map.get(m, m) for m in method_order]
+    fig.legend(
+        handles,
+        labels,
+        title="Imputation method",
+        loc="outside upper center",
+        ncol=min(len(labels), 4),
+        fontsize=16,
+        title_fontsize=18,
+        frameon=True,
+        fancybox=False,
+    )
+    _annotate_panel_letters(axes, fig, labelfontsize=20)
+
+    output_file = Path(output_path)
+    output_file.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(output_file, format="pdf", bbox_inches="tight")
+    fig.savefig(output_file.with_suffix(".png"), dpi=200, bbox_inches="tight")
+    return fig, axes

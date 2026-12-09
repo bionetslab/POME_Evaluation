@@ -107,6 +107,7 @@ majority classes (Mean/Mode reaches 0.86 on HANCOCK). The figure modules read th
 |---|---|
 | Main figure (MCAR, all competitors) `output/imputation_ranks_with_competitors_{dim}_pome.pdf` | `container/run.sh scripts/generate_imputation_figure.py --dim {16,32,64}` |
 | Per mechanism `output/imputation_mechanisms/imputation_ranks_with_competitors_{dim}_{mcar,mar,mnar}.pdf` (no Mean/Mode; the MCAR one equals the main figure) | `container/run.sh scripts/generate_mechanism_imputation_figure.py` |
+| Per-dataset violins only (2 x 3: categorical bacc / numeric nMAE x HANCOCK, MIMIC-IV, TCGA-LUAD; all ratios pooled, Mann-Whitney vs. POME) `output/imputation_mechanisms/imputation_violins_{dim}_{mcar,mar,mnar}.pdf` | `container/run.sh scripts/generate_mechanism_imputation_violins.py` |
 | Alternative: ranks MCAR/MAR/MNAR side by side + worst-case fold change to the best tool `output/imputation_mechanisms/imputation_ranks_foldchange_{dim}_bacc.pdf` (max over 3 datasets x 5 ratios x 10 runs; `--cat-metric acc_cat` gives the pooled-accuracy version without suffix) | `container/run.sh scripts/generate_mechanism_rank_foldchange_figure.py --dim {16,32,64}` |
 | Binning effects `output/imputation_binning_effects_pome.pdf` | `container/run.sh scripts/generate_imputation_binning_figure.py` |
 | Embedding size `output/imputation_dims_pome_z15.pdf` | `container/run.sh scripts/generate_imputation_dim_figure.py` |
