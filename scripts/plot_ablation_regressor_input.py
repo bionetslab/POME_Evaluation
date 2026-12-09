@@ -5,9 +5,9 @@ Only numeric imputation is shown: categorical values are imputed by the decoder,
 the regression head (categorical results are identical for both variants).
 
 Paired comparison with POME on the simulated-missingness benchmark (z-discretization, 15 bins,
-d = 64, 2000 epochs; 5 missingness ratios x 10 masking runs per dataset). Stars: paired Wilcoxon
-signed-rank test vs POME per ratio (n = 10), BH-corrected within each panel; non-significant
-comparisons are not marked. See src/pome_evaluation/ablation_plotting.py.
+d = 64, 2000 epochs; 5 missingness ratios x 10 masking runs per dataset). No significance marks in the
+figure; paired Wilcoxon signed-rank tests vs POME per ratio (n = 10, BH-corrected within each
+panel) go to the _tests.csv. See src/pome_evaluation/ablation_plotting.py.
 
 Inputs:  data/{DATASET}_imputation_z_bins_15_abl_{variant}.csv for variants default, reg_embedding
          (scripts/generate_imputation_ablation_runs.py, then generate_imputation_results.py
