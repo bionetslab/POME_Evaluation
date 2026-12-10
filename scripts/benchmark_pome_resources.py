@@ -166,8 +166,8 @@ def main():
     status = "ok"
     try:
         emb = Embedder(epochs=args.epochs, na_encoding=NA, embedding_dimension=args.dim,
-                       device=device, enable_imputation=args.impute,
-                       layer_type="GAT")  # benchmark measured with GAT (S7)
+                       device=device, enable_imputation=args.impute)
+        row["layer"] = emb._encoder_layer()
         emb.fit(df)
         emb.get_embeddings()
         if args.impute:
