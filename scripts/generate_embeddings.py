@@ -12,6 +12,14 @@ Run from the project root with the POME-enabled environment (conda env ``torch``
 
     python scripts/generate_embeddings.py
     python scripts/generate_embeddings.py --datasets hancock luad --dims 16 32
+
+Layer-type ablation (``--layer-type GCN|SAGE``, outputs default to ``data/embeddings_pome_{gcn,sage}``).
+POME's ``layer_type`` option; the published runs used the patched POME of
+``container/prepare_pome_patch.sh pome_imputation_ablations`` (same layer code):
+
+    sbatch --export=PYTHONHASHSEED=0,POME_REPO=$PWD/build/pome_imputation_ablations \
+        container/submit.sh scripts/generate_embeddings.py --datasets hancock --dims 16 32 64 \
+        --layer-type SAGE
 """
 
 import argparse
@@ -56,7 +64,8 @@ def resolve_device(requested: str) -> str:
 
 
 def embed_dataset(key: str, dims, n_runs: int, epochs: int, device: str,
-                  overwrite: bool, embeddings_root: Path = EMBEDDINGS_ROOT) -> None:
+                  overwrite: bool, embeddings_root: Path = EMBEDDINGS_ROOT,
+                  embedder_kwargs: dict = None) -> None:
     from pome.gnn_embedding import Embedder, make_deterministic
 
     file_name, label, out_name = DATASETS[key]
@@ -86,6 +95,7 @@ def embed_dataset(key: str, dims, n_runs: int, epochs: int, device: str,
                 na_encoding=NA_ENCODING,
                 informative_nas=INFORMATIVE_NAS,
                 device=device,
+                **(embedder_kwargs or {}),
             )
             embedder.fit(df.copy())
 
@@ -110,22 +120,33 @@ def main() -> None:
                         help=f"training epochs (default: {DEFAULT_EPOCHS})")
     parser.add_argument("--device", default="cuda", choices=["cuda", "cpu"],
                         help="compute device (default: cuda, falls back to cpu)")
-    parser.add_argument("--embeddings-root", type=Path, default=EMBEDDINGS_ROOT,
+    parser.add_argument("--embeddings-root", type=Path, default=None,
                         help="output root; files go to <root>/<DATASET>/embeddings/ "
-                             "(default: data/embeddings_pome)")
+                             "(default: data/embeddings_pome, or data/embeddings_pome_{gcn,sage} "
+                             "with --layer-type)")
+    parser.add_argument("--layer-type", default="GAT", choices=["GAT", "GCN", "SAGE"],
+                        help="GNN layer (default: GAT = POME's default without imputation)")
     parser.add_argument("--overwrite", action="store_true",
                         help="recompute and overwrite existing embedding files")
     args = parser.parse_args()
+    embedder_kwargs = {}
+    if args.layer_type != "GAT":
+        if os.environ.get("PYTHONHASHSEED") in (None, "random"):
+            raise SystemExit("Set PYTHONHASHSEED=0 (POME fits differ across processes otherwise).")
+        embedder_kwargs = {"layer_type": args.layer_type}
+    if args.embeddings_root is None:
+        args.embeddings_root = (EMBEDDINGS_ROOT if args.layer_type == "GAT" else
+                                EMBEDDINGS_ROOT.with_name(f"embeddings_pome_{args.layer_type.lower()}"))
 
     device = resolve_device(args.device)
     print(f"Input datasets: {INPUT_DATASETS}")
     print(f"Embeddings root: {args.embeddings_root}")
     print(f"Datasets: {args.datasets} | dims: {args.dims} | runs: {args.runs} | "
-          f"epochs: {args.epochs} | device: {device}")
+          f"epochs: {args.epochs} | device: {device} | layer: {args.layer_type}")
 
     for key in args.datasets:
         embed_dataset(key, args.dims, args.runs, args.epochs, device,
-                      args.overwrite, args.embeddings_root)
+                      args.overwrite, args.embeddings_root, embedder_kwargs)
 
 
 if __name__ == "__main__":

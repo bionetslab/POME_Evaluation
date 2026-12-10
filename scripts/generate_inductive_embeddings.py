@@ -121,6 +121,16 @@ for you.
 
 Existing outputs are skipped unless ``--overwrite`` is passed, so the script is
 resumable.
+
+Layer-type ablation (``--layer-type GCN|SAGE``): POME with its GAT layers replaced, everything
+else (inductive defaults, early stopping, zero-input transform of the test samples) unchanged;
+writes to ``output/inductive_pome_{gcn,sage}`` unless ``--output-dir`` is given. Uses POME's
+``layer_type`` option and needs ``PYTHONHASHSEED=0``; the published runs used the patched copy of
+``container/prepare_pome_patch.sh pome_imputation_ablations`` (same layer code), e.g.
+
+    sbatch --export=PYTHONHASHSEED=0,POME_REPO=$PWD/build/pome_imputation_ablations \
+        container/submit.sh scripts/generate_inductive_embeddings.py --methods pome \
+        --datasets hancock --dims 16 32 64 --runs 5 --layer-type SAGE --log-tag sage_hancock
 """
 
 import argparse
@@ -283,7 +293,8 @@ def embed_pome_split(dataset: str, split_id: int, dims, n_runs: int,
                      epochs: int, bins: int, discretization: str,
                      seed_base: int, device: str,
                      out_root: Path, overwrite: bool,
-                     mode: str = "combined", log_tag: str = "") -> None:
+                     mode: str = "combined", log_tag: str = "",
+                     embedder_kwargs: dict | None = None) -> None:
     from pome.gnn_embedding import Embedder, make_deterministic
 
     split_dir = SPLITS_ROOT / dataset
@@ -318,6 +329,7 @@ def embed_pome_split(dataset: str, split_id: int, dims, n_runs: int,
                 na_encoding=NA_ENCODING,
                 device=device,
                 inductive=True,
+                **(embedder_kwargs or {}),
             )
             embedder.fit(train_df)
             train_emb, *_ = embedder.get_embeddings()  # transductive (train)
@@ -509,11 +521,27 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, default=None,
                         help="output root (default: output/inductive_pome for POME, "
                              "output/inductive for UMAP)")
+    parser.add_argument("--layer-type", default="GAT", choices=["GAT", "GCN", "SAGE"],
+                        help="POME GNN layer (default: GAT = POME's default without imputation; "
+                             "GCN/SAGE default to output/inductive_pome_{gcn,sage})")
     parser.add_argument("--overwrite", action="store_true",
                         help="recompute and overwrite existing embedding files")
     parser.add_argument("--dry-run", action="store_true",
                         help="list the work to be done and exit")
     args = parser.parse_args()
+
+    pome_kwargs = {}
+    pome_default_root = DEFAULT_POME_OUTPUT_ROOT
+    if args.layer_type != "GAT":
+        if args.methods != ["pome"]:
+            raise SystemExit("--layer-type applies to POME only: pass --methods pome")
+        import os
+
+        if os.environ.get("PYTHONHASHSEED") in (None, "random"):
+            raise SystemExit("Set PYTHONHASHSEED=0 (POME fits differ across processes otherwise).")
+        pome_kwargs = {"layer_type": args.layer_type}
+        pome_default_root = DEFAULT_POME_OUTPUT_ROOT.with_name(
+            f"inductive_pome_{args.layer_type.lower()}")
 
     device = "cpu"
     if "pome" in args.methods:
@@ -524,7 +552,7 @@ def main() -> None:
             pass
 
     print(f"Splits root: {SPLITS_ROOT}")
-    out_root = {"pome": args.output_dir or DEFAULT_POME_OUTPUT_ROOT,
+    out_root = {"pome": args.output_dir or pome_default_root,
                 "umap": args.output_dir or DEFAULT_OUTPUT_ROOT}
     for method in args.methods:
         print(f"Output root ({method}): {out_root[method]}")
@@ -533,7 +561,7 @@ def main() -> None:
     if "pome" in args.methods:
         print(f"POME: inductive mode, early stopping within budget epochs={args.epochs or 2000} "
               f"bins={args.bins} discretization={args.discretization} "
-              f"device={device}")
+              f"device={device} layer={args.layer_type}")
 
     plan = []  # (method, dataset, mode, [split_ids])
     for method in args.methods:
@@ -565,7 +593,7 @@ def main() -> None:
                     dataset, split_id, args.dims, args.runs, args.epochs,
                     args.bins, args.discretization, args.seed,
                     device, out_root["pome"], args.overwrite,
-                    mode=mode, log_tag=args.log_tag)
+                    mode=mode, log_tag=args.log_tag, embedder_kwargs=pome_kwargs)
             else:
                 embed_umap_split(
                     dataset, split_id, args.dims, args.runs,
