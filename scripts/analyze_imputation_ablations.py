@@ -2,7 +2,9 @@
 """Analyse the POME imputation ablations (scripts/generate_imputation_ablation_runs.py).
 
 Every variant imputes the same 50 masked files per dataset (5 missingness ratios x 10 masking
-runs) as the paired reference ``default`` (unchanged POME, re-run in the same pipeline). For
+runs) as the paired reference ``sage`` (POME's imputation default since 2026-12-10, GraphSAGE layers,
+re-run in the same pipeline): the layer types GAT (``default``, the former default) and GCN, and the
+``sage_*`` variants of the other ablations. For
 each dataset and variant the per-file differences variant - default are summarised:
 
   numeric      normalized MAE (``nmae_cont``; lower is better -> positive delta = worse)
@@ -43,22 +45,22 @@ OUT_DIR = PROJECT_ROOT / "output" / "imputation_ablations"
 DATASETS = [("HANCOCK", "HANCOCK"), ("TCGA_LUAD", "TCGA-LUAD"), ("MIMIC", "MIMIC-IV")]
 METRICS = [("nmae_cont", "numeric nMAE", "lower"), ("bacc_cat", "categorical balanced accuracy", "higher")]
 BASELINES = ["MissForest", "KNN"]
+REFERENCE = "sage"   # POME's imputation default (GraphSAGE layers)
 LABELS = {
+    "default": "GAT layers",
     "gcn": "GCN layers",
-    "sage": "GraphSAGE layers",
-    "samp_learn_spectral": "sample enc.: learnable, spectral init",
-    "samp_fixed_random": "sample enc.: fixed, random init",
-    "samp_learn_random": "sample enc.: learnable, random init",
-    "samp_learn_spectral_regemb": "   + head on sample embeddings",
-    "samp_fixed_random_regemb": "   + head on sample embeddings",
-    "samp_learn_random_regemb": "   + head on sample embeddings",
-    "unshared_bins": "per-variable numeric bins",
-    "reg_embedding": "regression head on sample embeddings",
+    "sage_samp_learn_spectral": "sample enc.: learnable, spectral init",
+    "sage_samp_learn_spectral_regemb": "   + head on sample embeddings",
+    "sage_samp_fixed_random": "sample enc.: fixed, random init",
+    "sage_samp_fixed_random_regemb": "   + head on sample embeddings",
+    "sage_samp_learn_random": "sample enc.: learnable, random init",
+    "sage_samp_learn_random_regemb": "   + head on sample embeddings",
+    "sage_unshared_bins": "per-variable numeric bins",
+    "sage_reg_embedding": "regression head on sample embeddings",
 }
-# Plot order (top to bottom), grouped by ablation; each *_regemb directly below its base variant.
-ORDER = ["gcn", "sage", "samp_learn_spectral", "samp_learn_spectral_regemb", "samp_fixed_random",
-         "samp_fixed_random_regemb", "samp_learn_random", "samp_learn_random_regemb",
-         "unshared_bins", "reg_embedding"]
+# Plot order (top to bottom) = LABELS order, grouped by ablation; each *_regemb directly below its base.
+ORDER = list(LABELS)
+ANALYSED = [REFERENCE] + ORDER
 INK, INK_2, GRID = "#1f1f1e", "#5f5e5a", "#d9d8d4"
 ACCENT = "#2a78d6"
 
@@ -66,7 +68,7 @@ ACCENT = "#2a78d6"
 def load():
     frames = []
     for label, _ in DATASETS:
-        for variant in VARIANTS:
+        for variant in ANALYSED:
             path = DATA_ROOT / f"{label}_imputation_z_bins_15{output_suffix(variant)}.csv"
             if not path.exists():
                 print(f"[warn] missing {path.relative_to(PROJECT_ROOT)}")
@@ -74,7 +76,7 @@ def load():
             df = pd.read_csv(path, index_col=0)
             pome = df[(df["tool"] == "POME") & (df["dim"] == 64)].assign(variant=variant)
             frames.append(pome.assign(dataset=label))
-            if variant == "default":
+            if variant == REFERENCE:
                 frames.append(df[df["tool"].isin(BASELINES)]
                               .assign(variant=lambda d: d["tool"], dataset=label))
     if not frames:
@@ -99,11 +101,11 @@ def bh(p):
 def paired_summary(df):
     rows = []
     for label, _ in DATASETS:
-        ref = df[(df["dataset"] == label) & (df["variant"] == "default")].set_index(
+        ref = df[(df["dataset"] == label) & (df["variant"] == REFERENCE)].set_index(
             ["run", "na_ratio"])
         if ref.empty:
             continue
-        for variant in [v for v in VARIANTS if v != "default"]:
+        for variant in ORDER:
             var = df[(df["dataset"] == label) & (df["variant"] == variant)].set_index(
                 ["run", "na_ratio"])
             if var.empty:

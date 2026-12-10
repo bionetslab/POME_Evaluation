@@ -16,6 +16,10 @@ the 50 MCAR-masked files per dataset = 5 missingness ratios x 10 masking runs, f
   4. Regression-head input  ``reg_embedding``                sample embedding (GNN output)
                             (default: sample encoding, i.e. the pre-GNN input)
 
+These variants modify the former default with GAT layers (``default``). Since POME imputes with
+GraphSAGE layers, ablations 2-4 are repeated on the GraphSAGE base as ``sage_{variant}`` (reference
+``sage``).
+
 The sample-encoding variants change both imputation paths (the decoder via the GNN and, with the
 default head, the regression input itself). The ``*_regemb`` variants cross them with the
 embedding-based head, so the effect on numeric imputation through the GNN can be separated from
@@ -79,6 +83,13 @@ VARIANTS = {
                                                      "sample_encoding_init": "random",
                                                      "regressor_inputs": "embedding"}),
 }
+
+# Since 2026-12-10 POME imputes with GraphSAGE layers (``layer_type=None`` with enable_imputation).
+# The sample-encoding, bin and regressor ablations are therefore repeated on that base as
+# ``sage_{variant}``, with ``sage`` as their reference; the variants above keep the former GAT base.
+VARIANTS.update({f"sage_{name}": (group, {"layer_type": "SAGE", **kwargs})
+                 for name, (group, kwargs) in list(VARIANTS.items())
+                 if group not in ("reference", "layer")})
 
 DATASETS = ["HANCOCK", "TCGA_LUAD", "MIMIC"]
 DISCRETIZATION, BINS, DIM, EPOCHS = "z", 15, 64, 2000

@@ -33,7 +33,8 @@ reused for every snapshot; only the weight tensors differ between epochs.
 One CSV is written per dataset, holding one row per (masked file x snapshot
 epoch):
 
-    data/{DATASET}_imputation_per_epoch_pome.csv
+    data/{DATASET}_imputation_per_epoch_pome_sage.csv   (GraphSAGE, POME's imputation default;
+    the former GAT runs are data/{DATASET}_imputation_per_epoch_pome.csv)
         columns: run, na_ratio, epoch, mae_cont, nmae_cont, acc_cat, bacc_cat, dataset
 
 POME is used with its own defaults.
@@ -213,7 +214,6 @@ def process_masked_file(label: str, graph_path: Path, epochs_list: list[int],
         discretization_type=discretization,
         na_encoding=na_encoding,
         enable_imputation=True,
-        layer_type="GAT",             # S8 was run with GAT, the imputation default until 2026-12-10
         device=device,
         inductive=False,               # fixed epoch axis, no early stopping
         epoch_callback=epoch_callback,  # lightweight in-memory weight snapshots
@@ -313,7 +313,7 @@ def main() -> None:
             continue
 
         masked_files = sorted(p for p in sim_dir.glob("*.tsv"))
-        out_path = DATA_ROOT / f"{label}_imputation_per_epoch_pome.csv"
+        out_path = DATA_ROOT / f"{label}_imputation_per_epoch_pome_sage.csv"
         existing = load_existing(out_path)
 
         print(f"\n[{label}] {len(masked_files)} masked files -> {out_path.name}")

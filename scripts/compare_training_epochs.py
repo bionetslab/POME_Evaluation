@@ -1,7 +1,8 @@
 """How do POME's imputation and clustering results change with fewer training epochs?
 
 The POME results use 2000 epochs. This compares them with re-runs at 250, 500 and 1000 epochs
-that are otherwise identical (same data, seeds and settings; outputs tagged ``_pome_e{N}``):
+that are otherwise identical (same data, seeds and settings; outputs tagged ``_pome_e{N}``, for
+imputation ``_pome_sage_e{N}``: POME imputes with GraphSAGE layers since 2026-12-10):
 
   Imputation  d = 64, z-discretization with 15 bins: normalized MAE (numeric) and per-variable
               balanced accuracy (categorical) of POME per missingness ratio, mean over the masking runs.
@@ -10,7 +11,7 @@ that are otherwise identical (same data, seeds and settings; outputs tagged ``_p
               ``db_custom``), median and SD over the training runs.
 
 Inputs:
-  data/{DATASET}_imputation_z_bins_15_pome[_e{N}].csv          (generate_imputation_results.py)
+  data/{DATASET}_imputation_z_bins_15_pome_sage[_e{N}].csv     (generate_imputation_results.py)
   output/unsupervised/{DATASET}_leiden_knn_clustering_scores_pome[_e{N}].csv
                                                                   (generate_unsupervised_figure.py)
 Outputs: output/training_epochs/{imputation,clustering}_by_epochs.csv and
@@ -19,11 +20,11 @@ Outputs: output/training_epochs/{imputation,clustering}_by_epochs.csv and
 Pipeline (N in 250 500 1000; the 2000-epoch results are the default POME runs):
   sbatch --export=PYTHONHASHSEED=0 container/submit.sh src/pome_evaluation/impute_graph_based.py \\
       --discretizations z --bins 15 --dims 64 --datasets $DS --epochs $N \\
-      --output-suffix _pome_e$N --layer-type GAT      # MCAR masks (generate_simulated_missingness.py)
+      --output-suffix _pome_sage_e$N                  # MCAR masks (generate_simulated_missingness.py)
   sbatch container/submit.sh scripts/generate_embeddings.py --dims 16 32 64 --runs 10 \\
       --epochs $N --embeddings-root data/embeddings_pome_e$N
   container/run.sh scripts/generate_imputation_results.py --discretization z --bins 15 \\
-      --dims 64 --pome-suffix _pome_e$N
+      --dims 64 --pome-suffix _pome_sage_e$N
   container/run.sh scripts/generate_unsupervised_figure.py \\
       --embeddings-root data/embeddings_pome_e$N --tag _pome_e$N --no-plot
   container/run.sh scripts/compare_training_epochs.py
@@ -51,15 +52,19 @@ RAMP = ["#86b6ef", "#5598e7", "#2a78d6", "#1c5cab", "#104281", "#0d366b"]
 INK, INK_2 = "#1f1f1e", "#5f5e5a"
 
 
-def tag(epochs):
-    return "_pome" if epochs == 2000 else f"_pome_e{epochs}"
+def tag(epochs, base="_pome"):
+    """Result tag: base for the 2000-epoch default runs, else base + _e{N}."""
+    return base if epochs == 2000 else f"{base}_e{epochs}"
+
+
+IMPUTATION_BASE = "_pome_sage"   # POME's imputation default (GraphSAGE); the GAT runs are _pome[_e{N}]
 
 
 def load_imputation():
     rows = []
     for label, _ in DATASETS:
         for ep in EPOCHS:
-            path = DATA_ROOT / f"{label}_imputation_z_bins_15{tag(ep)}.csv"
+            path = DATA_ROOT / f"{label}_imputation_z_bins_15{tag(ep, IMPUTATION_BASE)}.csv"
             if not path.exists():
                 print(f"[warn] missing {path.name}")
                 continue

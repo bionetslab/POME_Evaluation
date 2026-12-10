@@ -22,10 +22,11 @@ its files are absent.
 **GNN layer.** Since 2026-12-10 POME's imputation mode uses GraphSAGE layers by default
 (`Embedder(enable_imputation=True)` with `layer_type=None`), embeddings without imputation keep GAT
 (see section 5 for the layer-type ablations behind this choice). The MCAR/MAR/MNAR figures of section 4
-show POME with GraphSAGE (`imputed_*_pome_sage`). The supplementary MCAR analyses (binning x dimension
-grid, embedding size, 250/500/1000 epochs, per-epoch snapshots, ablations, resource benchmark) were run
-with GAT, POME's imputation default until then; their commands pin `--layer-type GAT` /
-`layer_type="GAT"` and write to the `imputed_*_pome` directories.
+show POME with GraphSAGE (`imputed_*_pome_sage`), and so do the supplementary MCAR analyses (binning x
+dimension grid, embedding size, 250/500/1000 epochs, per-epoch snapshots, ablations 2-4 as `sage_*`
+variants, resource benchmark), rerun on 2026-12-10. The earlier GAT results keep their names
+(`imputed_*_pome`, `_pome_e{N}`, `*_imputation_per_epoch_pome.csv`, ablation variants without
+`sage_`, `output/resource_benchmark/runs_gat/`); `--layer-type GAT` reproduces them.
 
 ## 1. Masks
 
@@ -53,10 +54,10 @@ container/run.sh scripts/generate_simulated_missingness.py      # CPU, ~7 min, a
 | Main setting, all tools, MCAR/MAR/MNAR | `container/submit_imputation_mechanisms.sh` (9 POME z/15/d32 jobs with POME's default GraphSAGE layer, baselines, HI-VAE, 9 TabImpute, 5 TabICL) | see below |
 | POME d = 16, 64 (main setting) | `PARTS=pome DIMS="16 64" container/submit_imputation_mechanisms.sh` | `pome_based/{label}/imputed_z_15_{dim}_pome_sage` |
 | POME with GAT, d = 16/32/64 (former default, `data/imputation_mechanisms_results_gat.csv`) | per dataset x mechanism: `sbatch --export=PYTHONHASHSEED=0 container/submit.sh src/pome_evaluation/impute_graph_based.py --datasets $DS --mechanisms $M --discretizations z --bins 15 --dims 16 32 64 --layer-type GAT` | `pome_based/{label}/imputed_z_15_{dim}_pome` |
-| POME binning x dimension grid (MCAR, GAT) | `DISCS=z BINS="7 11" container/submit_imputation_grid.sh` and `DISCS=nonlinear container/submit_imputation_grid.sh` (the z/15 cells come from the GAT row above) | `pome_based/{DATASET}_mcar/imputed_{disc}_{bins}_{dim}_pome` |
-| POME with 250/500/1000 epochs (MCAR, GAT) | per dataset and N: `sbatch --export=PYTHONHASHSEED=0 container/submit.sh src/pome_evaluation/impute_graph_based.py --datasets $DS --discretizations z --bins 15 --dims 64 --epochs $N --output-suffix _pome_e$N --layer-type GAT` | `.../imputed_z_15_64_pome_e$N` |
-| POME per-epoch snapshots (MCAR) | per dataset: `sbatch --export=PYTHONHASHSEED=0 container/submit.sh scripts/generate_imputation_epoch_results.py --datasets $ds` (lowercase: hancock, luad, mimic) | `data/{DATASET}_imputation_per_epoch_pome.csv` |
-| POME ablations (MCAR) | once `container/prepare_pome_patch.sh pome_imputation_ablations` (POME + `patches/pome_imputation_ablations.patch` -> `build/pome_imputation_ablations`), then per dataset x variant with `POME_REPO` = that copy, see the docstring of `scripts/generate_imputation_ablation_runs.py` | `.../imputed_z_15_64_abl_{variant}` |
+| POME binning x dimension grid (MCAR) | `DISCS=z BINS="7 11" container/submit_imputation_grid.sh` and `DISCS=nonlinear container/submit_imputation_grid.sh` (the z/15 cells come from the main setting) | `pome_based/{DATASET}_mcar/imputed_{disc}_{bins}_{dim}_pome_sage` |
+| POME with 250/500/1000 epochs (MCAR) | per dataset and N: `sbatch --export=PYTHONHASHSEED=0 container/submit.sh src/pome_evaluation/impute_graph_based.py --datasets $DS --mechanisms mcar --discretizations z --bins 15 --dims 64 --epochs $N --output-suffix _pome_sage_e$N` | `.../imputed_z_15_64_pome_sage_e$N` |
+| POME per-epoch snapshots (MCAR) | per dataset: `sbatch --export=PYTHONHASHSEED=0 container/submit.sh scripts/generate_imputation_epoch_results.py --datasets $ds` (lowercase: hancock, luad, mimic) | `data/{DATASET}_imputation_per_epoch_pome_sage.csv` |
+| POME ablations (MCAR) | once `container/prepare_pome_patch.sh pome_imputation_ablations` (POME + `patches/pome_imputation_ablations.patch` -> `build/pome_imputation_ablations`), then per dataset x variant with `POME_REPO` = that copy, see the docstring of `scripts/generate_imputation_ablation_runs.py` (figures: variants `default`, `gcn`, `sage` and `sage_*`) | `.../imputed_z_15_64_abl_{variant}` |
 
 Tool outputs: `data/imputation_data/{meanmode,knn,missforest,autocomplete,hivae,tabimpute,tabicl}/{label}/imputed_data/`
 (samples x variables), POME `pome_based/{label}/imputed_*`. Every script skips files that already
@@ -93,10 +94,10 @@ container/run.sh scripts/generate_mechanism_imputation_results.py --dims 16 32 6
     --pome-suffix _pome --out data/imputation_mechanisms_results_gat.csv
 
 # MCAR, one table per (dataset, discretization, bins) with the competitors and all POME dims
-container/run.sh scripts/generate_imputation_results.py --overwrite            # -> data/{DATASET}_imputation_{disc}_bins_{bins}_pome.csv
+container/run.sh scripts/generate_imputation_results.py --overwrite            # -> data/{DATASET}_imputation_{disc}_bins_{bins}_pome_sage.csv
 for N in 250 500 1000; do
   container/run.sh scripts/generate_imputation_results.py --discretization z --bins 15 --dims 64 \
-      --pome-suffix _pome_e$N --overwrite
+      --pome-suffix _pome_sage_e$N --overwrite
 done
 for V in $(container/run.sh scripts/generate_imputation_ablation_runs.py --list | tail -1); do
   container/run.sh scripts/generate_imputation_results.py --discretization z --bins 15 --dims 64 \

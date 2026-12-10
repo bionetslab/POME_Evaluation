@@ -4,8 +4,9 @@
 # {DATASET}_mcar, scripts/generate_simulated_missingness.py) as 18 independent Slurm jobs, one per
 # (discretization, bins, dim) cell. Each job runs all datasets for its cell and is capped at 24h
 # (override with TIME=). Existing imputed .tsv files are skipped, so re-submitting only fills gaps.
-# The z / 15 bins cells are also produced by container/submit_imputation_mechanisms.sh -- do not run
-# both at the same time for the same cell.
+# POME's default imputation layer (GraphSAGE) -> imputed_{disc}_{bins}_{dim}_pome_sage. The z / 15 bins
+# cells are also produced by container/submit_imputation_mechanisms.sh -- do not run both at the same
+# time for the same cell. The former GAT grid is in the imputed_*_pome directories.
 #
 #   container/submit_imputation_grid.sh                 # submit all 18
 #   DRY_RUN=1 container/submit_imputation_grid.sh       # print sbatch cmds only
@@ -44,7 +45,7 @@ for disc in $DISCS; do
       n=$((n + 1))
       cmd=(sbatch --time="$TIME" --job-name="impute_${disc}_${b}_${dim}" --export=PYTHONHASHSEED=0
            "$SUBMIT" "${stage_args[@]}" "$SCRIPT"
-           --discretizations "$disc" --bins "$b" --dims "$dim" --layer-type GAT "${ds_args[@]}")
+           --discretizations "$disc" --bins "$b" --dims "$dim" "${ds_args[@]}")
       if [[ "$DRY_RUN" == "1" ]]; then
         echo "${cmd[*]}"
       else
