@@ -3,9 +3,10 @@
 Each figure compares POME (``default``) with one or more ablated variants on the simulated-
 missingness benchmark (z-discretization, 15 bins, d = 64, 50 masked files per dataset). Panels:
 rows = metric (categorical balanced accuracy, numeric nMAE), columns = dataset; x = missingness ratio,
-one box per variant over the 10 masking runs. The figures carry no significance marks; two-sided
-paired Wilcoxon signed-rank tests of variant vs default on the same masked files (per ratio, n = 10,
-Benjamini-Hochberg corrected within each panel) are written to *_tests.csv next to each figure.
+one box per variant over the 10 masking runs. Stars mark two-sided paired Wilcoxon signed-rank
+tests of variant vs the reference (POME) on the same masked files (per ratio, n = 10),
+Benjamini-Hochberg corrected within each panel; non-significant comparisons are not marked. All
+tests are also written to *_tests.csv next to each figure.
 
 Inputs: data/{DATASET}_imputation_z_bins_15_abl_{variant}.csv (generate_imputation_results.py
 --pome-suffix _abl_{variant}); runs from scripts/generate_imputation_ablation_runs.py.
@@ -20,6 +21,7 @@ import pandas as pd
 import seaborn as sns
 from scipy import stats
 from matplotlib.patches import Patch
+from statannotations.Annotator import Annotator
 
 from .imputation_analysis import POME_DATASET_LABELS, POME_DATASET_ORDER
 from .imputation_plotting import _annotate_panel_letters
@@ -106,6 +108,14 @@ def plot_ablation_figure(data, variants, labels, output_path, legend_title,
 
             res = paired_tests(subset, metric, reference, order[1:], ratios)
             tests.append(res.assign(dataset=dataset, metric=metric))
+            pairs = [((row.ratio, reference), (row.ratio, row.variant))
+                     for row in res.itertuples()]
+            annot = Annotator(ax, pairs, data=subset, x="ratio", y=metric, hue="variant",
+                              order=ratios, hue_order=order, verbose=False)
+            annot.configure(text_format="star", loc="inside", hide_non_significant=True,
+                            fontsize=TICKLABELSIZE - 2, line_height=0.01, line_width=1)
+            annot.set_pvalues(res["q_bh"].tolist())
+            annot.annotate()
 
             ax.set_title(f"{kind}\n({POME_DATASET_LABELS[dataset]})", fontsize=TITLEFONTSIZE)
             ax.set_xlabel("Simulated missingness ratio", fontsize=XYLABELSIZE)
