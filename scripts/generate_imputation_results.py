@@ -330,7 +330,7 @@ def main() -> None:
                              f"(default: {list(DEFAULT_DISCRETIZATIONS)})")
     parser.add_argument("--dims", nargs="+", type=int, default=list(DEFAULT_DIMS),
                         help=f"POME embedding dimensions (default: {list(DEFAULT_DIMS)})")
-    parser.add_argument("--pome-suffix", default="_pome",
+    parser.add_argument("--pome-suffix", default="_pome_sage",
                         help="read POME files from imputed_{disc}_{bins}_{dim}{suffix} and write "
                              "{DATASET}_imputation_{disc}_bins_{bins}{suffix}.csv (default _pome: "
                              "POME's defaults; _pome_e{N}: N epochs; _abl_{variant}: ablations)")

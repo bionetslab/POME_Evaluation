@@ -29,7 +29,9 @@ POME_STRATEGY_ORDER = ["z", "nonlinear"]
 POME_NBINS_ORDER = [7, 11, 15]
 POME_DIM_ORDER = [16, 32, 64]
 # Result tables of scripts/generate_imputation_results.py (POME defaults: suffix _pome).
-POME_RESULT_SUFFIX = "_pome"
+# POME result tables: _pome_sage = POME's imputation default (GraphSAGE layers, since 2026-12-10);
+# _pome = the GAT runs of the former default.
+POME_RESULT_SUFFIX = "_pome_sage"
 # Categorical imputation score of all figures: per-variable balanced accuracy averaged over the
 # variables (imputation_benchmark.macro_balanced_accuracy). ``acc_cat`` (pooled accuracy) stays in
 # the result tables but is dominated by majority classes.

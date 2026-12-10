@@ -31,10 +31,11 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--suffix",
-        default="_pome",
+        default="_pome_sage",
         help="Result variant: reads data/{DATASET}_imputation_z_bins_15{suffix}.csv (default "
-             "_pome, POME's defaults on the MCAR masks) and writes "
-             "output/imputation_ranks_with_competitors_{dim}{suffix}.pdf.",
+             "_pome_sage, POME's defaults on the MCAR masks, GraphSAGE layers) and writes "
+             "output/imputation_ranks_with_competitors_{dim}{tag}.pdf with tag _pome for the "
+             "default, _pome_gat for _pome (former GAT default), else the suffix.",
     )
     return parser.parse_args()
 
@@ -51,10 +52,11 @@ def main() -> None:
     output_dir.mkdir(exist_ok=True)
 
     sfx = args.suffix
-    output_pdf = output_dir / f"imputation_ranks_with_competitors_{dim}{sfx}.pdf"
-    cont_path = output_dir / f"imputation_cont_ranks_dim_{dim}{sfx}.csv"
-    cat_path = output_dir / f"imputation_cat_ranks_dim_{dim}{sfx}.csv"
-    dist_path = output_dir / f"imputation_metric_distributions_dim_{dim}{sfx}.csv"
+    tag = {"_pome_sage": "_pome", "_pome": "_pome_gat"}.get(sfx, sfx)  # stable figure names
+    output_pdf = output_dir / f"imputation_ranks_with_competitors_{dim}{tag}.pdf"
+    cont_path = output_dir / f"imputation_cont_ranks_dim_{dim}{tag}.csv"
+    cat_path = output_dir / f"imputation_cat_ranks_dim_{dim}{tag}.csv"
+    dist_path = output_dir / f"imputation_metric_distributions_dim_{dim}{tag}.csv"
 
     # Always recomputed from the result tables (cached tables used to go stale silently).
     print(f"Computing imputation figure inputs for dim={dim}...")

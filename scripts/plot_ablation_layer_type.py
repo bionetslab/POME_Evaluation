@@ -1,7 +1,8 @@
 #!/usr/bin/env python
-"""Ablation 1: GNN layer type (GAT in POME vs GCN vs SAGEConv).
+"""Ablation 1: GNN layer type (SAGEConv in POME vs GCN vs GAT).
 
-Paired comparison with POME on the simulated-missingness benchmark (z-discretization, 15 bins,
+POME imputes with GraphSAGE layers since 2026-12-10 (``sage``); GAT (``default``, the former
+default) and GCN are compared with it. Paired comparison with POME on the simulated-missingness benchmark (z-discretization, 15 bins,
 d = 64, 2000 epochs; 5 missingness ratios x 10 masking runs per dataset). No significance marks in the
 figure; paired Wilcoxon signed-rank tests vs POME per ratio (n = 10, BH-corrected within each
 panel) go to the _tests.csv. See src/pome_evaluation/ablation_plotting.py.
@@ -22,9 +23,9 @@ sys.path.insert(0, str(PROJECT_ROOT / "src"))
 from pome_evaluation.ablation_plotting import load_ablation_results, plot_ablation_figure  # noqa: E402
 
 LABELS = {
-    "default": "GAT (POME)",
+    "sage": "SAGEConv (POME)",
     "gcn": "GCN",
-    "sage": "SAGEConv",
+    "default": "GAT",
 }
 
 
@@ -33,7 +34,7 @@ def main():
     data = load_ablation_results(variants, data_dir=PROJECT_ROOT / "data")
     output = PROJECT_ROOT / "output" / "imputation_ablation_layer_type.pdf"
     tests = plot_ablation_figure(data, variants, LABELS, output, legend_title="GNN layer",
-                                 metrics=("bacc_cat", "nmae_cont"))
+                                 metrics=("bacc_cat", "nmae_cont"), reference="sage")
     print(tests.to_string(index=False))
     print(f"Wrote {output.relative_to(PROJECT_ROOT)}")
 
