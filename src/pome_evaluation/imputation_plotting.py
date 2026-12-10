@@ -19,6 +19,40 @@ from .imputation_analysis import (
     POME_DIM_ORDER,
 )
 
+POME_BETTER_COLOR, POME_WORSE_COLOR = "#1a7f37", "#c0161d"   # significance brackets + stars
+
+
+class DirectionalAnnotator(Annotator):
+    """Annotator that draws each pair's bracket and stars in its own colour.
+
+    ``pair_colors`` maps a group (x value, or (x, hue) tuple) of the compared, non-reference box to
+    a colour. Pairs whose p-value is above ``alpha`` (shown as "ns") are drawn in ``ns_color``.
+    """
+
+    def __init__(self, *args, pair_colors, alpha=0.05, ns_color="black", **kwargs):
+        super().__init__(*args, **kwargs)
+        self._pair_colors = pair_colors
+        self._alpha = alpha
+        self._ns_color = ns_color
+
+    def _annotate_pair(self, annotation, ax_to_data, ann_list, orig_value_lim):
+        groups = []
+        for st in annotation.structs:
+            g = tuple(st["group"]) if isinstance(st["group"], (list, tuple)) else (st["group"],)
+            groups.append(g[0] if len(g) == 1 else g)
+        color = next((self._pair_colors[g] for g in groups if g in self._pair_colors), None)
+        if color is None:
+            raise KeyError(f"no colour for pair {groups}")
+        pvalue = getattr(annotation.data, "pvalue", None)
+        if pvalue is not None and pvalue > self._alpha:
+            color = self._ns_color
+        self.color = color
+        n_before = len(ann_list)
+        super()._annotate_pair(annotation, ax_to_data, ann_list, orig_value_lim)
+        for ann in ann_list[n_before:]:
+            ann.set_color(color)
+
+
 METHOD_ORDER = ["POME", "MissForest", "KNN", "AutoComplete", "HI-VAE", "TabImpute", "TabICL"]
 
 
@@ -56,7 +90,8 @@ def _plot_violin_panel(
     ticklabelsize,
     titlefontsize,
     mode,
-    panel='b'
+    panel='b',
+    directional_colors=False,
 ):
     subset_plot = subset.copy()
     subset_plot["method_display"] = subset_plot["method"].map(method_label_map).fillna(subset_plot["method"])
@@ -82,14 +117,24 @@ def _plot_violin_panel(
     baseline = display_order[0]
     pairs = [(baseline, m) for m in display_order[1:]]
 
-    annotator = Annotator(
-        ax,
-        pairs,
-        data=subset_plot,
-        x="method_display",
-        y=y,
-        order=display_order,
-    )
+    if directional_colors:
+        # green: POME's median is better than the competitor's; red: worse (only if significant)
+        medians = subset_plot.groupby("method_display")[y].median()
+        higher_better = mode == 1
+        pair_colors = {m: POME_BETTER_COLOR
+                       if (medians[baseline] > medians[m]) == higher_better else POME_WORSE_COLOR
+                       for m in display_order[1:]}
+        annotator = DirectionalAnnotator(ax, pairs, data=subset_plot, x="method_display", y=y,
+                                         order=display_order, pair_colors=pair_colors)
+    else:
+        annotator = Annotator(
+            ax,
+            pairs,
+            data=subset_plot,
+            x="method_display",
+            y=y,
+            order=display_order,
+        )
 
     if mode == 1:
         if panel != "b":
@@ -482,7 +527,9 @@ def plot_imputation_violins(
     2 x 3 grid: categorical per-variable balanced accuracy (top) and range-normalized MAE
     (bottom), one column per dataset (HANCOCK, MIMIC-IV, TCGA-LUAD); all missingness ratios
     pooled, Mann-Whitney tests of POME against each competitor -- the same violins, order and
-    colours as panels b-d and f-h of ``plot_imputation_results``.
+    colours as panels b-d and f-h of ``plot_imputation_results``. Significant brackets and stars
+    are green where POME's median is better than the competitor's and red where it is worse;
+    "ns" brackets stay black.
     """
     fig, axes = plt.subplots(2, 3, figsize=figsize, layout="constrained")
     dataset_order = ["HANCOCK", "MIMIC IV", "TCGA-LUAD"]
@@ -511,6 +558,7 @@ def plot_imputation_violins(
                 palette=palette,
                 mode=mode,
                 panel=panel,
+                directional_colors=True,
                 **fonts,
             )
 

@@ -25,7 +25,8 @@ from matplotlib.patches import Patch
 from statannotations.Annotator import Annotator
 
 from .imputation_analysis import POME_DATASET_LABELS, POME_DATASET_ORDER
-from .imputation_plotting import _annotate_panel_letters
+from .imputation_plotting import (POME_BETTER_COLOR, POME_WORSE_COLOR, DirectionalAnnotator as
+                                  _DirectionalAnnotator, _annotate_panel_letters)
 
 METRICS = {
     "bacc_cat": ("Categorical variables", "Balanced accuracy ↑"),
@@ -35,7 +36,6 @@ _TAB10 = sns.color_palette("tab10", n_colors=10)
 POME_COLOR = _TAB10[3]
 VARIANT_COLORS = [_TAB10[0], _TAB10[2], _TAB10[4], _TAB10[1]]
 
-POME_BETTER_COLOR, POME_WORSE_COLOR = "#1a7f37", "#c0161d"   # significance brackets + stars
 
 LABELFONTSIZE, TITLEFONTSIZE, TICKLABELSIZE, XYLABELSIZE = 20, 20, 16, 18
 LEGENDFONTSIZE, LEGENDTITLEFONTSIZE = 16, 18
@@ -65,25 +65,6 @@ def _bh(p):
     q = np.empty_like(ranked)
     q[order] = ranked
     return q
-
-
-class _DirectionalAnnotator(Annotator):
-    """Annotator that draws each pair's bracket and stars in its own colour (keyed by variant)."""
-
-    def __init__(self, *args, pair_colors, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._pair_colors = pair_colors
-
-    def _annotate_pair(self, annotation, ax_to_data, ann_list, orig_value_lim):
-        groups = [tuple(st["group"]) for st in annotation.structs]
-        color = next((self._pair_colors[g] for g in groups if g in self._pair_colors), None)
-        if color is None:
-            raise KeyError(f"no colour for pair {groups}")
-        self.color = color
-        n_before = len(ann_list)
-        super()._annotate_pair(annotation, ax_to_data, ann_list, orig_value_lim)
-        for ann in ann_list[n_before:]:
-            ann.set_color(color)
 
 
 def paired_tests(subset, metric, reference, variants, ratios):
