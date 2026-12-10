@@ -11,9 +11,15 @@ in which two samples share a cluster).
 
 Layout: 3 x 3 grid, columns HANCOCK, MIMIC-IV, TCGA-LUAD; rows Silhouette (one box point per
 run), Davies-Bouldin (per run) and co-clustering entropy (one box point per sample, fliers hidden);
-x = embedding size, one box per layer type. No significance marks; two-sided Mann-Whitney U tests
-of each layer vs GAT per dataset x size (runs, n = 10 vs 10, BH-corrected within each dataset x
-score) go to the _tests.csv.
+x = embedding size, one box per layer type. Silhouette and Davies-Bouldin rows: two-sided
+Mann-Whitney U tests of each layer vs GAT per dataset x size (runs, n = 10 vs 10, BH-corrected
+within each dataset x score), significant ones marked with stars (green bracket = GAT/POME better,
+red = the other layer better; also in _tests.csv). Entropy row: two-sided Wilcoxon signed-rank
+test of each layer vs GAT paired by sample (same samples in every layer; zero differences dropped;
+thousands of samples, so even small shifts become significant), direction from the mean paired
+difference, BH-corrected within each dataset, marked the same way. The _tests.csv column delta
+(variant - GAT) sets the colour: difference of medians for Silhouette/DB, mean paired
+difference for entropy.
 
 Inputs (embeddings of scripts/generate_embeddings.py, 2000 epochs, seeds 0-9):
   GAT       data/embeddings_pome       (POME itself; scores/labels tag _pome, shared with Fig. 3)
@@ -57,6 +63,8 @@ sys.path.insert(0, str(PROJECT_ROOT / "scripts"))
 from generate_unsupervised_figure import (DATASETS, DIMS, DISPLAY, N_RUNS, OUT_DIR,  # noqa: E402
                                           clustering_scores, coclustering_entropy)
 from pome_evaluation.ablation_plotting import POME_COLOR, VARIANT_COLORS, _bh  # noqa: E402
+from pome_evaluation.imputation_plotting import (POME_BETTER_COLOR, POME_WORSE_COLOR,  # noqa: E402
+                                                 DirectionalAnnotator)
 
 # layer -> (embedding root, result tag, figure label)
 LAYERS = {
@@ -70,6 +78,7 @@ FIG_PATH = PROJECT_ROOT / "output" / "clustering_ablation_layer_type.pdf"
 # score column -> (axis label, better direction)
 SCORES = {"silhouette": "Silhouette score ↑", "db_custom": "Davies-Bouldin index ↓",
           "entropy": "Co-clustering entropy ↓"}
+HIGHER_BETTER = {"silhouette": True, "db_custom": False, "entropy": False}
 
 
 def compute(overwrite):
@@ -122,23 +131,41 @@ def summarize(scores, stability):
                                       n_ref=len(ref), n=len(var),
                                       median_ref=ref.median(), median=var.median(),
                                       delta_median=var.median() - ref.median(),
+                                      delta=var.median() - ref.median(),
                                       p=stats.mannwhitneyu(var, ref).pvalue))
             block = pd.DataFrame(block)
             block["q_bh"] = _bh(block["p"])
             rows.append(block)
+    for dataset in DATASETS:
+        block = []
+        for dim in DIMS:
+            sub = stability[(stability["dataset"] == dataset) & (stability["dim"] == dim)]
+            wide = sub.pivot(index="sample", columns="layer", values="entropy")
+            for layer in ("GCN", "SAGE"):
+                diff = (wide[layer] - wide["GAT"]).dropna()
+                block.append(dict(dataset=dataset, score="entropy", dim=dim, layer=layer,
+                                  n_ref=len(diff), n=len(diff),
+                                  median_ref=wide["GAT"].median(), median=wide[layer].median(),
+                                  delta_median=wide[layer].median() - wide["GAT"].median(),
+                                  delta=diff.mean(),
+                                  p=stats.wilcoxon(diff).pvalue if (diff != 0).any() else 1.0))
+        block = pd.DataFrame(block)
+        block["q_bh"] = _bh(block["p"])
+        rows.append(block)
     tests = pd.concat(rows, ignore_index=True)
     tests.to_csv(FIG_PATH.with_name(FIG_PATH.stem + "_tests.csv"), index=False,
                  float_format="%.4g")
     return summary, tests
 
 
-def plot(scores, stability):
+def plot(scores, stability, tests):
     order = list(LAYERS)
     palette = [COLORS[layer] for layer in order]
     fig, axes = plt.subplots(3, 3, figsize=(16, 13), layout="constrained")
     fig.get_layout_engine().set(h_pad=0.15)
     label_fs, tick_fs, legend_fs = 19, 15, 16
-    box_kw = dict(fill=False, linewidth=1.6, gap=.2)
+    box_kw = dict(linewidth=1, fliersize=2)
+    dims = sorted(scores["dim"].unique())
     for j, dataset in enumerate(DATASETS):
         for i, (score, ylabel) in enumerate(SCORES.items()):
             ax = axes[i, j]
@@ -146,6 +173,19 @@ def plot(scores, stability):
             data = data[data["dataset"] == dataset]
             sns.boxplot(data=data, x="dim", y=score, hue="layer", hue_order=order, ax=ax,
                         palette=palette, legend=False, showfliers=score != "entropy", **box_kw)
+            if score in HIGHER_BETTER:
+                res = tests[(tests["dataset"] == dataset) & (tests["score"] == score)]
+                pairs = [((r.dim, "GAT"), (r.dim, r.layer)) for r in res.itertuples()]
+                colors = {(r.dim, r.layer): POME_BETTER_COLOR
+                          if (r.delta < 0) == HIGHER_BETTER[score] else POME_WORSE_COLOR
+                          for r in res.itertuples()}
+                annot = DirectionalAnnotator(ax, pairs, data=data, x="dim", y=score, hue="layer",
+                                             order=dims, hue_order=order, verbose=False,
+                                             pair_colors=colors)
+                annot.configure(text_format="star", loc="inside", hide_non_significant=True,
+                                fontsize=tick_fs - 2, line_height=0.01, line_width=1)
+                annot.set_pvalues(res["q_bh"].tolist())
+                annot.annotate()
             ax.set_xlabel("Embedding size", fontsize=label_fs)
             ax.set_ylabel(ylabel, fontsize=label_fs)
             ax.tick_params(axis="both", labelsize=tick_fs)
@@ -154,7 +194,7 @@ def plot(scores, stability):
                 ax.set_ylim(0, None)
         axes[0, j].text(-0.13, 1.08, "abc"[j], transform=axes[0, j].transAxes,
                         fontsize=label_fs + 2, fontweight="bold")
-    handles = [Patch(facecolor=COLORS[layer], edgecolor="none") for layer in order]
+    handles = [Patch(facecolor=COLORS[layer], edgecolor="0.25") for layer in order]
     fig.legend(handles, [LAYERS[layer][2] for layer in order], loc="lower center",
                bbox_to_anchor=(0.5, 1.0), ncol=len(order), fontsize=legend_fs,
                title="GNN layer", title_fontsize=legend_fs + 1, frameon=True, fancybox=False)
@@ -181,7 +221,7 @@ def main():
     with pd.option_context("display.width", 200):
         print(summary.to_string(index=False, float_format="%.3f"))
         print(tests.to_string(index=False, float_format="%.3g"))
-    plot(scores, stability)
+    plot(scores, stability, tests)
 
 
 if __name__ == "__main__":
