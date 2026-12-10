@@ -8,13 +8,14 @@ with zero input), fitted on each of the 10 train splits with 5 seeds (runs 0-4) 
 16/32/64; logistic-regression and MLP probes fitted on the train-split embedding and scored on the
 test split (``scripts/linear_probe_inductive_embeddings.py``). Only the GNN layer differs.
 
-Layout as the probing figure: 3 x 3 mosaic, panel a = number of targets (of 8) on which a layer has
-the strictly best median AP (best over embedding sizes; filled bar = logistic regression, empty =
-MLP); panels b-i = one per target, median test AP (over 10 splits x 5 runs) per size and layer,
-logistic regression (filled circle) joined to MLP (empty circle). Dashed lines: positive class
-ratio (black) and the supervised TabICL reference (red). No significance marks; two-sided Wilcoxon
-signed-rank tests of each layer vs GAT, paired by (split, run) (n = 50, BH-corrected per probe over
-targets x sizes x layers), go to the _tests.csv.
+One figure per probe (logistic regression, MLP), each a 3 x 3 mosaic: panel a (identical in both)
+= number of targets (of 8) on which a layer has the strictly best median AP (best over embedding
+sizes; filled bar = logistic regression, empty = MLP); panels b-i = one per target, boxes of the
+test AP over the 10 splits x 5 runs per embedding size and layer for that figure's probe. Stars:
+two-sided Wilcoxon signed-rank tests of each layer vs GAT, paired by (split, run) (n = 50,
+BH-corrected per probe over targets x sizes x layers; non-significant not marked); bracket and
+stars green where GAT (POME) is better, red where the other layer is better. All tests are in the
+_tests.csv.
 
 Inputs:
   GAT       output/linear_probing/inductive_{logreg,mlp}_probing_results.csv (POME rows, runs 0-4;
@@ -33,7 +34,8 @@ Inputs:
   TabICL    output/linear_probing/inductive_tabicl_reference.csv
   Epochs    output/inductive_pome{,_gcn,_sage}/pome/tuned_epochs*.csv (epochs chosen by early stopping)
 
-Outputs: output/inductive_ablation_layer_type.{pdf,png}, output/inductive_ablation_layer_type_tests.csv,
+Outputs: output/inductive_ablation_layer_type_{logreg,mlp}.{pdf,png},
+         output/inductive_ablation_layer_type_tests.csv,
          output/inductive_ablation_layer_type_summary.csv (median AP per probe/target/size/layer and
          median selected epochs)
 
@@ -49,13 +51,15 @@ import matplotlib.pyplot as plt  # noqa: E402
 import matplotlib.transforms as transforms  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
-from matplotlib.lines import Line2D  # noqa: E402
+import seaborn as sns  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
 from scipy import stats  # noqa: E402
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 from pome_evaluation.ablation_plotting import POME_COLOR, VARIANT_COLORS, _bh  # noqa: E402
+from pome_evaluation.imputation_plotting import (POME_BETTER_COLOR, POME_WORSE_COLOR,  # noqa: E402
+                                                 DirectionalAnnotator)
 
 PROBE_DIR = PROJECT_ROOT / "output" / "linear_probing"
 LUAD = "luad_noleak"
@@ -132,12 +136,81 @@ def selected_epochs():
         median_seconds=("seconds", "median"))
 
 
+def plot_probe(df, tests, wins, layers, probe):
+    """One figure for one probe: panel a (wins, both probes) + one box panel per target."""
+    out = OUT.with_name(f"{OUT.stem}_{probe}.pdf")
+    mosaic = [["a", "b", "c"], ["d", "e", "f"], ["g", "h", "i"]]
+    fig, axes = plt.subplot_mosaic(mosaic, figsize=(16, 12), layout="constrained")
+    offset = transforms.ScaledTranslation(-36 / 72, 27 / 72, fig.dpi_scale_trans)
+    label_fs, title_fs, tick_fs, legend_fs = 20, 20, 16, 16
+
+    def panel_label(ax, key):
+        ax.text(0.0, 1.0, key, transform=ax.transAxes + offset, fontsize=label_fs,
+                fontweight="bold")
+
+    ax = axes["a"]
+    x = np.arange(len(layers))
+    bw = 0.4
+    for i, pr in enumerate(PROBES):
+        colors = [COLORS[lay] for lay in layers]
+        ax.bar(x + (i - 0.5) * bw, [wins[pr][lay] for lay in layers], width=bw * 0.9,
+               color=colors if pr == "logreg" else "white", edgecolor=colors, linewidth=2)
+    ax.set_xticks(x)
+    ax.set_xticklabels([LAYERS[lay] for lay in layers], fontsize=tick_fs - 2, rotation=30,
+                       ha="right", rotation_mode="anchor")
+    ax.set_ylabel("Number of targets with \nbest median score", fontsize=label_fs)
+    ax.tick_params(axis="y", labelsize=tick_fs)
+    ax.yaxis.get_major_locator().set_params(integer=True)
+    ax.set_ylim(0, max(max(w.values()) for w in wins.values()) + 2)
+    ax.set_title("Results aggregated over \ntargets and embedding sizes", fontsize=title_fs)
+    ax.legend(handles=[Patch(facecolor="dimgray", edgecolor="dimgray", label=PROBES["logreg"]),
+                       Patch(facecolor="white", edgecolor="dimgray", linewidth=2,
+                             label=PROBES["mlp"])],
+              loc="upper right", fontsize=tick_fs - 3, frameon=False)
+    panel_label(ax, "a")
+
+    sub = df[df["probe"] == probe]
+    res_all = tests[tests["probe"] == probe]
+    palette = {lay: COLORS[lay] for lay in layers}
+    for dataset, target, key, title in PANELS:
+        ax = axes[key]
+        data = sub[(sub["dataset"] == dataset) & (sub["target"] == target)]
+        sns.boxplot(data=data, x="dim", y="average_precision", hue="layer", order=DIMS,
+                    hue_order=layers, palette=palette, ax=ax, linewidth=1, fliersize=2,
+                    legend=False)
+        res = res_all[(res_all["dataset"] == dataset) & (res_all["target"] == target)]
+        pairs = [((r.dim, "GAT"), (r.dim, r.layer)) for r in res.itertuples()]
+        colors = {(r.dim, r.layer): POME_BETTER_COLOR if r.delta_mean < 0 else POME_WORSE_COLOR
+                  for r in res.itertuples()}
+        annot = DirectionalAnnotator(ax, pairs, data=data, x="dim", y="average_precision",
+                                     hue="layer", order=DIMS, hue_order=layers, verbose=False,
+                                     pair_colors=colors)
+        annot.configure(text_format="star", loc="inside", hide_non_significant=True,
+                        fontsize=tick_fs - 2, line_height=0.01, line_width=1)
+        annot.set_pvalues(res["q_bh"].tolist())
+        annot.annotate()
+        ax.set_xlabel("Embedding size", fontsize=label_fs)
+        ax.set_ylabel("Average precision" if key in {"b", "d", "g"} else "",
+                      fontsize=label_fs - 2)
+        ax.tick_params(axis="both", labelsize=tick_fs)
+        ax.set_title(title, fontsize=title_fs)
+        panel_label(ax, key)
+
+    handles = [Patch(facecolor=COLORS[lay], edgecolor="0.25", label=LAYERS[lay])
+               for lay in layers]
+    legend = fig.legend(handles=handles, loc="center", bbox_to_anchor=(0.5, 1.03),
+                        ncol=len(handles), fontsize=legend_fs, frameon=True, fancybox=False,
+                        title=f"GNN layer in POME (inductive mode), {PROBES[probe]} probe",
+                        title_fontsize=legend_fs + 1)
+    fig.savefig(out, bbox_inches="tight", bbox_extra_artists=[legend])
+    fig.savefig(out.with_suffix(".png"), bbox_inches="tight", bbox_extra_artists=[legend], dpi=200)
+    plt.close(fig)
+    print(f"wrote {out.relative_to(PROJECT_ROOT)} (+ .png)")
+
+
 def main():
     df = pd.concat([load(p) for p in PROBES], ignore_index=True)
     med = df.groupby(["probe", "dataset", "target", "layer", "dim"])["average_precision"].median()
-    pos_ratio = df.groupby(["dataset", "target"])["test_pos_ratio"].mean()
-    tabicl = pd.read_csv(PROBE_DIR / "inductive_tabicl_reference.csv")
-    tabicl_ref = tabicl.groupby(["dataset", "target"])["average_precision"].median()
     layers = list(LAYERS)
 
     tests = paired_tests(df)
@@ -157,75 +230,8 @@ def main():
         unique = winners.sum(axis=1) == 1
         wins[probe] = {lay: int((winners[lay] & unique).sum()) for lay in layers}
 
-    mosaic = [["a", "b", "c"], ["d", "e", "f"], ["g", "h", "i"]]
-    fig, axes = plt.subplot_mosaic(mosaic, figsize=(16, 12), layout="constrained")
-    offset = transforms.ScaledTranslation(-36 / 72, 27 / 72, fig.dpi_scale_trans)
-    label_fs, title_fs, tick_fs, legend_fs, ms = 20, 20, 16, 16, 9
-
-    def panel_label(ax, key):
-        ax.text(0.0, 1.0, key, transform=ax.transAxes + offset, fontsize=label_fs,
-                fontweight="bold")
-
-    ax = axes["a"]
-    x = np.arange(len(layers))
-    bw = 0.4
-    for i, probe in enumerate(PROBES):
-        colors = [COLORS[lay] for lay in layers]
-        ax.bar(x + (i - 0.5) * bw, [wins[probe][lay] for lay in layers], width=bw * 0.9,
-               color=colors if probe == "logreg" else "white", edgecolor=colors, linewidth=2)
-    ax.set_xticks(x)
-    ax.set_xticklabels([LAYERS[lay] for lay in layers], fontsize=tick_fs - 2, rotation=30,
-                       ha="right", rotation_mode="anchor")
-    ax.set_ylabel("Number of targets with \nbest median score", fontsize=label_fs)
-    ax.tick_params(axis="y", labelsize=tick_fs)
-    ax.yaxis.get_major_locator().set_params(integer=True)
-    ax.set_title("Results aggregated over \ntargets and embedding sizes", fontsize=title_fs)
-    panel_label(ax, "a")
-
-    group_width = 0.8
-    step = group_width / len(layers)
-    for dataset, target, key, title in PANELS:
-        ax = axes[key]
-        for j, lay in enumerate(layers):
-            xs = np.arange(len(DIMS)) - group_width / 2 + (j + 0.5) * step
-            y_lr = [med.get(("logreg", dataset, target, lay, d), np.nan) for d in DIMS]
-            y_mlp = [med.get(("mlp", dataset, target, lay, d), np.nan) for d in DIMS]
-            for xi, a, b in zip(xs, y_lr, y_mlp):
-                ax.plot([xi, xi], [a, b], color=COLORS[lay], linewidth=2, zorder=2)
-            ax.plot(xs, y_lr, "o", color=COLORS[lay], markersize=ms, zorder=3)
-            ax.plot(xs, y_mlp, "o", markerfacecolor="white", markeredgecolor=COLORS[lay],
-                    markeredgewidth=2, markersize=ms, zorder=3)
-        ax.axhline(pos_ratio[(dataset, target)], color="black", linestyle="--", linewidth=2)
-        ax.axhline(tabicl_ref[(dataset, target)], color="firebrick", linestyle="--", linewidth=2)
-        ax.set_xticks(np.arange(len(DIMS)))
-        ax.set_xticklabels(DIMS)
-        ax.set_xlim(-0.5, len(DIMS) - 0.5)
-        ax.set_xlabel("Embedding size", fontsize=label_fs)
-        if key in {"b", "d", "g"}:
-            ax.set_ylabel("Median average precision", fontsize=label_fs - 2)
-        ax.tick_params(axis="both", labelsize=tick_fs)
-        ax.set_title(title, fontsize=title_fs)
-        panel_label(ax, key)
-
-    first = [Patch(facecolor=COLORS[lay], edgecolor=COLORS[lay], label=LAYERS[lay])
-             for lay in layers]
-    second = [
-        Line2D([], [], marker="o", linestyle="", color="dimgray", markersize=ms,
-               label=PROBES["logreg"]),
-        Line2D([], [], marker="o", linestyle="", markerfacecolor="white",
-               markeredgecolor="dimgray", markeredgewidth=2, markersize=ms, label=PROBES["mlp"]),
-        Line2D([], [], color="black", linestyle="--", linewidth=2, label="Positive class ratio"),
-        Line2D([], [], color="firebrick", linestyle="--", linewidth=2, label="TabICL (supervised)"),
-    ]
-    # row 1: layers (+ padding), row 2: probes and reference lines
-    first += [Patch(visible=False, label="")] * (len(second) - len(first))
-    handles = [h for pair in zip(first, second) for h in pair]
-    legend = fig.legend(handles=handles, loc="center", bbox_to_anchor=(0.5, 1.04),
-                        ncol=len(second), fontsize=legend_fs, frameon=True, fancybox=False,
-                        title="GNN layer in POME (inductive mode)", title_fontsize=legend_fs + 1)
-    fig.savefig(OUT, bbox_inches="tight", bbox_extra_artists=[legend])
-    fig.savefig(OUT.with_suffix(".png"), bbox_inches="tight", bbox_extra_artists=[legend], dpi=200)
-    print(f"wrote {OUT.relative_to(PROJECT_ROOT)} (+ .png)")
+    for probe in PROBES:
+        plot_probe(df, tests, wins, layers, probe)
 
     with pd.option_context("display.width", 200, "display.max_rows", None):
         print(pd.DataFrame(wins).rename_axis("layer").to_string())

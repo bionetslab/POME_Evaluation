@@ -159,6 +159,6 @@ patched GraphSAGE imputations bit for bit (checked on one file per dataset).
   `--dims 16 32 64 --runs 5`), then `scripts/merge_tuned_epochs.py --output-dir output/inductive_pome_{gcn,sage}`,
   `scripts/linear_probe_inductive_embeddings.py --methods pome --emb-root output/inductive_pome_{gcn,sage}
   --probe {logreg,mlp} --output output/linear_probing/layer_type/inductive_{probe}_probing_results_{gcn,sage}.csv`
-  and `container/run.sh scripts/plot_ablation_layer_type_inductive.py` -> `output/inductive_ablation_layer_type.pdf`
+  and `container/run.sh scripts/plot_ablation_layer_type_inductive.py` -> `output/inductive_ablation_layer_type_{logreg,mlp}.pdf`
   (+ `_tests`, `_summary`, `_epochs.csv`). GAT and GCN are about equal; GraphSAGE is clearly worse, hence
   GAT stays the default without imputation.
