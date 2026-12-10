@@ -19,6 +19,14 @@ across processes otherwise); `submit.sh` runs with `--export=NONE`, so environme
 passed with `sbatch --export=...`. MIMIC data are licensed and gitignored; MIMIC steps are skipped if
 its files are absent.
 
+**GNN layer.** Since 2026-12-10 POME's imputation mode uses GraphSAGE layers by default
+(`Embedder(enable_imputation=True)` with `layer_type=None`), embeddings without imputation keep GAT
+(see section 5 for the layer-type ablations behind this choice). The MCAR/MAR/MNAR figures of section 4
+show POME with GraphSAGE (`imputed_*_pome_sage`). The supplementary MCAR analyses (binning x dimension
+grid, embedding size, 250/500/1000 epochs, per-epoch snapshots, ablations, resource benchmark) were run
+with GAT, POME's imputation default until then; their commands pin `--layer-type GAT` /
+`layer_type="GAT"` and write to the `imputed_*_pome` directories.
+
 ## 1. Masks
 
 ```bash
@@ -42,10 +50,11 @@ container/run.sh scripts/generate_simulated_missingness.py      # CPU, ~7 min, a
 
 | What | Command | Output dir (per label) |
 |---|---|---|
-| Main setting, all tools, MCAR/MAR/MNAR | `container/submit_imputation_mechanisms.sh` (9 POME z/15/d32 jobs, baselines, HI-VAE, 9 TabImpute, 5 TabICL) | see below |
-| POME d = 16, 64 (main setting) | `PARTS=pome DIMS="16 64" container/submit_imputation_mechanisms.sh` | `pome_based/{label}/imputed_z_15_{dim}_pome` |
-| POME binning x dimension grid (MCAR) | `DISCS=z BINS="7 11" container/submit_imputation_grid.sh` and `DISCS=nonlinear container/submit_imputation_grid.sh` (the z/15 cells come from the row above) | `pome_based/{DATASET}_mcar/imputed_{disc}_{bins}_{dim}_pome` |
-| POME with 250/500/1000 epochs (MCAR) | per dataset and N: `sbatch --export=PYTHONHASHSEED=0 container/submit.sh src/pome_evaluation/impute_graph_based.py --datasets $DS --discretizations z --bins 15 --dims 64 --epochs $N --output-suffix _pome_e$N` | `.../imputed_z_15_64_pome_e$N` |
+| Main setting, all tools, MCAR/MAR/MNAR | `container/submit_imputation_mechanisms.sh` (9 POME z/15/d32 jobs with POME's default GraphSAGE layer, baselines, HI-VAE, 9 TabImpute, 5 TabICL) | see below |
+| POME d = 16, 64 (main setting) | `PARTS=pome DIMS="16 64" container/submit_imputation_mechanisms.sh` | `pome_based/{label}/imputed_z_15_{dim}_pome_sage` |
+| POME with GAT, d = 16/32/64 (former default, `data/imputation_mechanisms_results_gat.csv`) | per dataset x mechanism: `sbatch --export=PYTHONHASHSEED=0 container/submit.sh src/pome_evaluation/impute_graph_based.py --datasets $DS --mechanisms $M --discretizations z --bins 15 --dims 16 32 64 --layer-type GAT` | `pome_based/{label}/imputed_z_15_{dim}_pome` |
+| POME binning x dimension grid (MCAR, GAT) | `DISCS=z BINS="7 11" container/submit_imputation_grid.sh` and `DISCS=nonlinear container/submit_imputation_grid.sh` (the z/15 cells come from the GAT row above) | `pome_based/{DATASET}_mcar/imputed_{disc}_{bins}_{dim}_pome` |
+| POME with 250/500/1000 epochs (MCAR, GAT) | per dataset and N: `sbatch --export=PYTHONHASHSEED=0 container/submit.sh src/pome_evaluation/impute_graph_based.py --datasets $DS --discretizations z --bins 15 --dims 64 --epochs $N --output-suffix _pome_e$N --layer-type GAT` | `.../imputed_z_15_64_pome_e$N` |
 | POME per-epoch snapshots (MCAR) | per dataset: `sbatch --export=PYTHONHASHSEED=0 container/submit.sh scripts/generate_imputation_epoch_results.py --datasets $ds` (lowercase: hancock, luad, mimic) | `data/{DATASET}_imputation_per_epoch_pome.csv` |
 | POME ablations (MCAR) | once `container/prepare_pome_patch.sh pome_imputation_ablations` (POME + `patches/pome_imputation_ablations.patch` -> `build/pome_imputation_ablations`), then per dataset x variant with `POME_REPO` = that copy, see the docstring of `scripts/generate_imputation_ablation_runs.py` | `.../imputed_z_15_64_abl_{variant}` |
 
@@ -70,14 +79,18 @@ Notes:
   `$(ws_find pome_eval)/models/tabicl/`, since compute nodes cannot download. About 45 s per file for
   HANCOCK, 55 s for TCGA-LUAD and 2 min for MIMIC on an H200, hence one job each for HANCOCK and
   TCGA-LUAD and one per mechanism for MIMIC.
-- Do not run `submit_imputation_grid.sh` and `submit_imputation_mechanisms.sh` for the same cell at
-  the same time (both write the z/15 MCAR directories).
+- `submit_imputation_grid.sh` (GAT) and the GAT row above both write the z/15 MCAR `_pome`
+  directories; do not run them for the same cell at the same time.
 
 ## 3. Scores
 
 ```bash
-# MCAR/MAR/MNAR, all tools incl. Mean/Mode -> data/imputation_mechanisms_results.csv (+ coverage table)
+# MCAR/MAR/MNAR, all tools incl. Mean/Mode -> data/imputation_mechanisms_results.csv (+ coverage table);
+# POME = GraphSAGE (imputed_*_pome_sage)
 container/run.sh scripts/generate_mechanism_imputation_results.py --dims 16 32 64
+# same with POME = GAT (former default)
+container/run.sh scripts/generate_mechanism_imputation_results.py --dims 16 32 64 \
+    --pome-suffix _pome --out data/imputation_mechanisms_results_gat.csv
 
 # MCAR, one table per (dataset, discretization, bins) with the competitors and all POME dims
 container/run.sh scripts/generate_imputation_results.py --overwrite            # -> data/{DATASET}_imputation_{disc}_bins_{bins}_pome.csv
@@ -122,3 +135,29 @@ The figure scripts recompute their rank tables on every run. The mechanism figur
 bit-for-bit (the continuous regression head drifts most at ratio 0.01, where a run holds out only
 ~50 continuous entries); `acc_cat` is stable to ~0.002. Do not read small per-run MAE differences
 between reruns as a real effect.
+
+## 5. GNN layer type (GAT, GCN, GraphSAGE)
+
+Three ablations compare POME's GNN layer: GAT, GCN and GraphSAGE (PyG defaults; GraphSAGE with mean
+aggregation and a root weight), all other settings unchanged. They were run with the patched POME of
+`container/prepare_pome_patch.sh pome_imputation_ablations` (`POME_REPO=$PWD/build/pome_imputation_ablations`);
+POME's `layer_type` option has the same layer code, and its new imputation default reproduces the
+patched GraphSAGE imputations bit for bit (checked on one file per dataset).
+
+- **Imputation (MCAR/MAR/MNAR, d = 16/32/64):** GraphSAGE beats GAT on categorical balanced accuracy
+  (+0.001 to +0.014, growing with d, every mechanism) at equal nMAE, hence the new imputation default.
+  The section 4 figures show GraphSAGE; the GAT table is `data/imputation_mechanisms_results_gat.csv`
+  (redraw with `--results` and `--out-dir`). The MCAR d = 64 layer comparison with the per-ratio
+  tests is `scripts/plot_ablation_layer_type.py` (section 4, ablations).
+- **Clustering (Silhouette, Davies-Bouldin, co-clustering entropy):** embeddings with
+  `scripts/generate_embeddings.py --layer-type {GCN,SAGE}` (-> `data/embeddings_pome_{gcn,sage}`), figure
+  `container/run.sh scripts/plot_ablation_layer_type_clustering.py` -> `output/clustering_ablation_layer_type.pdf`
+  (+ `_tests.csv`, `output/clustering_ablations/`). The layers are about equal.
+- **Inductive mode (8 probing targets):** `scripts/generate_inductive_embeddings.py --methods pome
+  --layer-type {GCN,SAGE}` (-> `output/inductive_pome_{gcn,sage}`; one GPU job per dataset x layer with
+  `--dims 16 32 64 --runs 5`), then `scripts/merge_tuned_epochs.py --output-dir output/inductive_pome_{gcn,sage}`,
+  `scripts/linear_probe_inductive_embeddings.py --methods pome --emb-root output/inductive_pome_{gcn,sage}
+  --probe {logreg,mlp} --output output/linear_probing/layer_type/inductive_{probe}_probing_results_{gcn,sage}.csv`
+  and `container/run.sh scripts/plot_ablation_layer_type_inductive.py` -> `output/inductive_ablation_layer_type.pdf`
+  (+ `_tests`, `_summary`, `_epochs.csv`). GAT and GCN are about equal; GraphSAGE is clearly worse, hence
+  GAT stays the default without imputation.

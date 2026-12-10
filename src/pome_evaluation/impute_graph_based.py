@@ -24,6 +24,13 @@ otherwise), e.g. one GPU job per dataset x mechanism in the main setting:
 
     sbatch --export=PYTHONHASHSEED=0 container/submit.sh src/pome_evaluation/impute_graph_based.py \
         --datasets HANCOCK --mechanisms mar --discretizations z --bins 15 --dims 32
+
+GNN layer: POME's imputation default is GraphSAGE (``layer_type=None`` with
+``enable_imputation=True``), written to ``imputed_*_pome_sage``. ``--layer-type GAT`` gives the former
+default, written to ``imputed_*_pome`` (the GAT results of the earlier runs keep that name), and
+``--layer-type GCN`` writes ``_pome_gcn``. The published SAGE runs used the patched POME of
+``container/prepare_pome_patch.sh pome_imputation_ablations`` (``--layer-type SAGE``); POME's new
+default reproduces them bit for bit.
 """
 import argparse
 import os
@@ -120,6 +127,15 @@ def impute_graph_based(input_directory: str,
         del embedder
 
 
+def layer_type_kwargs(layer_type: str | None) -> dict:
+    """Embedder options for a GNN layer type; None keeps POME's default (SAGE for imputation)."""
+    if layer_type is None:
+        return {}
+    if os.environ.get("PYTHONHASHSEED") in (None, "random"):
+        raise SystemExit("Set PYTHONHASHSEED=0 (POME fits differ across processes otherwise).")
+    return {"layer_type": layer_type}
+
+
 def main():
     """Run the POME imputation grid, scoped by CLI flags.
 
@@ -150,10 +166,17 @@ def main():
     parser.add_argument("--seed", type=int, default=42,
                         help="per-file seed: every file is fitted after make_deterministic(seed), so "
                              "jobs split over datasets/mechanisms/cells reproduce (default: 42)")
-    parser.add_argument("--output-suffix", default="_pome",
-                        help="appended to imputed_{disc}_{bins}_{dim} (default: _pome; "
+    parser.add_argument("--output-suffix", default=None,
+                        help="appended to imputed_{disc}_{bins}_{dim} (default: _pome_sage for "
+                             "POME's default layer and SAGE, _pome for GAT, _pome_gcn for GCN; "
                              "_pome_e{N} for the training-epoch comparison)")
+    parser.add_argument("--layer-type", default=None, choices=["GAT", "GCN", "SAGE"],
+                        help="GNN layer (default: POME's imputation default, SAGE)")
     args = parser.parse_args()
+    embedder_kwargs = layer_type_kwargs(args.layer_type)
+    if args.output_suffix is None:
+        layer = args.layer_type or "SAGE"
+        args.output_suffix = "_pome" if layer == "GAT" else f"_pome_{layer.lower()}"
 
     informative_na = []
     print(f"Datasets: {args.datasets} | discretizations: {args.discretizations} "
@@ -186,6 +209,7 @@ def main():
                         num_dimensions=dim,
                         num_bins=bin_count,
                         discretization_type=discretization,
+                        embedder_kwargs=embedder_kwargs,
                         seed=seed,
                     )
         print(f"Finished {dataset} imputation!")

@@ -105,8 +105,9 @@ def main():
     p.add_argument("--dims", nargs="+", type=int, default=[32], help="POME dims (default 32)")
     p.add_argument("--bins", type=int, default=15)
     p.add_argument("--discretization", default="z", choices=["z", "nonlinear"])
-    p.add_argument("--pome-suffix", default="_pome",
-                   help="POME output-dir suffix (impute_graph_based.py --output-suffix)")
+    p.add_argument("--pome-suffix", default="_pome_sage",
+                   help="POME output-dir suffix (impute_graph_based.py --output-suffix; default "
+                        "_pome_sage = POME's GraphSAGE imputation default, _pome = GAT)")
     p.add_argument("--out", type=Path, default=OUT_PATH)
     args = p.parse_args()
 

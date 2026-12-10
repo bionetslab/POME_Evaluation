@@ -19,7 +19,7 @@ Outputs: output/training_epochs/{imputation,clustering}_by_epochs.csv and
 Pipeline (N in 250 500 1000; the 2000-epoch results are the default POME runs):
   sbatch --export=PYTHONHASHSEED=0 container/submit.sh src/pome_evaluation/impute_graph_based.py \\
       --discretizations z --bins 15 --dims 64 --datasets $DS --epochs $N \\
-      --output-suffix _pome_e$N                       # MCAR masks (generate_simulated_missingness.py)
+      --output-suffix _pome_e$N --layer-type GAT      # MCAR masks (generate_simulated_missingness.py)
   sbatch container/submit.sh scripts/generate_embeddings.py --dims 16 32 64 --runs 10 \\
       --epochs $N --embeddings-root data/embeddings_pome_e$N
   container/run.sh scripts/generate_imputation_results.py --discretization z --bins 15 \\

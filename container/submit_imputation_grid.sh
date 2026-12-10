@@ -44,7 +44,7 @@ for disc in $DISCS; do
       n=$((n + 1))
       cmd=(sbatch --time="$TIME" --job-name="impute_${disc}_${b}_${dim}" --export=PYTHONHASHSEED=0
            "$SUBMIT" "${stage_args[@]}" "$SCRIPT"
-           --discretizations "$disc" --bins "$b" --dims "$dim" "${ds_args[@]}")
+           --discretizations "$disc" --bins "$b" --dims "$dim" --layer-type GAT "${ds_args[@]}")
       if [[ "$DRY_RUN" == "1" ]]; then
         echo "${cmd[*]}"
       else

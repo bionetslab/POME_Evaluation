@@ -213,6 +213,7 @@ def process_masked_file(label: str, graph_path: Path, epochs_list: list[int],
         discretization_type=discretization,
         na_encoding=na_encoding,
         enable_imputation=True,
+        layer_type="GAT",             # S8 was run with GAT, the imputation default until 2026-12-10
         device=device,
         inductive=False,               # fixed epoch axis, no early stopping
         epoch_callback=epoch_callback,  # lightweight in-memory weight snapshots
