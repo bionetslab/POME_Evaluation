@@ -8,10 +8,8 @@ with zero input), fitted on each of the 10 train splits with 5 seeds (runs 0-4) 
 16/32/64; logistic-regression and MLP probes fitted on the train-split embedding and scored on the
 test split (``scripts/linear_probe_inductive_embeddings.py``). Only the GNN layer differs.
 
-One figure per probe (logistic regression, MLP), each a 3 x 3 mosaic: panel a (identical in both)
-= number of targets (of 8) on which a layer has the strictly best median AP (best over embedding
-sizes; filled bar = logistic regression, empty = MLP); panels b-i = one per target, boxes of the
-test AP over the 10 splits x 5 runs per embedding size and layer for that figure's probe. Stars:
+One figure per probe (logistic regression, MLP), each a 2 x 4 grid with one panel per target
+(a-h): boxes of the test AP over the 10 splits x 5 runs per embedding size and layer for that figure's probe. Stars:
 two-sided Wilcoxon signed-rank tests of each layer vs GAT, paired by (split, run) (n = 50,
 BH-corrected per probe over targets x sizes x layers; non-significant not marked); bracket and
 stars green where GAT (POME) is better, red where the other layer is better. All tests are in the
@@ -71,14 +69,14 @@ RUNS = range(5)
 DIMS = [16, 32, 64]
 OUT = PROJECT_ROOT / "output" / "inductive_ablation_layer_type.pdf"
 PANELS = [  # (dataset, target, panel key, title) as in plot_inductive_linear_probing.py
-    ("mimic", "Aplasia", "b", "MIMIC-IV: Aplasia"),
-    ("mimic", "Neutropenic Fever", "c", "MIMIC-IV: Neutropenic fever"),
-    ("hancock", "Recurrence", "d", "HANCOCK: Recurrence"),
-    ("hancock", "Survival", "e", "HANCOCK: Survival"),
-    ("hancock", "RFS Event", "f", "HANCOCK: Recurrence-free \nsurvival event"),
-    (LUAD, "Disease Free Status", "g", "TCGA-LUAD: Disease-free status"),
-    (LUAD, "DSS Status", "h", "TCGA-LUAD: Disease-specific \nsurvival"),
-    (LUAD, "Progression Free Status", "i", "TCGA-LUAD: Progression-free status"),
+    ("mimic", "Aplasia", "a", "MIMIC-IV: Aplasia"),
+    ("mimic", "Neutropenic Fever", "b", "MIMIC-IV: Neutropenic fever"),
+    ("hancock", "Recurrence", "c", "HANCOCK: Recurrence"),
+    ("hancock", "Survival", "d", "HANCOCK: Survival"),
+    ("hancock", "RFS Event", "e", "HANCOCK: Recurrence-free \nsurvival event"),
+    (LUAD, "Disease Free Status", "f", "TCGA-LUAD: Disease-free \nstatus"),
+    (LUAD, "DSS Status", "g", "TCGA-LUAD: Disease-specific \nsurvival"),
+    (LUAD, "Progression Free Status", "h", "TCGA-LUAD: Progression-free \nstatus"),
 ]
 KEYS = ["dataset", "target", "dim", "split", "run"]
 
@@ -136,38 +134,17 @@ def selected_epochs():
         median_seconds=("seconds", "median"))
 
 
-def plot_probe(df, tests, wins, layers, probe):
-    """One figure for one probe: panel a (wins, both probes) + one box panel per target."""
+def plot_probe(df, tests, layers, probe):
+    """One figure for one probe: one box panel per target (2 x 4)."""
     out = OUT.with_name(f"{OUT.stem}_{probe}.pdf")
-    mosaic = [["a", "b", "c"], ["d", "e", "f"], ["g", "h", "i"]]
-    fig, axes = plt.subplot_mosaic(mosaic, figsize=(16, 12), layout="constrained")
+    mosaic = [["a", "b", "c", "d"], ["e", "f", "g", "h"]]
+    fig, axes = plt.subplot_mosaic(mosaic, figsize=(21, 9.5), layout="constrained")
     offset = transforms.ScaledTranslation(-36 / 72, 27 / 72, fig.dpi_scale_trans)
     label_fs, title_fs, tick_fs, legend_fs = 20, 20, 16, 16
 
     def panel_label(ax, key):
         ax.text(0.0, 1.0, key, transform=ax.transAxes + offset, fontsize=label_fs,
                 fontweight="bold")
-
-    ax = axes["a"]
-    x = np.arange(len(layers))
-    bw = 0.4
-    for i, pr in enumerate(PROBES):
-        colors = [COLORS[lay] for lay in layers]
-        ax.bar(x + (i - 0.5) * bw, [wins[pr][lay] for lay in layers], width=bw * 0.9,
-               color=colors if pr == "logreg" else "white", edgecolor=colors, linewidth=2)
-    ax.set_xticks(x)
-    ax.set_xticklabels([LAYERS[lay] for lay in layers], fontsize=tick_fs - 2, rotation=30,
-                       ha="right", rotation_mode="anchor")
-    ax.set_ylabel("Number of targets with \nbest median score", fontsize=label_fs)
-    ax.tick_params(axis="y", labelsize=tick_fs)
-    ax.yaxis.get_major_locator().set_params(integer=True)
-    ax.set_ylim(0, max(max(w.values()) for w in wins.values()) + 2)
-    ax.set_title("Results aggregated over \ntargets and embedding sizes", fontsize=title_fs)
-    ax.legend(handles=[Patch(facecolor="dimgray", edgecolor="dimgray", label=PROBES["logreg"]),
-                       Patch(facecolor="white", edgecolor="dimgray", linewidth=2,
-                             label=PROBES["mlp"])],
-              loc="upper right", fontsize=tick_fs - 3, frameon=False)
-    panel_label(ax, "a")
 
     sub = df[df["probe"] == probe]
     res_all = tests[tests["probe"] == probe]
@@ -190,7 +167,7 @@ def plot_probe(df, tests, wins, layers, probe):
         annot.set_pvalues(res["q_bh"].tolist())
         annot.annotate()
         ax.set_xlabel("Embedding size", fontsize=label_fs)
-        ax.set_ylabel("Average precision" if key in {"b", "d", "g"} else "",
+        ax.set_ylabel("Average precision" if key in {"a", "e"} else "",
                       fontsize=label_fs - 2)
         ax.tick_params(axis="both", labelsize=tick_fs)
         ax.set_title(title, fontsize=title_fs)
@@ -221,7 +198,7 @@ def main():
     if epochs is not None:
         epochs.reset_index().to_csv(OUT.with_name(OUT.stem + "_epochs.csv"), index=False)
 
-    # panel a: targets on which a layer has the strictly best best-over-dims median AP
+    # targets on which a layer has the strictly best best-over-dims median AP (console only)
     wins = {}
     for probe in PROBES:
         best = med[probe].groupby(["dataset", "target", "layer"]).max().unstack("layer")[layers]
@@ -231,7 +208,7 @@ def main():
         wins[probe] = {lay: int((winners[lay] & unique).sum()) for lay in layers}
 
     for probe in PROBES:
-        plot_probe(df, tests, wins, layers, probe)
+        plot_probe(df, tests, layers, probe)
 
     with pd.option_context("display.width", 200, "display.max_rows", None):
         print(pd.DataFrame(wins).rename_axis("layer").to_string())
