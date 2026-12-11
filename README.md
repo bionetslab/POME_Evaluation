@@ -287,19 +287,23 @@ container/run.sh scripts/analyze_inductive_epoch_probes.py
 
 ### Supplement resource benchmark (Fig. S7)
 
-Runtime and peak GPU/host memory of POME (defaults, 2000 epochs, d = 32, imputation included) on
-simulated mixed-type data over samples {1k ... 50k} x variables {10 ... 400}, both on one H200 and
-on 48 CPU cores, plus a 50 % missingness slice on the H200, 3 seeds each:
+Runtime and peak GPU/host memory of POME in embedding mode (defaults, `enable_imputation=False`,
+i.e. GAT, 2000 epochs, d = 32) on simulated mixed-type data over samples {1k ... 50k} x variables
+{10 ... 400}, for both `Embedder(efficient="runtime")` (default, all negatives precomputed) and
+`efficient="memory"` (negatives drawn per epoch) on one H200, `"runtime"` on 48 CPU cores, plus a
+50 % missingness slice on the H200 in both modes, 3 seeds each:
 ```bash
-container/submit_resource_benchmark.sh                        # one job per config and seed
-python3 scripts/record_killed_resource_runs.py --since 2026-12-03   # rows for jobs killed at the host-RAM limit
+container/submit_resource_benchmark.sh                        # one job per config, mode and seed -> runs_emb/
+python3 scripts/record_killed_resource_runs.py --since 2026-12-10   # rows for jobs killed at the host-RAM limit
 container/run.sh scripts/plot_supplement_resource_benchmark.py   # -> output/resource_benchmark/resource_benchmark.pdf
 ```
 CPU jobs (48 cores) are limited to 93.6 GB host RAM; Slurm kills the larger ones before they can write
 a result, so `record_killed_resource_runs.py` records them from `sacct` as `host_oom`.
-The figure shows embedding time and GPU memory on the H200 grid, embedding time on the CPU grid and
-GPU memory vs. observed entries; host RAM and imputation times are in
-`output/resource_benchmark/resource_benchmark_summary.csv`.
+The figure (3 x 2) shows GPU embedding time and GPU memory for `"runtime"` (a, b) and `"memory"`
+(c, d) on shared colour scales, CPU embedding time (e) and GPU memory vs. observed entries with one
+linear fit per mode (f); host RAM is in `output/resource_benchmark/resource_benchmark_summary.csv`.
+The earlier variant with imputation included (`IMPUTE=1 container/submit_resource_benchmark.sh`,
+SAGE, `runs/`; GAT in `runs_gat/`) is plotted with `--run-dir output/resource_benchmark/runs`.
 
 ### Supplement imputation across epochs
 
