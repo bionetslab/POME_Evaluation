@@ -46,10 +46,14 @@ processes with a fixed hash seed.
 
 All POME scripts use POME's own defaults (current `main` of the POME repository). The sample and
 value encodings are fixed at their spectral initialization, and only the variable encodings `e_j`
-are learned, anchored to their initialization. Numeric imputation uses the learned `e_j`.
+are learned, anchored to their initialization. Numeric imputation uses the learned `e_j`. The
+encoder uses GraphSAGE layers, except in inductive mode (`inductive=True`), which uses GAT
+(since 2026-12-11; imputation since 2026-12-10). The negatives of the link-prediction loss are
+drawn epoch by epoch from a compact pool, POME's only implementation since 2026-12-11 (formerly
+`efficient="memory"`): CPU fits equal those of earlier POME versions, while GPU fits differ.
 
 POME results carry the tag `_pome` and are the scripts' default output locations, e.g.
-`data/embeddings_pome` and `imputed_*_pome`. The inductive analyses (early stopping on the smoothed
+`data/embeddings_pome` and `imputed_*_pome_sage`. The inductive analyses (early stopping on the smoothed
 held-out link AUC) write their embeddings to `output/inductive_pome`. The published results
 (untagged files) were made with an earlier POME and are never overwritten. To regenerate them,
 check out the tag `pre-pome-1.4` of this repo and install POME at commit `fac3b24`.
@@ -299,7 +303,9 @@ The imputation ablations are run by `scripts/generate_imputation_ablation_runs.p
 `container/prepare_pome_patch.sh pome_imputation_ablations`), scored with
 `generate_imputation_results.py --discretization z --bins 15 --dims 64 --pome-suffix _abl_{variant}`
 and drawn by `scripts/plot_ablation_*.py` (see their docstrings). The clustering and inductive
-layer-type ablations read `data/embeddings_pome_{gcn,sage}` and `output/inductive_pome_{gcn,sage}`.
+layer-type ablations use POME's `layer_type` option (`--layer-type` of `generate_embeddings.py` and
+`generate_inductive_embeddings.py`) and read `data/embeddings_pome_{gcn,gat}` (POME: SAGE) and
+`output/inductive_pome_{gcn,sage}` (POME: GAT).
 
 ### Supplement unseen-sample initialization
 `scripts/evaluate_inductive_init.py` (GPU part per dataset, then `--summarize` for the summary
@@ -326,20 +332,21 @@ container/run.sh scripts/analyze_inductive_epoch_probes.py
 ### Supplement resource benchmark (Fig. S7)
 
 Runtime and peak GPU/host memory of POME in embedding mode (defaults, `enable_imputation=False`,
-i.e. GAT, 2000 epochs, d = 32) on simulated mixed-type data over samples {1k ... 50k} x variables
-{10 ... 400}, for both `Embedder(efficient="runtime")` (default, all negatives precomputed) and
-`efficient="memory"` (negatives drawn per epoch) on one H200, `"runtime"` on 48 CPU cores, plus a
-50 % missingness slice on the H200 in both modes, 3 seeds each:
+i.e. GraphSAGE, 2000 epochs, d = 32) on simulated mixed-type data over samples {1k ... 50k} x
+variables {10 ... 400} on one H200 and on 48 CPU cores, plus a 50 % missingness slice on the H200,
+3 seeds each:
 ```bash
-container/submit_resource_benchmark.sh                        # one job per config, mode and seed -> runs_emb/
-python3 scripts/record_killed_resource_runs.py --since 2026-12-10   # rows for jobs killed at the host-RAM limit
+container/submit_resource_benchmark.sh                        # one job per config and seed -> runs_emb/
+python3 scripts/record_killed_resource_runs.py --since <submission date>   # rows for jobs killed at the host-RAM limit
 container/run.sh scripts/plot_supplement_resource_benchmark.py   # -> output/resource_benchmark/resource_benchmark.pdf
 ```
 CPU jobs (48 cores) are limited to 93.6 GB host RAM; Slurm kills the larger ones before they can write
-a result, so `record_killed_resource_runs.py` records them from `sacct` as `host_oom`.
-The figure (3 x 2) shows GPU embedding time and GPU memory for `"runtime"` (a, b) and `"memory"`
-(c, d) on shared colour scales, CPU embedding time (e) and GPU memory vs. observed entries with one
-linear fit per mode (f); host RAM is in `output/resource_benchmark/resource_benchmark_summary.csv`.
+a result, so `record_killed_resource_runs.py` records them from `sacct` as `host_oom`. Results of an
+earlier run must be removed from `runs_emb/` before a rerun: the submit script skips configurations
+that already have a result, and the plot script refuses runs of POME's former `efficient` option.
+The figure (2 x 2) shows GPU embedding time (a) and GPU memory (b), CPU embedding time (c, same
+colour scale as a) and GPU memory vs. observed entries with a linear fit (d); host RAM is in
+`output/resource_benchmark/resource_benchmark_summary.csv`.
 
 ### Supplement imputation across epochs
 

@@ -8,8 +8,10 @@ in state OUT_OF_MEMORY and writes one row per job with ``status = host_oom`` int
 directory (``rbe_``: embedding mode, runs_emb/; ``rb_``: imputation included, runs/), using the benchmark's file-name scheme, so that the figure can mark these cells as OOM.
 Existing rows are left alone; a configuration that later succeeded keeps its ``ok`` row as well.
 
-Run on the login node (needs sacct, not the container; sacct only filters by state with an end time):
-    python3 scripts/record_killed_resource_runs.py --since 2026-12-03
+Run on the login node (needs sacct, not the container; sacct only filters by state with an end time).
+``--since`` = the submission date of the current benchmark run, so that jobs of earlier runs are not
+recorded again:
+    python3 scripts/record_killed_resource_runs.py --since 2026-12-11
 """
 import argparse
 import csv
@@ -17,9 +19,8 @@ import re
 import subprocess
 from pathlib import Path
 
-PARTS = {"gpu": ("cuda", 0.2, "runtime"), "cpu": ("cpu", 0.2, "runtime"), "missing": ("cuda", 0.5, "runtime"),
-         "gpu_mem": ("cuda", 0.2, "memory"), "missing_mem": ("cuda", 0.5, "memory")}
-NAME = re.compile(r"^(rbe?)_(gpu_mem|missing_mem|gpu|cpu|missing)_n(\d+)_p(\d+)_s(\d+)$")
+PARTS = {"gpu": ("cuda", 0.2), "cpu": ("cpu", 0.2), "missing": ("cuda", 0.5)}
+NAME = re.compile(r"^(rbe?)_(gpu|cpu|missing)_n(\d+)_p(\d+)_s(\d+)$")
 OUT_DIRS = {"rb": Path("output/resource_benchmark/runs"), "rbe": Path("output/resource_benchmark/runs_emb")}
 
 
@@ -41,15 +42,15 @@ def main():
             continue
         prefix, part = m.group(1), m.group(2)
         n, p, seed = int(m.group(3)), int(m.group(4)), int(m.group(5))
-        device, missing, efficient = PARTS[part]
+        device, missing = PARTS[part]
         impute = prefix == "rb"
         out_dir = OUT_DIRS[prefix]
         path = out_dir / (f"n{n}_p{p}_m{missing}_e{args.epochs}_d{args.dim}_{'imp' if impute else 'emb'}"
-                          f"_{device}{'_mem' if efficient == 'memory' else ''}_capNone_s{seed}_{job}.csv")
+                          f"_{device}_capNone_s{seed}_{job}.csv")
         if path.exists():
             continue
         row = dict(samples=n, variables=p, missing=missing, epochs=args.epochs, dim=args.dim,
-                   impute=impute, gpu_cap_gb="", seed=seed, efficient=efficient, device=device, host=node, slurm_job=job,
+                   impute=impute, gpu_cap_gb="", seed=seed, device=device, host=node, slurm_job=job,
                    status="host_oom",
                    error=f"killed by Slurm: {state}, job memory limit {reqmem}, after {elapsed}")
         out_dir.mkdir(parents=True, exist_ok=True)

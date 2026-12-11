@@ -2,7 +2,7 @@
 
 Simulates a mixed-type table with ``--samples`` samples and ``--variables`` variables (half numeric,
 half categorical with 2-5 levels, latent-factor structure, MCAR missingness ``--missing``), fits
-POME on it with its defaults (plus the given epochs, embedding size and ``--efficient`` mode) and,
+POME on it with its defaults (plus the given epochs and embedding size) and,
 with ``--impute``, imputes all missing entries (without it, POME's embedding mode,
 ``enable_imputation=False``). Records, per pipeline stage, wall time, peak host RAM (RSS) and peak GPU memory (torch
 allocator: allocated and reserved). One configuration per process, so the peaks are not polluted
@@ -130,8 +130,6 @@ def main():
     p.add_argument("--dim", type=int, default=32)
     p.add_argument("--impute", action="store_true",
                    help="enable_imputation=True and impute all NAs (default: embedding mode only)")
-    p.add_argument("--efficient", choices=["runtime", "memory"], default="runtime",
-                   help="Embedder(efficient=...): precomputed negatives vs. per-epoch sampling")
     p.add_argument("--gpu-mem-gb", type=float, default=None)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--device", choices=["cuda", "cpu"], default=None,
@@ -155,7 +153,7 @@ def main():
 
     row = dict(samples=args.samples, variables=args.variables, missing=args.missing,
                epochs=args.epochs, dim=args.dim, impute=args.impute, gpu_cap_gb=args.gpu_mem_gb,
-               seed=args.seed, efficient=args.efficient, device=device, threads=torch.get_num_threads(),
+               seed=args.seed, device=device, threads=torch.get_num_threads(),
                alloc_conf=os.environ.get("PYTORCH_CUDA_ALLOC_CONF", ""), host=socket.gethostname(),
                gpu=torch.cuda.get_device_name(0) if cuda else "", gpu_total_gb=round(gpu_total, 1),
                torch=torch.__version__, slurm_job=os.environ.get("SLURM_JOB_ID", ""))
@@ -170,8 +168,7 @@ def main():
     status = "ok"
     try:
         emb = Embedder(epochs=args.epochs, na_encoding=NA, embedding_dimension=args.dim,
-                       device=device, enable_imputation=args.impute,
-                       efficient=args.efficient)
+                       device=device, enable_imputation=args.impute)
         row["layer"] = emb._encoder_layer()
         emb.fit(df)
         emb.get_embeddings()
@@ -200,7 +197,6 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     name = (f"n{args.samples}_p{args.variables}_m{args.missing}_e{args.epochs}_d{args.dim}"
             f"_{'imp' if args.impute else 'emb'}_{device}"
-            f"{'_mem' if args.efficient == 'memory' else ''}"
             f"{'_xseg' if 'expandable' in os.environ.get('PYTORCH_CUDA_ALLOC_CONF', '') else ''}"
             f"_cap{args.gpu_mem_gb}_s{args.seed}_{row['slurm_job'] or os.getpid()}.csv")
     pd.DataFrame([row]).to_csv(out / name, index=False)

@@ -122,13 +122,12 @@ for you.
 Existing outputs are skipped unless ``--overwrite`` is passed, so the script is
 resumable.
 
-Layer-type ablation (``--layer-type GCN|SAGE``): POME with its GAT layers replaced, everything
-else (inductive defaults, early stopping, zero-input transform of the test samples) unchanged;
-writes to ``output/inductive_pome_{gcn,sage}`` unless ``--output-dir`` is given. Uses POME's
-``layer_type`` option and needs ``PYTHONHASHSEED=0``; the published runs used the patched copy of
-``container/prepare_pome_patch.sh pome_imputation_ablations`` (same layer code), e.g.
+Layer-type ablation (``--layer-type GCN|SAGE``): POME with its GAT layers (POME's layer in
+inductive mode) replaced, everything else (inductive defaults, early stopping, zero-input
+transform of the test samples) unchanged; writes to ``output/inductive_pome_{gcn,sage}`` unless
+``--output-dir`` is given. Uses POME's ``layer_type`` option and needs ``PYTHONHASHSEED=0``, e.g.
 
-    sbatch --export=PYTHONHASHSEED=0,POME_REPO=$PWD/build/pome_imputation_ablations \
+    sbatch --export=PYTHONHASHSEED=0 \
         container/submit.sh scripts/generate_inductive_embeddings.py --methods pome \
         --datasets hancock --dims 16 32 64 --runs 5 --layer-type SAGE --log-tag sage_hancock
 """
@@ -521,9 +520,10 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, default=None,
                         help="output root (default: output/inductive_pome for POME, "
                              "output/inductive for UMAP)")
-    parser.add_argument("--layer-type", default="GAT", choices=["GAT", "GCN", "SAGE"],
-                        help="POME GNN layer (default: GAT = POME's default without imputation; "
-                             "GCN/SAGE default to output/inductive_pome_{gcn,sage})")
+    parser.add_argument("--layer-type", default=None, choices=["GCN", "SAGE"],
+                        help="layer-type ablation: replace POME's inductive layer (GAT) by GCN or "
+                             "SAGE, written to output/inductive_pome_{gcn,sage} (default: POME's "
+                             "own layer)")
     parser.add_argument("--overwrite", action="store_true",
                         help="recompute and overwrite existing embedding files")
     parser.add_argument("--dry-run", action="store_true",
@@ -532,7 +532,7 @@ def main() -> None:
 
     pome_kwargs = {}
     pome_default_root = DEFAULT_POME_OUTPUT_ROOT
-    if args.layer_type != "GAT":
+    if args.layer_type is not None:
         if args.methods != ["pome"]:
             raise SystemExit("--layer-type applies to POME only: pass --methods pome")
         import os
@@ -561,7 +561,7 @@ def main() -> None:
     if "pome" in args.methods:
         print(f"POME: inductive mode, early stopping within budget epochs={args.epochs or 2000} "
               f"bins={args.bins} discretization={args.discretization} "
-              f"device={device} layer={args.layer_type}")
+              f"device={device} layer={args.layer_type or 'POME default (GAT)'}")
 
     plan = []  # (method, dataset, mode, [split_ids])
     for method in args.methods:

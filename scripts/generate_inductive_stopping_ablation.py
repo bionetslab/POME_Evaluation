@@ -14,16 +14,17 @@ on all training samples (``Embedder(inductive=True, epochs=E)``, cosine lr over 
   emb_e{E}.npz     the train (transductive) / test (inductive) embeddings of each fit, for the
                    cross-match in-distribution test (``evaluate_inductive_stopping_ood.py``)
 
-With ``--cv-trace`` it additionally records cv_trace.csv, the label-free signals of the former
-sample-holdout CV (RankMe gap, held-out link loss / AUC; 3 folds, constant lr, every 10 epochs)
-over 2000 epochs, for the stopping-criterion analyses. That needs ``Embedder.cv_trace``
-from ``patches/pome_inductive_stopping.patch`` (build: ``container/prepare_pome_patch.sh
-pome_inductive_stopping``, then POME_REPO=build/pome_inductive_stopping), whose fixed-epoch fits are bit-identical to POME
-main (checked on LUAD split 0, d32).
+With ``--cv-trace`` it additionally records cv_trace.csv, the label-free signals of POME's
+sample-holdout CV (held-out link AUC as used by POME's early stopping, held-out link loss, RankMe
+gap; the folds of ``inductive=True``, constant lr, every 10 epochs) over 2000 epochs without
+stopping, for the stopping-criterion analyses. That needs ``Embedder.cv_trace`` from
+``patches/pome_inductive_stopping.patch`` (build: ``container/prepare_pome_patch.sh
+pome_inductive_stopping``, then POME_REPO=build/pome_inductive_stopping); the patch only adds
+code, so its fits are bit-identical to POME main.
 
 Run with PYTHONHASHSEED=0 (POME fits differ across processes otherwise):
 
-    sbatch --export=POME_REPO=$HOME/Projects/POME.git,PYTHONHASHSEED=0 \\
+    sbatch --export=POME_REPO=$PWD/build/pome_inductive_stopping,PYTHONHASHSEED=0 \\
         container/submit.sh scripts/generate_inductive_stopping_ablation.py --datasets hancock
 CPU smoke test:
     APPTAINERENV_PYTHONHASHSEED=0 container/run.sh scripts/generate_inductive_stopping_ablation.py \\
@@ -98,7 +99,7 @@ def run_one(dataset, split, dim, targets, args, device):
     if need_trace:
         make_deterministic(args.seed)
         with contextlib.redirect_stdout(io.StringIO()):  # POME prints the loss every 10 epochs
-            trace = embedder(dim, BUDGET, device, stopping_criterion="rankme_gap").cv_trace(train_df)
+            trace = embedder(dim, BUDGET, device).cv_trace(train_df)
         trace.assign(**meta).to_csv(trace_path, index=False)
 
     probes = old[old["epochs"].isin(done)] if old is not None else pd.DataFrame()
@@ -146,17 +147,11 @@ def main() -> None:
 
     import torch
     from pome.gnn_embedding import Embedder
-    has_criterion = "stopping_criterion" in Embedder.__init__.__code__.co_varnames
-    if args.cv_trace and not has_criterion:
+    if args.cv_trace and not hasattr(Embedder, "cv_trace"):
         sys.exit("--cv-trace needs Embedder.cv_trace: build it with container/prepare_pome_patch.sh pome_inductive_stopping and set POME_REPO=build/pome_inductive_stopping")
-    # Fixed-epoch fits: disable the stopping rule of the patched POME (pome_inductive_stopping), or POME main's
-    # CV early stopping (on by default with inductive=True), so each grid fit trains exactly E epochs.
-    if has_criterion:
-        args.fit_kwargs = {"stopping_criterion": "none"}
-    elif "early_stopping" in Embedder.__init__.__code__.co_varnames:
-        args.fit_kwargs = {"early_stopping": False}
-    else:
-        args.fit_kwargs = {}
+    # Fixed-epoch fits: disable POME's CV early stopping (on by default with inductive=True), so
+    # each grid fit trains exactly E epochs.
+    args.fit_kwargs = {"early_stopping": False}
     warnings.filterwarnings("ignore", category=UserWarning, module="torch_geometric")
     warnings.filterwarnings("ignore", category=FutureWarning, module="sklearn")
     device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")

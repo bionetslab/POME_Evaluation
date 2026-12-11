@@ -54,7 +54,7 @@ container/run.sh scripts/generate_simulated_missingness.py      # CPU, ~7 min, a
 | POME d = 16, 64 (main setting) | `PARTS=pome DIMS="16 64" container/submit_imputation_mechanisms.sh` | `pome_based/{label}/imputed_z_15_{dim}_pome_sage` |
 | POME binning x dimension grid (MCAR) | `DISCS=z BINS="7 11" container/submit_imputation_grid.sh` and `DISCS=nonlinear container/submit_imputation_grid.sh` (the z/15 cells come from the main setting) | `pome_based/{DATASET}_mcar/imputed_{disc}_{bins}_{dim}_pome_sage` |
 | POME per-epoch snapshots (MCAR) | per dataset: `sbatch --export=PYTHONHASHSEED=0 container/submit.sh scripts/generate_imputation_epoch_results.py --datasets $ds` (lowercase: hancock, luad, mimic) | `data/{DATASET}_imputation_per_epoch_pome_sage.csv` |
-| POME ablations (MCAR) | once `container/prepare_pome_patch.sh pome_imputation_ablations` (POME + `patches/pome_imputation_ablations.patch` -> `build/pome_imputation_ablations`), then per dataset x variant with `POME_REPO` = that copy, see the docstring of `scripts/generate_imputation_ablation_runs.py` (variants `default` = GAT, `gcn`, `sage` and the `sage_*` variants of ablations 2-4) | `.../imputed_z_15_64_abl_{variant}` |
+| POME ablations (MCAR) | once `container/prepare_pome_patch.sh pome_imputation_ablations` (POME + `patches/pome_imputation_ablations.patch` -> `build/pome_imputation_ablations`), then per dataset x variant with `POME_REPO` = that copy, see the docstring of `scripts/generate_imputation_ablation_runs.py` (variants `sage` = POME, `gcn`, `gat` and the `sage_*` variants of ablations 2-4) | `.../imputed_z_15_64_abl_{variant}` |
 
 Tool outputs: `data/imputation_data/{meanmode,knn,missforest,autocomplete,hivae,tabimpute,tabicl}/{label}/imputed_data/`
 (samples x variables), POME `pome_based/{label}/imputed_*`. Every script skips files that already
@@ -128,17 +128,18 @@ between reruns as a real effect.
 ## 5. GNN layer type (GAT, GCN, GraphSAGE)
 
 Three ablations compare POME's GNN layer: GAT, GCN and GraphSAGE (PyG defaults; GraphSAGE with mean
-aggregation and a root weight), all other settings unchanged. They were run with the patched POME of
-`container/prepare_pome_patch.sh pome_imputation_ablations` (`POME_REPO=$PWD/build/pome_imputation_ablations`);
-POME's `layer_type` option has the same layer code, and its new imputation default reproduces the
-patched GraphSAGE imputations bit for bit (checked on one file per dataset).
+aggregation and a root weight), all other settings unchanged, through POME's `layer_type` option. The
+imputation variants run on the patched POME of `container/prepare_pome_patch.sh pome_imputation_ablations`
+(`POME_REPO=$PWD/build/pome_imputation_ablations`; with default options it equals POME main bit for bit),
+together with ablations 2-4; clustering and inductive use POME main.
 
 - **Imputation (MCAR/MAR/MNAR, d = 16/32/64):** GraphSAGE beats GAT on categorical balanced accuracy
   (+0.001 to +0.014, growing with d, every mechanism) at equal nMAE, hence the new imputation default.
   The section 4 figures show GraphSAGE. The MCAR d = 64 layer comparison with the per-ratio
   tests is `scripts/plot_ablation_layer_type.py` (section 4, ablations).
-- **Clustering (Silhouette, Davies-Bouldin, co-clustering entropy):** embeddings with
-  `scripts/generate_embeddings.py --layer-type {GCN,SAGE}` (-> `data/embeddings_pome_{gcn,sage}`), figure
+- **Clustering (Silhouette, Davies-Bouldin, co-clustering entropy):** POME's own embeddings (GraphSAGE
+  since 2026-12-11, `data/embeddings_pome`) vs. `scripts/generate_embeddings.py --layer-type {GCN,GAT}`
+  (-> `data/embeddings_pome_{gcn,gat}`), figure
   `container/run.sh scripts/plot_ablation_layer_type_clustering.py` -> `output/clustering_ablation_layer_type.pdf`
   (+ `_tests.csv`, `output/clustering_ablations/`). The layers are about equal.
 - **Inductive mode (8 probing targets):** `scripts/generate_inductive_embeddings.py --methods pome
@@ -148,4 +149,4 @@ patched GraphSAGE imputations bit for bit (checked on one file per dataset).
   --probe {logreg,mlp} --output output/linear_probing/layer_type/inductive_{probe}_probing_results_{gcn,sage}.csv`
   and `container/run.sh scripts/plot_ablation_layer_type_inductive.py` -> `output/inductive_ablation_layer_type_{logreg,mlp}.pdf`
   (+ `_tests`, `_summary`, `_epochs.csv`). GAT and GCN are about equal; GraphSAGE is clearly worse, hence
-  GAT stays the default without imputation.
+  GAT stays the layer of the inductive mode.

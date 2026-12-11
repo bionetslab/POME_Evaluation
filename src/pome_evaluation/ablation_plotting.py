@@ -87,7 +87,7 @@ def paired_tests(subset, metric, reference, variants, ratios):
 
 
 def plot_ablation_figure(data, variants, labels, output_path, legend_title,
-                         metrics=("bacc_cat", "nmae_cont"), reference="default", figsize=None):
+                         metrics=("bacc_cat", "nmae_cont"), reference="sage", figsize=None):
     """Draw one ablation figure; returns the per-panel test table (also written as CSV)."""
     order = [reference] + [v for v in variants if v != reference]
     palette = {reference: POME_COLOR}

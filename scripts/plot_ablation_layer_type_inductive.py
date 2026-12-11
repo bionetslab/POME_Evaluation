@@ -20,10 +20,10 @@ Inputs:
             embeddings output/inductive_pome)
   GCN/SAGE  output/linear_probing/layer_type/inductive_{probe}_probing_results_{gcn,sage}.csv
             from embeddings output/inductive_pome_{gcn,sage} of
-              sbatch --export=PYTHONHASHSEED=0,POME_REPO=$PWD/build/pome_imputation_ablations \\
+              sbatch --export=PYTHONHASHSEED=0 \\
                 container/submit.sh scripts/generate_inductive_embeddings.py --methods pome \\
                 --datasets $DS --dims 16 32 64 --runs 5 --layer-type {GCN,SAGE} --log-tag {gcn,sage}_$DS
-            (patched POME: container/prepare_pome_patch.sh pome_imputation_ablations), probed by
+            (POME's layer_type option), probed by
               for L in gcn sage; do for P in logreg mlp; do
                 container/run.sh scripts/linear_probe_inductive_embeddings.py --methods pome \\
                   --emb-root output/inductive_pome_$L --probe $P --jobs 32 \\

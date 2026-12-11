@@ -3,26 +3,23 @@
 
 Reads the one-row CSVs of ``scripts/benchmark_pome_resources.py`` (submitted by
 ``container/submit_resource_benchmark.sh``; POME defaults in embedding mode, i.e.
-``enable_imputation=False`` (GAT layer), 2000 epochs, d = 32, 20 % MCAR missingness unless stated)
-from ``output/resource_benchmark/runs_emb`` and draws, for both ``efficient`` modes of ``Embedder``
-(``"runtime"``: all negative edges precomputed, the default; ``"memory"``: negatives drawn per epoch)
+``enable_imputation=False`` (GraphSAGE layers), 2000 epochs, d = 32, 20 % MCAR missingness unless
+stated) from ``output/resource_benchmark/runs_emb`` and draws
 
-  a, b H200 GPU, efficient="runtime": median embedding time and peak GPU memory per
-       samples x variables cell (median over seeds; "OOM" where the GPU ran out of memory)
-  c, d the same with efficient="memory"
-  e    CPU only (48 cores), efficient="runtime": median embedding time
-  f    peak GPU memory vs. number of observed entries (20 % and 50 % missingness), one linear fit
-       per mode
+  a, b H200 GPU: median embedding time and peak GPU memory per samples x variables cell (median
+       over seeds; "OOM" where the GPU or host ran out of memory)
+  c    CPU only (48 cores): median embedding time, same colour scale as (a)
+  d    peak GPU memory vs. number of observed entries (20 % and 50 % missingness) with a linear fit
 
-a, c and e share one colour scale, as do b and d. Embedding time = ``fit_total_time_s``
-(spectral init, graph construction, training, post-training AUC; minus ``regressor_time_s`` for
-runs with imputation). Peak host RAM (``maxrss_gb``) is reported in the summary CSV but not
-plotted. The simulation of the data is excluded. Peak GPU memory = the largest per-stage peak of
-memory *reserved* by the PyTorch allocator, i.e. what the process holds on the device.
+Embedding time = ``fit_total_time_s`` (spectral init, graph construction, training, post-training
+AUC; minus ``regressor_time_s`` for runs with imputation). Peak host RAM (``maxrss_gb``) is reported
+in the summary CSV but not plotted. The simulation of the data is excluded. Peak GPU memory = the
+largest per-stage peak of memory *reserved* by the PyTorch allocator, i.e. what the process holds
+on the device.
 
 Outputs (output/resource_benchmark/): resource_benchmark.pdf/.png, resource_benchmark_runs.csv
 (all runs, one row each), resource_benchmark_summary.csv (median per configuration) and
-resource_benchmark_fits.csv (coefficients of the memory fits).
+resource_benchmark_fits.csv (coefficients of the memory fit).
 
     container/run.sh scripts/plot_supplement_resource_benchmark.py
 """
@@ -40,7 +37,6 @@ plt.rcParams.update({"axes.labelsize": 16, "axes.titlesize": 17, "xtick.labelsiz
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RUN_DIR = PROJECT_ROOT / "output" / "resource_benchmark" / "runs_emb"
-MODES = {"runtime": 'efficient="runtime"', "memory": 'efficient="memory"'}
 OUT_DIR = PROJECT_ROOT / "output" / "resource_benchmark"
 
 
@@ -50,7 +46,9 @@ def load_runs(run_dir: Path) -> pd.DataFrame:
         raise SystemExit(f"no benchmark results in {run_dir}")
     runs = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
     runs = runs[runs["gpu_cap_gb"].isna()]  # capped runs are not part of the figure
-    runs["efficient"] = runs["efficient"].fillna("runtime") if "efficient" in runs else "runtime"
+    if "efficient" in runs and runs["efficient"].notna().any():
+        raise SystemExit(f"{run_dir} holds runs of POME's former efficient='runtime'/'memory' option "
+                         "(GAT, before 2026-12-11); remove them before plotting the rerun")
     reg = runs["regressor_time_s"].fillna(0.0) if "regressor_time_s" in runs else 0.0
     imp = runs["impute_time_s"].fillna(0.0) if "impute_time_s" in runs else 0.0
     runs["embedding_s"] = runs["fit_total_time_s"] - reg
@@ -62,7 +60,7 @@ def load_runs(run_dir: Path) -> pd.DataFrame:
 
 
 def summarize(runs: pd.DataFrame) -> pd.DataFrame:
-    keys = ["efficient", "device", "missing", "samples", "variables"]
+    keys = ["device", "missing", "samples", "variables"]
     ok = runs[runs["status"] == "ok"]
     summ = (ok.groupby(keys)[["observed_entries", "embedding_s", "imputation_s", "peak_gpu_gb", "peak_ram_gb"]]
             .median().reset_index())
@@ -75,9 +73,9 @@ def summarize(runs: pd.DataFrame) -> pd.DataFrame:
     return summ
 
 
-def heatmap(ax, summ, value, title, fmt, cmap, device="cuda", efficient="runtime", vlim=None):
+def heatmap(ax, summ, value, title, fmt, cmap, device="cuda", vlim=None):
     """Log-colour heatmap over samples x variables; ``vlim`` = (min, max) shares the colour scale."""
-    gpu = summ[(summ["device"] == device) & (summ["missing"] == 0.2) & (summ["efficient"] == efficient)]
+    gpu = summ[(summ["device"] == device) & (summ["missing"] == 0.2)]
     rows = sorted(gpu["samples"].unique())
     cols = sorted(gpu["variables"].unique())
     grid = gpu.pivot(index="samples", columns="variables", values=value).reindex(index=rows, columns=cols)
@@ -119,51 +117,31 @@ def main():
     runs.to_csv(args.out_dir / "resource_benchmark_runs.csv", index=False)
     summ.to_csv(args.out_dir / "resource_benchmark_summary.csv", index=False)
 
-    fig, axes = plt.subplot_mosaic([["a", "b"], ["c", "d"], ["e", "f"]], figsize=(13, 15),
-                                   layout="constrained")
-    # a, c, e share one time scale and b, d one memory scale, so modes and devices compare directly
+    fig, axes = plt.subplot_mosaic([["a", "b"], ["c", "d"]], figsize=(13, 10.5), layout="constrained")
+    # a and c share one time scale, so GPU and CPU compare directly
     main = summ[summ["missing"] == 0.2]
     tlim = (main["embedding_s"].min(), main["embedding_s"].max())
-    g = main.loc[main["device"] == "cuda", "peak_gpu_gb"]
-    mlim = (g.min(), g.max())
-    for (kt, km), eff in [(("a", "b"), "runtime"), (("c", "d"), "memory")]:
-        heatmap(axes[kt], summ, "embedding_s", f"Embedding time, GPU, {MODES[eff]}", fmt_time,
-                "viridis", efficient=eff, vlim=tlim)
-        heatmap(axes[km], summ, "peak_gpu_gb", f"Peak GPU memory (GB), {MODES[eff]}",
-                lambda v: f"{v:.1f}", "magma", efficient=eff, vlim=mlim)
-    heatmap(axes["e"], summ, "embedding_s", f"Embedding time, CPU, {MODES['runtime']}", fmt_time,
-            "viridis", device="cpu", vlim=tlim)
+    heatmap(axes["a"], summ, "embedding_s", "Embedding time, GPU", fmt_time, "viridis", vlim=tlim)
+    heatmap(axes["b"], summ, "peak_gpu_gb", "Peak GPU memory (GB)", lambda v: f"{v:.1f}", "magma")
+    heatmap(axes["c"], summ, "embedding_s", "Embedding time, CPU", fmt_time, "viridis",
+            device="cpu", vlim=tlim)
 
-    fits = []
+    # d: peak GPU memory vs observed entries, one linear fit over both missingness levels
     ok = summ[(summ["n_ok"] > 0) & (summ["device"] == "cuda")]
-    # f: peak GPU memory vs observed entries, one linear fit per mode
-    ax = axes["f"]
-    for eff, color in [("runtime", "C0"), ("memory", "C3")]:
-        g = ok[ok["efficient"] == eff]
-        if g.empty:
-            continue
-        for miss, marker, fill in [(0.2, "o", color), (0.5, "s", "none")]:
-            d = g[g["missing"] == miss]
-            ax.scatter(d["observed_entries"] / 1e6, d["peak_gpu_gb"], marker=marker, s=26,
-                       facecolors=fill, edgecolors=color,
-                       label=f"{MODES[eff]}, {int(miss * 100)} % missing")
-        slope, intercept = np.polyfit(g["observed_entries"], g["peak_gpu_gb"], 1)
-        fits.append(dict(quantity="peak_gpu_gb", device="cuda", efficient=eff, model="linear",
-                         intercept=intercept, slope=slope))
-        xs = np.linspace(0, g["observed_entries"].max() * 1.05, 50)  # only over the mode's own data
-        ax.plot(xs / 1e6, intercept + slope * xs, color=color, lw=1, ls="--")
-        # slope written next to its line instead of in the legend: right of the steep runtime
-        # line's end, below the middle of the flatter memory line
-        label = f"{slope * 1e6:.1f} KB $\\times$ #observed entries"
-        if eff == "runtime":
-            ax.text(xs[-1] / 1e6 + 0.4, intercept + slope * xs[-1], label, ha="left", va="center",
-                    color=color, fontsize=12)
-        else:
-            xm = xs[-1] * 0.55
-            ax.text(xm / 1e6, intercept + slope * xm - 12, label, ha="left", va="top", color=color,
-                    fontsize=12)
+    ax = axes["d"]
+    color = "C0"
+    for miss, marker, fill in [(0.2, "o", color), (0.5, "s", "none")]:
+        d = ok[ok["missing"] == miss]
+        ax.scatter(d["observed_entries"] / 1e6, d["peak_gpu_gb"], marker=marker, s=26,
+                   facecolors=fill, edgecolors=color, label=f"{int(miss * 100)} % missing")
+    slope, intercept = np.polyfit(ok["observed_entries"], ok["peak_gpu_gb"], 1)
+    fits = [dict(quantity="peak_gpu_gb", device="cuda", model="linear", intercept=intercept,
+                 slope=slope)]
+    xs = np.linspace(0, ok["observed_entries"].max() * 1.05, 50)
+    ax.plot(xs / 1e6, intercept + slope * xs, color=color, lw=1, ls="--",
+            label=f"{slope * 1e6:.1f} KB $\\times$ #observed entries")
     ax.set_xlabel("Observed entries ($\\times 10^6$)"); ax.set_ylabel("Peak GPU memory (GB)")
-    ax.set_title("GPU memory vs. observed entries"); ax.legend(fontsize=11, loc="lower right")
+    ax.set_title("GPU memory vs. observed entries"); ax.legend(fontsize=12, loc="upper left")
 
     for key, ax in axes.items():
         ax.text(-0.14, 1.04, key, transform=ax.transAxes, fontsize=26, fontweight="bold")

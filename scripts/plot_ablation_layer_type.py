@@ -1,13 +1,13 @@
 #!/usr/bin/env python
 """Ablation 1: GNN layer type (SAGEConv in POME vs GCN vs GAT).
 
-POME imputes with GraphSAGE layers since 2026-12-10 (``sage``); GAT (``default``, the former
+POME imputes with GraphSAGE layers since 2026-12-10 (``sage``); GAT (``gat``, the former
 default) and GCN are compared with it. Paired comparison with POME on the simulated-missingness benchmark (z-discretization, 15 bins,
 d = 64, 2000 epochs; 5 missingness ratios x 10 masking runs per dataset). Stars: paired Wilcoxon
 signed-rank test vs POME per ratio (n = 10), BH-corrected within each panel; non-significant
 comparisons are not marked (all tests in the _tests.csv). See src/pome_evaluation/ablation_plotting.py.
 
-Inputs:  data/{DATASET}_imputation_z_bins_15_abl_{variant}.csv for variants default, gcn, sage
+Inputs:  data/{DATASET}_imputation_z_bins_15_abl_{variant}.csv for variants sage, gcn, gat
          (scripts/generate_imputation_ablation_runs.py, then generate_imputation_results.py
          --discretization z --bins 15 --dims 64 --pome-suffix _abl_{variant})
 Outputs: output/imputation_ablation_layer_type.pdf/.png, output/imputation_ablation_layer_type_tests.csv
@@ -25,7 +25,7 @@ from pome_evaluation.ablation_plotting import load_ablation_results, plot_ablati
 LABELS = {
     "sage": "SAGEConv (POME)",
     "gcn": "GCN",
-    "default": "GAT",
+    "gat": "GAT",
 }
 
 

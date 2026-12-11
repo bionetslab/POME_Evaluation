@@ -1,3 +1,0 @@
-quantity,device,efficient,model,intercept,slope
-peak_gpu_gb,cuda,runtime,linear,0.14284890179305865,2.4065998045504535e-05
-peak_gpu_gb,cuda,memory,linear,0.15894472150394337,7.060482115771951e-06

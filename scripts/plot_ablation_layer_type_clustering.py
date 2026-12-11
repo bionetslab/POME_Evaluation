@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Clustering ablation: GNN layer type inside POME (GAT = POME vs GCN vs SAGEConv).
+"""Clustering ablation: GNN layer type inside POME (SAGEConv = POME vs GCN vs GAT).
 
 Downstream unsupervised clustering of the POME sample embeddings, scored exactly as in the
 clustering figure (``scripts/generate_unsupervised_figure.py``, steps 1 and 1d): per dataset x
@@ -12,28 +12,28 @@ in which two samples share a cluster).
 Layout: 3 x 3 grid, columns HANCOCK, MIMIC-IV, TCGA-LUAD; rows Silhouette (one box point per
 run), Davies-Bouldin (per run) and co-clustering entropy (one box point per sample, fliers hidden);
 x = embedding size, one box per layer type. Silhouette and Davies-Bouldin rows: two-sided
-Mann-Whitney U tests of each layer vs GAT per dataset x size (runs, n = 10 vs 10, BH-corrected
-within each dataset x score), significant ones marked with stars (green bracket = GAT/POME better,
+Mann-Whitney U tests of each layer vs SAGEConv per dataset x size (runs, n = 10 vs 10, BH-corrected
+within each dataset x score), significant ones marked with stars (green bracket = SAGEConv/POME better,
 red = the other layer better; also in _tests.csv). Entropy row: two-sided Wilcoxon signed-rank
-test of each layer vs GAT paired by sample (same samples in every layer; zero differences dropped;
+test of each layer vs SAGEConv paired by sample (same samples in every layer; zero differences dropped;
 thousands of samples, so even small shifts become significant), direction from the mean paired
 difference, BH-corrected within each dataset, marked the same way. The _tests.csv column delta
-(variant - GAT) sets the colour: difference of medians for Silhouette/DB, mean paired
+(variant - SAGEConv) sets the colour: difference of medians for Silhouette/DB, mean paired
 difference for entropy.
 
-Inputs (embeddings of scripts/generate_embeddings.py, 2000 epochs, seeds 0-9):
-  GAT       data/embeddings_pome       (POME itself; scores/labels tag _pome, shared with Fig. 3)
+Inputs (embeddings of scripts/generate_embeddings.py, 2000 epochs, seeds 0-9). POME embeds with
+SAGEConv layers unless it runs inductively (since 2026-12-11):
+  SAGEConv  data/embeddings_pome       (POME itself; scores/labels tag _pome, shared with Fig. 3)
   GCN       data/embeddings_pome_gcn   (--layer-type GCN)
-  SAGEConv  data/embeddings_pome_sage  (--layer-type SAGE)
-GCN/SAGE need the patched POME (container/prepare_pome_patch.sh pome_imputation_ablations):
+  GAT       data/embeddings_pome_gat   (--layer-type GAT)
 
-  for k in hancock luad mimic; do for L in GCN SAGE; do
-    sbatch --time=12:00:00 --export=PYTHONHASHSEED=0,POME_REPO=$PWD/build/pome_imputation_ablations \\
-      container/submit.sh scripts/generate_embeddings.py --datasets $k --dims 16 32 64 --layer-type $L
+  for k in hancock luad mimic; do for L in GCN GAT; do
+    sbatch --time=12:00:00 --export=PYTHONHASHSEED=0 \\
+      container/submit.sh scripts/generate_embeddings.py --datasets $k --dims 16 32 64 --runs 10 --layer-type $L
   done; done
 
 Outputs:
-  output/unsupervised/{DATASET}_leiden_knn_{clustering_scores,labels}_pome_{gcn,sage}.csv  (cached)
+  output/unsupervised/{DATASET}_leiden_knn_{clustering_scores,labels}_pome_{gcn,gat}.csv  (cached)
   output/clustering_ablations/layer_type_scores.csv      Silhouette / DB per dataset, dim, run, layer
   output/clustering_ablations/layer_type_stability.csv   per-sample co-clustering entropy
   output/clustering_ablations/layer_type_summary.csv     medians / means per dataset, dim, layer
@@ -68,11 +68,13 @@ from pome_evaluation.imputation_plotting import (POME_BETTER_COLOR, POME_WORSE_C
 
 # layer -> (embedding root, result tag, figure label)
 LAYERS = {
-    "GAT": (PROJECT_ROOT / "data" / "embeddings_pome", "_pome", "GAT (POME)"),
+    "SAGE": (PROJECT_ROOT / "data" / "embeddings_pome", "_pome", "SAGEConv (POME)"),
     "GCN": (PROJECT_ROOT / "data" / "embeddings_pome_gcn", "_pome_gcn", "GCN"),
-    "SAGE": (PROJECT_ROOT / "data" / "embeddings_pome_sage", "_pome_sage", "SAGEConv"),
+    "GAT": (PROJECT_ROOT / "data" / "embeddings_pome_gat", "_pome_gat", "GAT"),
 }
-COLORS = {"GAT": POME_COLOR, "GCN": VARIANT_COLORS[0], "SAGE": VARIANT_COLORS[1]}
+REF = "SAGE"                                     # POME's layer; the others are tested against it
+OTHERS = [layer for layer in LAYERS if layer != REF]
+COLORS = {"SAGE": POME_COLOR, "GCN": VARIANT_COLORS[0], "GAT": VARIANT_COLORS[1]}
 TABLE_DIR = PROJECT_ROOT / "output" / "clustering_ablations"
 FIG_PATH = PROJECT_ROOT / "output" / "clustering_ablation_layer_type.pdf"
 # score column -> (axis label, better direction)
@@ -124,8 +126,8 @@ def summarize(scores, stability):
             block = []
             for dim in DIMS:
                 sub = scores[(scores["dataset"] == dataset) & (scores["dim"] == dim)]
-                ref = sub.loc[sub["layer"] == "GAT", score]
-                for layer in ("GCN", "SAGE"):
+                ref = sub.loc[sub["layer"] == REF, score]
+                for layer in OTHERS:
                     var = sub.loc[sub["layer"] == layer, score]
                     block.append(dict(dataset=dataset, score=score, dim=dim, layer=layer,
                                       n_ref=len(ref), n=len(var),
@@ -141,12 +143,12 @@ def summarize(scores, stability):
         for dim in DIMS:
             sub = stability[(stability["dataset"] == dataset) & (stability["dim"] == dim)]
             wide = sub.pivot(index="sample", columns="layer", values="entropy")
-            for layer in ("GCN", "SAGE"):
-                diff = (wide[layer] - wide["GAT"]).dropna()
+            for layer in OTHERS:
+                diff = (wide[layer] - wide[REF]).dropna()
                 block.append(dict(dataset=dataset, score="entropy", dim=dim, layer=layer,
                                   n_ref=len(diff), n=len(diff),
-                                  median_ref=wide["GAT"].median(), median=wide[layer].median(),
-                                  delta_median=wide[layer].median() - wide["GAT"].median(),
+                                  median_ref=wide[REF].median(), median=wide[layer].median(),
+                                  delta_median=wide[layer].median() - wide[REF].median(),
                                   delta=diff.mean(),
                                   p=stats.wilcoxon(diff).pvalue if (diff != 0).any() else 1.0))
         block = pd.DataFrame(block)
@@ -175,7 +177,7 @@ def plot(scores, stability, tests):
                         palette=palette, legend=False, showfliers=score != "entropy", **box_kw)
             if score in HIGHER_BETTER:
                 res = tests[(tests["dataset"] == dataset) & (tests["score"] == score)]
-                pairs = [((r.dim, "GAT"), (r.dim, r.layer)) for r in res.itertuples()]
+                pairs = [((r.dim, REF), (r.dim, r.layer)) for r in res.itertuples()]
                 colors = {(r.dim, r.layer): POME_BETTER_COLOR
                           if (r.delta < 0) == HIGHER_BETTER[score] else POME_WORSE_COLOR
                           for r in res.itertuples()}

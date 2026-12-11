@@ -5,7 +5,7 @@ Four design choices of POME are ablated in the Fig. 2 imputation setting (z-disc
 the 50 MCAR-masked files per dataset = 5 missingness ratios x 10 masking runs, from
 ``scripts/generate_simulated_missingness.py``, dataset labels ``{DATASET}_mcar``):
 
-  1. GNN layer type         ``default`` (single-head GAT), ``gcn``, ``sage`` (POME's imputation layer)
+  1. GNN layer type         ``gat`` (single-head GAT), ``gcn``, ``sage`` (POME's imputation layer)
   2. Sample encodings       ``sage_samp_learn_spectral``     spectral init, trained freely
                             ``sage_samp_fixed_random``       random (Xavier, unit-length) init, fixed
                             ``sage_samp_learn_random``       random init, trained freely
@@ -15,11 +15,11 @@ the 50 MCAR-masked files per dataset = 5 missingness ratios x 10 masking runs, f
   4. Regression-head input  ``sage_reg_embedding``           sample embedding (GNN output)
                             (POME: sample encoding, i.e. the pre-GNN input)
 
-Ablations 2-4 use POME's GraphSAGE imputation layer; their reference is ``sage``. The figures are
+All four ablations compare with ``sage``, i.e. POME's GraphSAGE imputation. The figures are
 drawn by ``scripts/plot_ablation_{layer_type,sample_encodings,shared_bins,regressor_input}.py``.
 
-The POME options are not part of POME itself: ``patches/pome_imputation_ablations.patch`` adds them
-to POME (commit named in the patch), and ``container/prepare_pome_patch.sh pome_imputation_ablations`` builds that
+The layer type is a POME option (``layer_type``); the options of ablations 2-4 are not part of POME
+itself: ``patches/pome_imputation_ablations.patch`` adds them to POME (commit named in the patch), and ``container/prepare_pome_patch.sh pome_imputation_ablations`` builds that
 patched copy in ``build/pome_imputation_ablations`` (gitignored). With default options it gives the
 same embeddings and imputations as unpatched POME.
 
@@ -59,13 +59,13 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
 # Variant name -> (ablation group, Embedder options on top of the patched POME's defaults, whose
-# layer is GAT). Only the variants shown in the supplement ablation figures.
+# imputation layer is GraphSAGE). Only the variants shown in the supplement ablation figures.
 VARIANTS = {
-    "default": ("reference", {}),                     # GAT, the former imputation layer
+    "sage": ("reference", {"layer_type": "SAGE"}),    # = POME's imputation default; reference of 1-4
     "gcn": ("layer", {"layer_type": "GCN"}),
-    "sage": ("layer", {"layer_type": "SAGE"}),        # POME's imputation default, reference of 2-4
+    "gat": ("layer", {"layer_type": "GAT"}),          # the imputation layer up to 2026-12-10
 }
-# Since 2026-12-10 POME imputes with GraphSAGE layers, so ablations 2-4 use that base (``sage_*``).
+# Ablations 2-4 change one more option on top of POME's GraphSAGE imputation (``sage_*``).
 VARIANTS.update({f"sage_{name}": (group, {"layer_type": "SAGE", **kwargs}) for name, (group, kwargs) in {
     "samp_learn_spectral": ("sample_encoding", {"sample_encodings": "learnable"}),
     "samp_fixed_random": ("sample_encoding", {"sample_encoding_init": "random"}),

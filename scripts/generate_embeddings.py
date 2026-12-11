@@ -5,21 +5,21 @@ final ``type`` column) is fed to a :class:`pome.gnn_embedding.Embedder`. Every
 (dimension, run) combination is trained from scratch with a deterministic seed and
 the resulting sample / variable / bin embeddings are written to
 ``data/embeddings_pome/{DATASET}/embeddings/`` using the ``{LABEL}_{kind}_{dim}_{run}.tsv``
-naming convention. POME is used with its own defaults; the published embeddings
-under ``data/embeddings`` are not touched.
+naming convention. POME is used with its own defaults (GraphSAGE layers in this
+transductive mode, since 2026-12-11); the published embeddings under ``data/embeddings`` are
+not touched.
 
 Run from the project root with the POME-enabled environment (conda env ``torch``):
 
     python scripts/generate_embeddings.py
     python scripts/generate_embeddings.py --datasets hancock luad --dims 16 32
 
-Layer-type ablation (``--layer-type GCN|SAGE``, outputs default to ``data/embeddings_pome_{gcn,sage}``).
-POME's ``layer_type`` option; the published runs used the patched POME of
-``container/prepare_pome_patch.sh pome_imputation_ablations`` (same layer code):
+Layer-type ablation (``--layer-type GCN|GAT``, POME's ``layer_type`` option; outputs default to
+``data/embeddings_pome_{gcn,gat}``):
 
-    sbatch --export=PYTHONHASHSEED=0,POME_REPO=$PWD/build/pome_imputation_ablations \
+    sbatch --export=PYTHONHASHSEED=0 \
         container/submit.sh scripts/generate_embeddings.py --datasets hancock --dims 16 32 64 \
-        --layer-type SAGE
+        --runs 10 --layer-type GAT
 """
 
 import argparse
@@ -122,27 +122,29 @@ def main() -> None:
                         help="compute device (default: cuda, falls back to cpu)")
     parser.add_argument("--embeddings-root", type=Path, default=None,
                         help="output root; files go to <root>/<DATASET>/embeddings/ "
-                             "(default: data/embeddings_pome, or data/embeddings_pome_{gcn,sage} "
+                             "(default: data/embeddings_pome, or data/embeddings_pome_{gcn,gat} "
                              "with --layer-type)")
-    parser.add_argument("--layer-type", default="GAT", choices=["GAT", "GCN", "SAGE"],
-                        help="GNN layer (default: GAT = POME's default without imputation)")
+    parser.add_argument("--layer-type", default=None, choices=["GCN", "GAT"],
+                        help="layer-type ablation: replace POME's default layer (GraphSAGE in "
+                             "transductive mode) by GCN or GAT (default: POME's own layer)")
     parser.add_argument("--overwrite", action="store_true",
                         help="recompute and overwrite existing embedding files")
     args = parser.parse_args()
     embedder_kwargs = {}
-    if args.layer_type != "GAT":
+    if args.layer_type is not None:
         if os.environ.get("PYTHONHASHSEED") in (None, "random"):
             raise SystemExit("Set PYTHONHASHSEED=0 (POME fits differ across processes otherwise).")
         embedder_kwargs = {"layer_type": args.layer_type}
     if args.embeddings_root is None:
-        args.embeddings_root = (EMBEDDINGS_ROOT if args.layer_type == "GAT" else
+        args.embeddings_root = (EMBEDDINGS_ROOT if args.layer_type is None else
                                 EMBEDDINGS_ROOT.with_name(f"embeddings_pome_{args.layer_type.lower()}"))
 
     device = resolve_device(args.device)
     print(f"Input datasets: {INPUT_DATASETS}")
     print(f"Embeddings root: {args.embeddings_root}")
     print(f"Datasets: {args.datasets} | dims: {args.dims} | runs: {args.runs} | "
-          f"epochs: {args.epochs} | device: {device} | layer: {args.layer_type}")
+          f"epochs: {args.epochs} | device: {device} | "
+          f"layer: {args.layer_type or 'POME default (SAGE)'}")
 
     for key in args.datasets:
         embed_dataset(key, args.dims, args.runs, args.epochs, device,
