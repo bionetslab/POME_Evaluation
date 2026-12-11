@@ -32,11 +32,11 @@ notebook are **CPU-only**.
 
 ```bash
 # a python script
-container/run.sh scripts/generate_imputation_figure.py --dim 32
+container/run.sh scripts/generate_mechanism_rank_foldchange_figure.py --dim 64
 
 # execute a notebook in place (re-runs all cells, saves outputs back)
-container/run.sh scripts/plot_fig5_variable_embeddings.ipynb
-container/run.sh --html scripts/plot_fig5_variable_embeddings.ipynb   # also export HTML
+container/run.sh scripts/plot_supplement_imputation_epochs.ipynb
+container/run.sh --html scripts/plot_supplement_imputation_epochs.ipynb   # also export HTML
 
 # interactive Jupyter Lab (prints the SSH tunnel command to use)
 container/run.sh lab --port 8890
@@ -127,5 +127,5 @@ the script writes (not ones it also reads inputs from).
   committed versions). At the repo's ~12–15 GB / ~10–15k-file scale this fits
   comfortably under the `$HOME` quota (100 GB / 500k inodes); the I/O concern is
   the small-file *write storm* during jobs, which `--stage-out` handles above.
-- `scxmatch`/`anndata` from the handoff are **not** used by this repo, so no
+- `scxmatch`/`anndata` are **not** used by this repo, so no
   `git`/`build-essential` in `%post`.

@@ -6,7 +6,7 @@
 # (override with TIME=). Existing imputed .tsv files are skipped, so re-submitting only fills gaps.
 # POME's default imputation layer (GraphSAGE) -> imputed_{disc}_{bins}_{dim}_pome_sage. The z / 15 bins
 # cells are also produced by container/submit_imputation_mechanisms.sh -- do not run both at the same
-# time for the same cell. The former GAT grid is in the imputed_*_pome directories.
+# time for the same cell.
 #
 #   container/submit_imputation_grid.sh                 # submit all 18
 #   DRY_RUN=1 container/submit_imputation_grid.sh       # print sbatch cmds only

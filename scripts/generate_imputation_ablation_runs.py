@@ -1,29 +1,22 @@
 #!/usr/bin/env python
 """POME imputation ablations: impute the simulated-missingness benchmark with modified POME variants.
 
-Four design choices of POME are ablated, each against the unchanged default (variant
-``default``), in the Fig. 2 imputation setting (z-discretization, 15 bins, d = 64, 2000 epochs,
+Four design choices of POME are ablated in the Fig. 2 imputation setting (z-discretization, 15 bins, d = 64, 2000 epochs,
 the 50 MCAR-masked files per dataset = 5 missingness ratios x 10 masking runs, from
 ``scripts/generate_simulated_missingness.py``, dataset labels ``{DATASET}_mcar``):
 
-  1. GNN layer type         ``gcn``, ``sage``                (default: single-head GAT)
-  2. Sample encodings       ``samp_learn_spectral``          spectral init, trained freely
-                            ``samp_fixed_random``            random (Xavier, unit-length) init, fixed
-                            ``samp_learn_random``            random init, trained freely
-                            (default: spectral init, fixed)
-  3. Numeric-bin encodings  ``unshared_bins``                one value row per (variable, bin)
-                            (default: 15 bin rows e_b shared by all numeric variables)
-  4. Regression-head input  ``reg_embedding``                sample embedding (GNN output)
-                            (default: sample encoding, i.e. the pre-GNN input)
+  1. GNN layer type         ``default`` (single-head GAT), ``gcn``, ``sage`` (POME's imputation layer)
+  2. Sample encodings       ``sage_samp_learn_spectral``     spectral init, trained freely
+                            ``sage_samp_fixed_random``       random (Xavier, unit-length) init, fixed
+                            ``sage_samp_learn_random``       random init, trained freely
+                            (POME: spectral init, fixed)
+  3. Numeric-bin encodings  ``sage_unshared_bins``           one value row per (variable, bin)
+                            (POME: 15 bin rows e_b shared by all numeric variables)
+  4. Regression-head input  ``sage_reg_embedding``           sample embedding (GNN output)
+                            (POME: sample encoding, i.e. the pre-GNN input)
 
-These variants modify the former default with GAT layers (``default``). Since POME imputes with
-GraphSAGE layers, ablations 2-4 are repeated on the GraphSAGE base as ``sage_{variant}`` (reference
-``sage``).
-
-The sample-encoding variants change both imputation paths (the decoder via the GNN and, with the
-default head, the regression input itself). The ``*_regemb`` variants cross them with the
-embedding-based head, so the effect on numeric imputation through the GNN can be separated from
-the effect of feeding the head different features.
+Ablations 2-4 use POME's GraphSAGE imputation layer; their reference is ``sage``. The figures are
+drawn by ``scripts/plot_ablation_{layer_type,sample_encodings,shared_bins,regressor_input}.py``.
 
 The POME options are not part of POME itself: ``patches/pome_imputation_ablations.patch`` adds them
 to POME (commit named in the patch), and ``container/prepare_pome_patch.sh pome_imputation_ablations`` builds that
@@ -47,10 +40,11 @@ ordering and hence every fit differ between processes):
     done
   done
 
-Then score (CPU) and analyse:
+Then score (CPU) and plot:
   for V in ...; do container/run.sh scripts/generate_imputation_results.py --discretization z \\
       --bins 15 --dims 64 --pome-suffix _abl_$V; done
-  container/run.sh scripts/analyze_imputation_ablations.py
+  for A in layer_type sample_encodings shared_bins regressor_input; do
+    container/run.sh scripts/plot_ablation_$A.py; done
 
 Every masked file is fitted with make_deterministic(42) (independent of processing order).
 Existing imputed files are skipped, so jobs are resumable.
@@ -64,32 +58,22 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
-# Variant name -> (ablation group, Embedder options on top of the POME defaults).
+# Variant name -> (ablation group, Embedder options on top of the patched POME's defaults, whose
+# layer is GAT). Only the variants shown in the supplement ablation figures.
 VARIANTS = {
-    "default": ("reference", {}),
+    "default": ("reference", {}),                     # GAT, the former imputation layer
     "gcn": ("layer", {"layer_type": "GCN"}),
-    "sage": ("layer", {"layer_type": "SAGE"}),
+    "sage": ("layer", {"layer_type": "SAGE"}),        # POME's imputation default, reference of 2-4
+}
+# Since 2026-12-10 POME imputes with GraphSAGE layers, so ablations 2-4 use that base (``sage_*``).
+VARIANTS.update({f"sage_{name}": (group, {"layer_type": "SAGE", **kwargs}) for name, (group, kwargs) in {
     "samp_learn_spectral": ("sample_encoding", {"sample_encodings": "learnable"}),
     "samp_fixed_random": ("sample_encoding", {"sample_encoding_init": "random"}),
     "samp_learn_random": ("sample_encoding", {"sample_encodings": "learnable",
                                               "sample_encoding_init": "random"}),
     "unshared_bins": ("bins", {"shared_bins": False}),
     "reg_embedding": ("regressor", {"regressor_inputs": "embedding"}),
-    "samp_learn_spectral_regemb": ("sample_encoding", {"sample_encodings": "learnable",
-                                                       "regressor_inputs": "embedding"}),
-    "samp_fixed_random_regemb": ("sample_encoding", {"sample_encoding_init": "random",
-                                                     "regressor_inputs": "embedding"}),
-    "samp_learn_random_regemb": ("sample_encoding", {"sample_encodings": "learnable",
-                                                     "sample_encoding_init": "random",
-                                                     "regressor_inputs": "embedding"}),
-}
-
-# Since 2026-12-10 POME imputes with GraphSAGE layers (``layer_type=None`` with enable_imputation).
-# The sample-encoding, bin and regressor ablations are therefore repeated on that base as
-# ``sage_{variant}``, with ``sage`` as their reference; the variants above keep the former GAT base.
-VARIANTS.update({f"sage_{name}": (group, {"layer_type": "SAGE", **kwargs})
-                 for name, (group, kwargs) in list(VARIANTS.items())
-                 if group not in ("reference", "layer")})
+}.items()})
 
 DATASETS = ["HANCOCK", "TCGA_LUAD", "MIMIC"]
 DISCRETIZATION, BINS, DIM, EPOCHS = "z", 15, 64, 2000

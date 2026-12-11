@@ -35,26 +35,25 @@ Almost every figure follows the same two-phase pattern, and the two phases run i
 recompute their rank tables on every run. The full multi-figure recipe is in
 `REPRODUCE_IMPUTATION_FIGURES.md` (the authoritative runbook for the imputation figures).
 
-## Linear probing: inductive (current) vs transductive (legacy)
+## Scope
 
-Two generations of the probing analysis coexist. **New work uses the inductive path**; the
-transductive one is retained for comparison against the published transductive numbers.
+The repo holds only the code and results behind the figures and tables of the manuscript and its
+supplement (`README.md` has a figure-to-script table). Everything else was removed on 2026-12-11
+(commit 2fc571b6; see the git history before it): the transductive probing notebooks, the old
+published POME embeddings, the GAT-era imputation results, the epoch-count comparison, the
+shared-sample-encoding and cross-match/OOD analyses, and unused ablation variants. Do not add
+analyses that no manuscript figure uses without asking.
 
-- **Inductive (current)** — `generate_inductive_embeddings.py` (GPU for POME, CPU for
+## Linear probing (inductive)
+
+- `generate_inductive_embeddings.py` (GPU for POME, CPU for
   UMAP) fits the encoder on each `data/train_test_splits/<ds>/split_NN_train_*` split and
   transforms the held-out test samples; `linear_probe_inductive_embeddings.py` fits a
   logistic regression on the train embedding and scores the test embedding into the single
   tidy CSV `output/linear_probing/inductive_linear_probing_results.csv`;
   `plot_inductive_linear_probing.py` and `plot_inductive_type_combination.py` draw it.
-  `linear_probe_full_dataset_embeddings.py` is the transductive control on the *same*
-  splits and reuses the inductive script's `probe_one`/`load_binary_targets` — keep those
-  two functions stable, both analyses depend on them being identical.
-- **Transductive (legacy)** — the hand-toggled `src/pome_evaluation/analyze_*_embedding_
-  separability.ipynb` notebooks (k-fold CV inside one full-dataset embedding, dataset/dim/
-  mode edited as literals in the cells, `os.chdir`-based paths) writing
-  `output/supervised/*_regression_results_*.csv`, drawn by `plot_fig3_linear_probing.ipynb`
-  and `plot_type_combination_effect.ipynb`. Superseded by the inductive scripts above —
-  kept for comparison, don't extend these.
+  Its `probe_one`/`load_binary_targets` are also imported by the stopping and
+  initialization ablations and the TabICL reference — keep them stable.
 
 **Re-probing traps.** `linear_probe_inductive_embeddings.py` rewrites the whole results CSV
 from whatever embeddings it finds, and the repo does not contain everything the committed
@@ -134,21 +133,20 @@ replaced entirely by an Apptainer image (see below).
 - `src/pome_evaluation/` — the library: analysis helpers (`imputation_analysis.py`,
   `clustering_metrics.py`, `survival_*.py`) and plotting helpers
   (`imputation_plotting.py`, `survival_plotting.py`). Some files here are *also* runnable
-  standalone analysis scripts/notebooks (e.g. `impute_graph_based.py`, the `embed_UMAP_*`
-  scripts).
+  standalone analysis scripts (e.g. `impute_graph_based.py`, `embed_UMAP_combined.py`).
 - `scripts/` — CLI entrypoints. Each does `sys.path.insert(0, .../src)` at import time to
   find `pome_evaluation`, so **there is no installed package** — `pip install -e .` from
   the README will not work (no `pyproject.toml`/`setup.py` exists). Run scripts directly
   from the repo root.
 - All path handling is relative to the repo root via `PROJECT_ROOT = Path(__file__)...`.
-  **Always run from the repo root.** A few older `embed_UMAP_*.py` scripts still contain
-  hardcoded `os.chdir(...)` / absolute paths (`/home/wollerf/...`) — fix those before use.
+  **Always run from the repo root.** The legacy `src/pome_evaluation/embed_UMAP_combined.py`
+  changes directory with a relative `os.chdir(...)`; use its port `scripts/embed_umap.py`.
 
 ## Common commands
 
 ```bash
-# Imputation figure for one embedding dim (CPU)
-python scripts/generate_imputation_figure.py --dim 32
+# Main imputation figure (Fig. 2; --dim 16/32 for Figs. S2/S3) (CPU)
+python scripts/generate_mechanism_rank_foldchange_figure.py --dim 64
 
 # Survival figure (CPU)
 python scripts/generate_survival_figure.py
@@ -199,7 +197,7 @@ bind-mounted (editing code never needs a rebuild). See `container/README.md` /
   NVMe and copies back at the end — use for scripts that emit many files
   (`impute_graph_based.py`, `generate_inductive_embeddings.py`). Note it hides the dir's
   existing contents from the job, so resume/skip sees nothing and the copy-back replaces
-  files like `output/inductive/pome/tuned_epochs.csv` with only that job's rows.
+  files like `output/inductive_pome/tuned_epochs.csv` with only that job's rows.
 - Both wrappers set `PYTHONPATH` to `$WS/pythonpath` (the `umap` fork shim) `:$REPO/src`
   `:$POME_REPO/src`. Anything invoking UMAP outside these wrappers must reproduce that or
   it silently gets stock umap-learn — see the fork section above.
