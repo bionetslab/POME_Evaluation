@@ -1,2 +1,0 @@
-samples,variables,missing,epochs,dim,impute,gpu_cap_gb,seed,device,threads,alloc_conf,host,gpu,gpu_total_gb,torch,slurm_job,simulate_s,observed_entries,imputed_left_na,status,total_s,maxrss_gb,graph_time_s,graph_rss_gb,train_time_s,train_rss_gb,roc_time_s,roc_rss_gb,regressor_time_s,regressor_rss_gb,fit_total_time_s,fit_total_rss_gb,impute_time_s,impute_rss_gb
-20000,25,0.2,2000,32,True,,2,cpu,48,,h34-41,,0.0,2.5.1+cu121,1545411,0.051535688020521775,399912,0,ok,749.2565971660079,8.552026112,4.798,1.152,634.773,8.632,2.246,3.009,63.214,1.745,705.635,1.745,43.521,1.42

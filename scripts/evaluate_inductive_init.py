@@ -23,8 +23,6 @@ Per dataset x dim x split (one fit per unit, seed ``--seed``) and per input x fr
     embedding with this input and fraction)
   * test samples: linear-probe AP per target (raw logreg fit on the transductive training
     embeddings, ``probe_one(standardize=False)``) and its difference to the default transform() embedding
-  * the train / test embeddings (``emb/{dataset}/dim_{D}/split_{NN}.npz``) for the Rosenbaum
-    cross-match test (scXmatch) of test vs. training samples, run by ``--crossmatch``
 
 Figure (``--summarize``, embedding size ``FIGURE_DIM`` = 32 only; the summary CSVs keep all
 dims), one row: (a) cosine of the training samples' re-embedding to their transductive embedding,
@@ -33,21 +31,17 @@ input: open markers, joined by a vertical line; datasets slightly offset horizon
 of the mean absolute linear-probe AP difference between random and zero input of the unseen
 samples (over targets and splits) per fraction and dataset, legend in the third slot. The
 unseen-sample cosine to the default transform() and the AP differences with their Wilcoxon p
-are in summary_cosines.csv and summary_probes.csv; the cross-match z of unseen vs. training
-samples per dataset, embedding size and input is in summary_crossmatch.csv.
+are in summary_cosines.csv and summary_probes.csv.
 
 GPU part (one job per dataset; PYTHONHASHSEED=0):
     sbatch --job-name=init_hancock --export=PYTHONHASHSEED=0 \\
         container/submit.sh scripts/evaluate_inductive_init.py --datasets hancock
-Cross-match (scXmatch environment, see evaluate_inductive_ood.py; resumable):
-    $WORK/envs/scxmatch/bin/python scripts/evaluate_inductive_init.py --crossmatch
 Summary + figure (CPU):
     container/run.sh scripts/evaluate_inductive_init.py --summarize
 
 Inputs:  data/train_test_splits/{dataset}/split_{NN}_{train,test}_pome.tsv, data/input_datasets
 Outputs: output/inductive_init_check/{dataset}_cosines.csv, {dataset}_probes.csv (resumable),
-         emb/ (npz, untracked), crossmatch.csv, summary_cosines.csv, summary_probes.csv,
-         summary_crossmatch.csv, figure_inductive_init.pdf/.png
+         summary_cosines.csv, summary_probes.csv, figure_inductive_init.pdf/.png
 """
 import argparse
 import contextlib
@@ -169,11 +163,6 @@ def run_one(dataset, dim, split, args, targets, device):
             arrays[f"test_{kind}_f{frac:g}"] = E
     # the zero-input single pass over all test samples must equal transform()
     assert np.allclose(arrays["test_zero_f1"], prod, atol=1e-5), "zero pass differs from transform()"
-    npz = args.out / "emb" / dataset / f"dim_{dim}" / f"split_{split:02d}.npz"
-    npz.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(npz, train_index=np.array([str(s) for s in tr_samples]),
-                        test_index=np.array(te_index),
-                        **{k: v.astype(np.float32) for k, v in arrays.items()})
     return rows, probe_rows
 
 
@@ -207,38 +196,6 @@ def generate(args):
                       f"{r['test', 'zero'].min():.4f}/{r['test', 'random'].min():.4f}", flush=True)
 
 
-def crossmatch(args):
-    """Cross-match z of test vs. training (transductive) embeddings per input x fraction."""
-    import anndata as ad
-    import scxmatch
-    from evaluate_inductive_ood import crossmatch as xm
-    out_path = args.out / "crossmatch.csv"
-    done = pd.read_csv(out_path) if out_path.exists() else pd.DataFrame()
-    key = ["dataset", "dim", "split", "init", "fraction"]
-    done_keys = set(map(tuple, done[key].astype(str).to_numpy())) if len(done) else set()
-    rows = []
-    for f in sorted((args.out / "emb").glob("*/dim_*/split_*.npz")):
-        dataset, dim, split = f.parts[-3], int(f.parts[-2][4:]), int(f.stem[6:])
-        z = np.load(f)
-        ref = pd.DataFrame(z["train_transductive"], index=z["train_index"])
-        for name in z.files:
-            if not name.startswith("test_") or name == "test_index":
-                continue
-            init, frac = name[5:].rsplit("_f", 1)
-            meta = dict(dataset=dataset, dim=dim, split=split, init=init, fraction=float(frac))
-            if tuple(str(meta[c]) for c in key) in done_keys:
-                continue
-            test = pd.DataFrame(z[name], index=z["test_index"])
-            k = None if len(ref) + len(test) <= args.max_full else args.k
-            res = xm(scxmatch, ad, ref, test, k)
-            rows.append(dict(meta, n_reference=len(ref), n_test=len(test), k=k if k else "full",
-                             p_value=res["p_value"], z_score=res["z_score"]))
-            print(f"{dataset:12s} d{dim} split {split:02d} {init:6s} f={frac:5s} "
-                  f"z={res['z_score']:+.2f} p={res['p_value']:.3g}", flush=True)
-            pd.concat([done, pd.DataFrame(rows)], ignore_index=True).to_csv(out_path, index=False)
-    print(f"wrote {out_path}")
-
-
 def summarize(args):
     import matplotlib
     matplotlib.use("Agg")
@@ -267,23 +224,12 @@ def summarize(args):
     ps = pd.DataFrame(rows)
     ps.to_csv(args.out / "summary_probes.csv", index=False)
 
-    xm_path = args.out / "crossmatch.csv"
-    xm = pd.read_csv(xm_path) if xm_path.exists() else pd.DataFrame()
-    if len(xm):
-        xs = xm.groupby(["dataset", "dim", "init", "fraction"]).agg(
-            z_mean=("z_score", "mean"), z_sem=("z_score", "sem"), splits=("split", "nunique"),
-            significant=("p_value", lambda p: int((p < 0.05).sum()))).reset_index()
-        xs.to_csv(args.out / "summary_crossmatch.csv", index=False)
     with pd.option_context("display.width", 220, "display.max_rows", 500):
         print("== cosine similarity (mean over samples, then splits) ==")
         print(cs.pivot_table(index=["dataset", "dim", "fraction"], columns=["samples", "init"],
                              values="cos_mean").round(5).to_string())
         print("\n== linear-probe AP of test samples vs. default transform() ==")
         print(ps.round(4).to_string(index=False))
-        if len(xm):
-            print("\n== cross-match z, test vs. training samples ==")
-            print(xs.pivot_table(index=["dataset", "dim", "fraction"], columns="init",
-                                 values="z_mean").round(2).to_string())
 
     # ---- figure ---------------------------------------------------------------------------
     colors = {"hancock": "#2a78d6", "luad_noleak": "#eb6834", "mimic": "#1baf7a"}
@@ -370,16 +316,9 @@ def main() -> None:
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--device", default=None)
     p.add_argument("--out", type=Path, default=OUT)
-    p.add_argument("--max-full", type=int, default=10000,
-                   help="cross-match: exact matching up to this many samples, else k-NN graph")
-    p.add_argument("--k", type=int, default=100)
-    mode = p.add_mutually_exclusive_group()
-    mode.add_argument("--crossmatch", action="store_true")
-    mode.add_argument("--summarize", action="store_true")
+    p.add_argument("--summarize", action="store_true")
     args = p.parse_args()
-    if args.crossmatch:
-        crossmatch(args)
-    elif args.summarize:
+    if args.summarize:
         summarize(args)
     else:
         generate(args)

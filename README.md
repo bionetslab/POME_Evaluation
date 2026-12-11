@@ -39,6 +39,25 @@ POME fits are only reproducible across processes with a fixed hash seed. Set
 
 ## Generating manuscript figures
 
+| Figure | Script | Output |
+|---|---|---|
+| Fig. 2, S2, S3 (imputation, d = 64/16/32) | `scripts/generate_mechanism_rank_foldchange_figure.py` | `output/imputation_mechanisms/imputation_ranks_foldchange_{dim}_bacc.pdf` |
+| Per-mechanism imputation violins (d = 16/32/64) | `scripts/generate_mechanism_imputation_violins.py` | `output/imputation_mechanisms/imputation_violins_{dim}_{mechanism}.pdf` |
+| Fig. 3 (unsupervised stratification) | `scripts/generate_unsupervised_figure.py` | `output/unsupervised/unsupervised_clustering_pome_competitors.pdf` |
+| Fig. 4 (linear probing) | `scripts/plot_inductive_linear_probing.py` | `output/linear_probing/inductive_probing_results.pdf` |
+| Fig. 5 (AT recommendation) | `scripts/generate_survival_figure.py` | `output/survival_inductive/survival_analysis.pdf` |
+| Fig. 6 (variable semantics) | `scripts/plot_fig5_variable_representations.py` | `output/variable_embeddings/variable_results_revised_pome.pdf` |
+| Fig. S1 (binning) | `scripts/generate_imputation_binning_figure.py` | `output/imputation_binning_effects_pome.pdf` |
+| Fig. S4 (unsupervised per d) | `scripts/plot_supplement_unsupervised_per_dimension.ipynb` | `output/unsupervised/supplement_unsupervised_per_dimension.pdf` |
+| Fig. S5 (inductive training length) | `scripts/analyze_inductive_epoch_probes.py` | `output/inductive_stopping_ablation/ap_per_target.pdf` |
+| Unseen-sample initialization | `scripts/evaluate_inductive_init.py --summarize` | `output/inductive_init_check/figure_inductive_init.pdf` |
+| Fig. S6 (data-type integration) | `scripts/plot_inductive_type_combination.py` | `output/linear_probing/inductive_type_combination_effect.pdf` |
+| Fig. S7 (resources) | `scripts/plot_supplement_resource_benchmark.py` | `output/resource_benchmark/resource_benchmark.pdf` |
+| Fig. S8 (imputation per epoch) | `scripts/plot_supplement_imputation_epochs.ipynb` | `scripts/supplement_imputation_per_epoch.pdf` |
+| Layer-type ablations | `scripts/plot_ablation_layer_type{,_clustering,_inductive}.py` | `output/{imputation,clustering}_ablation_layer_type.pdf`, `output/inductive_ablation_layer_type_{logreg,mlp}.pdf` |
+| Imputation ablations | `scripts/plot_ablation_{sample_encodings,shared_bins,regressor_input}.py` | `output/imputation_ablation_*.pdf` |
+| Table S3 (AT subgroup sizes) | `scripts/generate_survival_results.py` | `output/survival_inductive/subgroup_sizes.tex` |
+
 ### Imputation analysis
 The full recipe (masks, imputation jobs, scoring, every imputation figure) is
 `REPRODUCE_IMPUTATION_FIGURES.md`. In short:
@@ -59,9 +78,9 @@ The full recipe (masks, imputation jobs, scoring, every imputation figure) is
 3. **Scores and figures.**
 ```bash
 container/run.sh scripts/generate_mechanism_imputation_results.py --dims 16 32 64  # MCAR/MAR/MNAR
-container/run.sh scripts/generate_mechanism_imputation_figure.py   # one figure per dim x mechanism
-container/run.sh scripts/generate_imputation_results.py            # MCAR, POME grid (+ competitors)
-container/run.sh scripts/generate_imputation_figure.py --dim 32    # main figure (MCAR)
+for D in 16 32 64; do container/run.sh scripts/generate_mechanism_rank_foldchange_figure.py --dim $D; done   # Fig. 2, S2, S3
+container/run.sh scripts/generate_mechanism_imputation_violins.py  # per-mechanism violins
+container/run.sh scripts/generate_imputation_results.py            # MCAR, POME binning grid (Fig. S1)
 ```
 Configuration choices (type mapping, HI-VAE's batch-size rule for sparse tables, TabImpute's
 100 x 50 windows and permutation ensemble, AutoComplete's Mean/Mode fallback) are documented in
@@ -219,17 +238,10 @@ output/inductive_type_combination`, plus `generate_inductive_embeddings.py --met
 same modes and root), probed with `linear_probe_inductive_embeddings.py --emb-root
 output/inductive_type_combination --modes combined numeric_only cat_only` into
 `output/linear_probing/inductive_type_combination_probing_results.csv` (commands in the script's
-docstring). The cross-match shift of POME's inductive test embeddings and its two model-free references (raw
-values, spectral coordinates) are drawn in the bottom row of the init figure
-(`scripts/evaluate_inductive_init.py --summarize`).
+docstring).
 
-`scripts/linear_probe_full_dataset_embeddings.py` is the transductive control: it probes the
-full-dataset embeddings of HANCOCK and MIMIC on the same splits. LUAD is left out because its
-full-dataset embeddings contain the leaking variables. This control and the OOD, stopping, epoch and
-initialization ablations use the logistic regression on the raw (not z-scored) embedding coordinates
-(`probe_one(..., standardize=False)`).
-
-The earlier transductive versions of the figures are retained for comparison: `scripts/plot_fig3_linear_probing.ipynb` and `scripts/plot_type_combination_effect.ipynb`, fed by the `src/pome_evaluation/analyze_*_embedding_separability.ipynb` notebooks via `output/supervised/`.
+The stopping and initialization ablations use the logistic regression on the raw (not z-scored)
+embedding coordinates (`probe_one(..., standardize=False)`).
 
 ### Survival analysis on HANCOCK
 Adjuvant therapy (AT) modality recommendation: each patient diagnosed in 2019 gets the AT modality
@@ -246,7 +258,8 @@ container/run.sh scripts/generate_survival_figure.py
 ```
 
 ### Exploratory analysis of variable embeddings
-The published figure showing POME's variable embedding results can be reproduced with the notebook `scripts/plot_fig5_variable_embeddings.ipynb`. As input, it takes output files of the analysis script `analyze_variable_embeddings.ipynb`. The required files storing feature importances for Aplasia and Neutropenic Fever are located under `data/feature_ranks_NF.csv` and `data/feature_ranks_aplasia.csv`.
+The CatBoost feature importances for Aplasia and Neutropenic Fever are read from
+`data/input_datasets/feature_ranks_{aplasia,NF}.csv`.
 
 **POME** (10 seeds × encoding sizes 16/32/64 on MIMIC including both targets, with the
 learned variable encodings `e_j`) → `output/variable_embeddings/variable_results_revised_pome.pdf`:
@@ -261,11 +274,19 @@ container/run.sh scripts/plot_fig5_variable_representations.py
 ```
 
 ### Supplement imputation plots
-Simply run
-```bash
-python scripts/generate_imputation_binning_figure.py
-python scripts/generate_imputation_dim_figure.py
-```
+Fig. S1 (binning strategies): `container/run.sh scripts/generate_imputation_binning_figure.py`
+(after `generate_imputation_results.py` has scored the POME binning grid).
+
+### Supplement ablations
+The imputation ablations are run by `scripts/generate_imputation_ablation_runs.py` (patched POME:
+`container/prepare_pome_patch.sh pome_imputation_ablations`), scored with
+`generate_imputation_results.py --discretization z --bins 15 --dims 64 --pome-suffix _abl_{variant}`
+and drawn by `scripts/plot_ablation_*.py` (see their docstrings). The clustering and inductive
+layer-type ablations read `data/embeddings_pome_{gcn,sage}` and `output/inductive_pome_{gcn,sage}`.
+
+### Supplement unseen-sample initialization
+`scripts/evaluate_inductive_init.py` (GPU part per dataset, then `--summarize` for the summary
+tables and `output/inductive_init_check/figure_inductive_init.pdf`).
 
 ### Supplement unsupervised results per embedding size (Fig. S4)
 Simply use the notebook located at `scripts/plot_supplement_unsupervised_per_dimension.ipynb`
@@ -302,13 +323,11 @@ a result, so `record_killed_resource_runs.py` records them from `sacct` as `host
 The figure (3 x 2) shows GPU embedding time and GPU memory for `"runtime"` (a, b) and `"memory"`
 (c, d) on shared colour scales, CPU embedding time (e) and GPU memory vs. observed entries with one
 linear fit per mode (f); host RAM is in `output/resource_benchmark/resource_benchmark_summary.csv`.
-The earlier variant with imputation included (`IMPUTE=1 container/submit_resource_benchmark.sh`,
-SAGE, `runs/`; GAT in `runs_gat/`) is plotted with `--run-dir output/resource_benchmark/runs`.
 
 ### Supplement imputation across epochs
 
 Simply use the notebook located at `scripts/plot_supplement_imputation_epochs.ipynb`.
-It reads `data/{DATASET}_imputation_per_epoch_pome.csv`, written by the GPU script
+It reads `data/{DATASET}_imputation_per_epoch_pome_sage.csv`, written by the GPU script
 `scripts/generate_imputation_epoch_results.py` on the MCAR masks (see
 `REPRODUCE_IMPUTATION_FIGURES.md`).
 
@@ -317,8 +336,9 @@ All of the following scripts for re-running the performed analyses on POME are l
 ### Compute low-dimensional UMAP embeddings
 
 For computing the UMAP baseline embeddings, run `scripts/embed_umap.py` (a port of
-`embed_UMAP_combined.py`; `--datasets`, `--dims`, `--runs`). The single-modality variants are
-`embed_UMAP_numeric_only.py` and `embed_UMAP_cat_only.py`.
+`src/pome_evaluation/embed_UMAP_combined.py`, which made the HANCOCK and TCGA-LUAD UMAP embeddings;
+`--datasets`, `--dims`, `--runs`). The inductive UMAP embeddings, including the single-modality
+variants, come from `scripts/generate_inductive_embeddings.py --methods umap`.
 
 ### Unsupervised clusterability and visualization
 
@@ -328,13 +348,14 @@ preservation are all computed by `scripts/generate_unsupervised_figure.py` (see
 
 ### Analyze supervised learning results
 
-For comparing how well the embeddings of POME and its competitors predict held-out target variables, run `scripts/linear_probe_inductive_embeddings.py` (logistic regression, or `--probe mlp`, both on z-scored coordinates; TabICL fit on the raw data with the labels as an upper reference). It probes every dataset and method into one tidy CSV, fitting on each training split and scoring the held-out test split. `scripts/linear_probe_full_dataset_embeddings.py` is the transductive control over the same splits.
+For comparing how well the embeddings of POME and its competitors predict held-out target variables, run `scripts/linear_probe_inductive_embeddings.py` (logistic regression, or `--probe mlp`, both on z-scored coordinates; TabICL fit on the raw data with the labels as an upper reference). It probes every dataset and method into one tidy CSV, fitting on each training split and scoring the held-out test split.
 
 ### Generate simulated missingness datasets
 
 Run `scripts/generate_simulated_missingness.py` (MCAR, MAR and MNAR masks; design in its
 docstring). The imputers are `src/pome_evaluation/impute_graph_based.py`,
-`scripts/impute_baselines.py`, `scripts/impute_hivae.py` and `scripts/impute_tabimpute.py`.
+`scripts/impute_baselines.py`, `scripts/impute_hivae.py`, `scripts/impute_tabimpute.py` and
+`scripts/impute_tabicl.py`.
 
 ### Analyze imputation results
 

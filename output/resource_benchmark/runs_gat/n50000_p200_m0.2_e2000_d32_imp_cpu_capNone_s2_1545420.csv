@@ -1,2 +1,0 @@
-samples,variables,missing,epochs,dim,impute,gpu_cap_gb,seed,device,host,slurm_job,status,error
-50000,200,0.2,2000,32,True,,2,cpu,h34-44,1545420,host_oom,"killed by Slurm: OUT_OF_MEMORY, job memory limit 93600M, after 00:02:19"
