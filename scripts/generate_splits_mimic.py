@@ -9,7 +9,7 @@ format (samples x vars, mimic_aggregated_wo_targets_umap.csv) are saved for each
 split.
 
 Output layout:
-  data/splits/mimic/
+  data/train_test_splits/mimic/
     split_00_train_pome.tsv   split_00_test_pome.tsv
     split_00_train_umap.csv   split_00_test_umap.csv
     split_01_...
@@ -32,13 +32,13 @@ def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument("--graph", default="data/mimic_aggregated_wo_targets.tsv")
-    parser.add_argument("--umap", default="data/mimic_aggregated_wo_targets_umap.csv")
+    parser.add_argument("--graph", default="data/input_datasets/mimic_aggregated_wo_targets.tsv")
+    parser.add_argument("--umap", default="data/input_datasets/mimic_aggregated_wo_targets_umap.csv")
     parser.add_argument(
-        "--targets", default="data/mimic_with_targets_patientIDs.csv",
+        "--targets", default="data/input_datasets/mimic_with_targets_patientIDs.csv",
         help="CSV with subject_id column; row order matches sample columns in --graph",
     )
-    parser.add_argument("--outdir", default="data/splits/mimic")
+    parser.add_argument("--outdir", default="data/train_test_splits/mimic")
     parser.add_argument("--n-splits", type=int, default=N_SPLITS)
     parser.add_argument("--train-frac", type=float, default=TRAIN_FRAC)
     parser.add_argument("--seed", type=int, default=SEED)

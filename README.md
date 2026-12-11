@@ -4,23 +4,43 @@ Python code to reproduce all figures and analyses used for the evaluation of POM
 
 ## Installation
 
-### Using conda
+Everything except three competitors runs in **one environment**: POME, UMAP, the imputation
+baselines, TabICL, missForest + autoencoder, scoring, clustering, survival, probing and plotting.
 
+**Conda** (Python 3.11, torch 2.5.1, the pinned stack of `container/requirements.txt`, POME from
+GitHub):
 ```bash
 conda env create -f environment.yml
-conda activate hancock_survival
+conda activate pome-evaluation
+pip install --no-deps napypi==1.1.9
 ```
 
-### Using pip
+**Apptainer** (the Helma cluster, same stack): `bash container/build.sh` once, then
+`container/run.sh <script|notebook> [args]` for CPU steps and `sbatch container/submit.sh <script> [args]`
+for GPU steps (H200). See `container/README.md`.
 
+**NA-aware UMAP.** The UMAP baseline needs the fork
+[bionetslab/umap-na-aware](https://github.com/bionetslab/umap-na-aware) instead of the `umap-learn`
+package (missingness-aware distances, `transform()` of combined models). Its files sit at the
+repository root, so it is imported through a directory named `umap` on `PYTHONPATH`:
 ```bash
-python -m venv venv
-source venv/bin/activate
-pip install -e .
+git clone https://github.com/bionetslab/umap-na-aware.git ~/Projects/umap-na-aware.git
+mkdir -p pythonpath && ln -sfn ~/Projects/umap-na-aware.git pythonpath/umap
+export PYTHONPATH=$PWD/pythonpath:$PYTHONPATH          # from the repo root
 ```
+The container wrappers do this automatically (`UMAP_REPO`, default `~/Projects/umap-na-aware.git`).
+To use an editable POME checkout instead of the installed one, also put its `src/` on `PYTHONPATH`
+(the wrappers use `POME_REPO`, default `~/Projects/POME.git`).
 
-On the Helma cluster, use the Apptainer image instead: `container/run.sh <script>` for CPU
-steps and `sbatch container/submit.sh <script>` for GPU steps (H200). See `container/README.md`.
+**Separate images** (dependencies that cannot share the environment): HI-VAE (the authors'
+TensorFlow 1.15 code, Python 3.7; `container/hivae.def`), SAINT (the authors' code;
+`container/saint.def`) and TabImpute (pinned package and checkpoint; `container/tabimpute.def`).
+Build them with `bash container/build.sh {hivae,saint,tabimpute}` and pass the image to the
+wrappers with `POME_EVAL_SIF=<image>`.
+
+All scripts are run from the repository root; they find `src/pome_evaluation` themselves (there is
+no installable package). Fix `PYTHONHASHSEED=0` for POME runs: fits are only reproducible across
+processes with a fixed hash seed.
 
 ## POME
 
@@ -33,9 +53,6 @@ POME results carry the tag `_pome` and are the scripts' default output locations
 held-out link AUC) write their embeddings to `output/inductive_pome`. The published results
 (untagged files) were made with an earlier POME and are never overwritten. To regenerate them,
 check out the tag `pre-pome-1.4` of this repo and install POME at commit `fac3b24`.
-
-POME fits are only reproducible across processes with a fixed hash seed. Set
-`PYTHONHASHSEED=0` when exact reproducibility matters.
 
 ## Generating manuscript figures
 
@@ -331,34 +348,51 @@ It reads `data/{DATASET}_imputation_per_epoch_pome_sage.csv`, written by the GPU
 `scripts/generate_imputation_epoch_results.py` on the MCAR masks (see
 `REPRODUCE_IMPUTATION_FIGURES.md`).
 
-## Analysis scripts for POME Evaluation
-All of the following scripts for re-running the performed analyses on POME are located in the directory `src/pome_evaluation`.
-### Compute low-dimensional UMAP embeddings
+## Full pipeline
 
-For computing the UMAP baseline embeddings, run `scripts/embed_umap.py` (a port of
-`src/pome_evaluation/embed_UMAP_combined.py`, which made the HANCOCK and TCGA-LUAD UMAP embeddings;
-`--datasets`, `--dims`, `--runs`). The inductive UMAP embeddings, including the single-modality
-variants, come from `scripts/generate_inductive_embeddings.py --methods umap`.
+Each step reads the outputs of the previous ones; the sections above give the commands per figure.
+GPU = POME, SAINT and TabImpute (H200 via `container/submit.sh`); everything else runs on CPU.
 
-### Unsupervised clusterability and visualization
+### 1. Input data
 
-Clustering scores, cluster stability, 2D projections and their distance and cluster
-preservation are all computed by `scripts/generate_unsupervised_figure.py` (see
-"Unsupervised stratification results" above).
+| Location | Content |
+|---|---|
+| `data/input_datasets/hancock_*` | HANCOCK: `hancock_wo_targets_graph.tsv` (POME graph format: variables x samples + `type` column, `-99` = missing), `hancock_wo_targets.csv` (samples x variables), `hancock_cat_variables.csv`, `hancock_targets.csv`, `hancock_with_targets*.{csv,tsv}`, `hancock_with_targets_and_therapy.tsv` (AT recommendation use case) |
+| `data/input_datasets/TCGA_LUAD_*` | TCGA-LUAD, same layout (`TCGA_LUAD_wo_targets_graph.tsv`, `TCGA_LUAD_wo_targets.csv`, `TCGA_LUAD_cat_vars.csv`, `TCGA_LUAD_targets.csv`, `TCGA_LUAD_with_targets*`) |
+| `data/input_datasets/mimic_*`, `d_labitems.csv.gz` | MIMIC-IV, **not distributed** (PhysioNet data use agreement; gitignored): `mimic_aggregated_wo_targets.tsv`, `mimic_aggregated_wo_targets_umap.csv`, `mimic_aggregated_cat_variables.csv`, `mimic_targets.csv`, `mimic_with_targets_patientIDs.csv`, and the MIMIC-IV lab dictionary `d_labitems.csv.gz`. Scripts skip MIMIC when these files are absent |
+| `data/input_datasets/feature_ranks_{aplasia,NF}.csv` | CatBoost feature importances for the MIMIC-IV targets (Fig. 6a) |
+| `data/imputation_base/{HANCOCK,TCGA_LUAD}.tsv` | unmasked tables of the imputation benchmark (MIMIC: `MIMIC.tsv`, not distributed) |
 
-### Analyze supervised learning results
+### 2. Train/test splits and missingness masks
+```bash
+container/run.sh scripts/generate_splits.py              # -> data/train_test_splits/hancock
+container/run.sh scripts/generate_splits_mimic.py        # -> data/train_test_splits/mimic (patient-level)
+container/run.sh scripts/make_luad_noleak_splits.py      # -> data/train_test_splits/luad_noleak
+container/run.sh scripts/generate_simulated_missingness.py   # -> data/imputation_groundtruth, data/imputation_data/*/simulated_data
+```
 
-For comparing how well the embeddings of POME and its competitors predict held-out target variables, run `scripts/linear_probe_inductive_embeddings.py` (logistic regression, or `--probe mlp`, both on z-scored coordinates; TabICL fit on the raw data with the labels as an upper reference). It probes every dataset and method into one tidy CSV, fitting on each training split and scoring the held-out test split.
+### 3. Embeddings and imputations
+| What | Scripts | Output |
+|---|---|---|
+| POME, transductive (Fig. 3, S4) | `scripts/generate_embeddings.py` | `data/embeddings_pome` |
+| POME, inductive (Fig. 4, S6) | `scripts/generate_inductive_embeddings.py --methods pome` (`container/submit_pome_modes.sh`, then `scripts/merge_tuned_epochs.py`) | `output/inductive_pome`, `output/inductive_type_combination` |
+| POME, AT use case (Fig. 5) | `scripts/generate_survival_embeddings.py` (`container/submit_survival_embeddings.sh`) | `data/HANCOCK_survival_embeddings_inductive` |
+| POME, variable representations (Fig. 6) | `scripts/generate_variable_representations.py` | `data/embeddings/MIMIC/variable_representations_pome` |
+| UMAP | `scripts/embed_umap.py` (transductive), `scripts/generate_inductive_embeddings.py --methods umap` | `data/embeddings/*/embeddings/*_UMAP_*`, `output/inductive` |
+| HI-VAE, SAINT, missForest+AE | `scripts/embed_{hivae,saint}.py`, `scripts/impute_full_missforest.py` + `scripts/embed_autoencoder.py`; inductive: `scripts/embed_{hivae,saint,mfae}_inductive.py` | `data/embeddings_competitors`, `output/inductive_competitors` |
+| TabICL probing reference | `scripts/tabicl_inductive_reference.py` | `output/linear_probing/inductive_tabicl_reference.csv` |
+| Imputation, all tools | `src/pome_evaluation/impute_graph_based.py` (POME), `scripts/impute_{baselines,hivae,tabimpute,tabicl}.py` (`container/submit_imputation_mechanisms.sh`, `container/submit_imputation_grid.sh`) | `data/imputation_data/<tool>/` |
+| Supplement experiments | `scripts/generate_imputation_epoch_results.py` (S8), `scripts/generate_inductive_stopping_ablation.py` (S5), `scripts/evaluate_inductive_init.py`, `scripts/generate_imputation_ablation_runs.py`, `scripts/benchmark_pome_resources.py` (S7) | see the sections above |
 
-### Generate simulated missingness datasets
+### 4. Scores
+- Imputation: `scripts/generate_mechanism_imputation_results.py` (MCAR/MAR/MNAR, all tools) and
+  `scripts/generate_imputation_results.py` (MCAR, POME binning grid and ablations): MAE,
+  per-variable range-normalized MAE and per-variable balanced accuracy against the held-out values.
+- Probing: `scripts/linear_probe_inductive_embeddings.py --probe {logreg,mlp}`.
+- Clustering, cluster stability and 2D preservation: inside `scripts/generate_unsupervised_figure.py`.
+- AT recommendation: `scripts/generate_survival_results.py`; variable semantics:
+  `scripts/analyze_variable_representation_stability.py`; S5: `scripts/inductive_stopping_criteria_ablation.py`.
 
-Run `scripts/generate_simulated_missingness.py` (MCAR, MAR and MNAR masks; design in its
-docstring). The imputers are `src/pome_evaluation/impute_graph_based.py`,
-`scripts/impute_baselines.py`, `scripts/impute_hivae.py`, `scripts/impute_tabimpute.py` and
-`scripts/impute_tabicl.py`.
-
-### Analyze imputation results
-
-Mean absolute errors, per-variable range-normalized MAE and multiclass accuracies of the imputed
-values against the held-out ground truth are computed by `scripts/generate_imputation_results.py`
-(MCAR, POME grid) and `scripts/generate_mechanism_imputation_results.py` (MCAR/MAR/MNAR).
+### 5. Figures
+See the figure table at the top of "Generating manuscript figures". `REPRODUCE_IMPUTATION_FIGURES.md` is
+the detailed runbook for all imputation figures.

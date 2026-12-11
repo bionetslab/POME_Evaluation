@@ -1,13 +1,21 @@
-name: pome_evaluation
+# One environment for the whole evaluation (POME, UMAP, missForest/k-NN/AutoComplete, TabICL,
+# missForest+AE, scoring, clustering, survival, probing, plotting). It mirrors the Apptainer image
+# container/pome_eval.def (Python 3.11, torch 2.5.1, pinned stack in container/requirements.txt).
+#
+#   conda env create -f environment.yml
+#   conda activate pome-evaluation
+#   pip install --no-deps napypi==1.1.9     # hard-pins packages it never imports, hence --no-deps
+#
+# Not included (each runs in its own image, see container/{hivae,saint,tabimpute}.def):
+# HI-VAE (Python 3.7 / TensorFlow 1.15), SAINT (authors' code) and TabImpute (pinned package + checkpoint).
+# The NA-aware UMAP fork and, optionally, an editable POME checkout are put on PYTHONPATH (README).
+name: pome-evaluation
 channels:
-  - defaults
   - conda-forge
 dependencies:
   - python=3.11
-  - numpy
-  - pandas
-  - scipy
-  - scikit-learn
-  - matplotlib
-  - seaborn
   - pip
+  - pip:
+      - torch==2.5.1
+      - -r container/requirements.txt
+      - pome-py @ git+https://github.com/bionetslab/POME.git@main

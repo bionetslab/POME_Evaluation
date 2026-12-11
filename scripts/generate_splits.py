@@ -5,9 +5,9 @@ Both graph format (vars x samples, hancock_wo_targets_graph.tsv) and sample form
 (samples x vars, hancock_wo_targets.csv) are saved for each split.
 
 Output layout:
-  data/splits/
-    split_00_train_graph.tsv   split_00_test_graph.tsv
-    split_00_train_samples.csv split_00_test_samples.csv
+  data/train_test_splits/hancock/
+    split_00_train_pome.tsv    split_00_test_pome.tsv
+    split_00_train_umap.csv    split_00_test_umap.csv
     split_01_...
     ...
 """
@@ -41,9 +41,9 @@ def make_splits(graph_df, sample_df, n_splits=N_SPLITS, train_frac=TRAIN_FRAC, s
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--graph", default="data/hancock_wo_targets_graph.tsv")
-    parser.add_argument("--samples", default="data/hancock_wo_targets.csv")
-    parser.add_argument("--outdir", default="data/splits/hancock")
+    parser.add_argument("--graph", default="data/input_datasets/hancock_wo_targets_graph.tsv")
+    parser.add_argument("--samples", default="data/input_datasets/hancock_wo_targets.csv")
+    parser.add_argument("--outdir", default="data/train_test_splits/hancock")
     parser.add_argument("--n-splits", type=int, default=N_SPLITS)
     parser.add_argument("--train-frac", type=float, default=TRAIN_FRAC)
     parser.add_argument("--seed", type=int, default=SEED)

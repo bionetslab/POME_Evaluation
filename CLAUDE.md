@@ -113,20 +113,14 @@ those arms to complete cases. With the fork all modes embed the full test split.
   letter (e.g. "Training epochs", "Probe AP (test split)", "Link AUC"). Symbols and names
   that are lower-case by definition (`d=32`, dataset or method names) stay as they are.
 
-## Conda environments (important)
+## Environments
 
-The reproduction workflow uses **two** conda envs, and mixing them up produces confusing
-failures:
-
-- **`torch`** — has `pome` as an editable install + torch/PyG. Used only for the GPU
-  generate steps (model runs, imputation).
-- **`work`** — scoring and plotting (pandas/sklearn/seaborn/lifelines/nbconvert). Used for
-  everything else.
-
-Note: `README.md` mentions an env named `hancock_survival` and `environment.yml` names it
-`pome_evaluation` — both are stale/aspirational. Follow `REPRODUCE_IMPUTATION_FIGURES.md`
-and `container/README.md`, which use `torch`/`work`. On the Helma cluster the envs are
-replaced entirely by an Apptainer image (see below).
+One environment runs everything except HI-VAE, SAINT and TabImpute: `environment.yml`
+(`pome-evaluation`; mirrors `container/pome_eval.def` + `container/requirements.txt`, so keep the
+two in sync when adding a dependency). On the Helma cluster the Apptainer image replaces it (see
+below). HI-VAE (TF 1.15, Python 3.7), SAINT and TabImpute have their own images
+(`container/{hivae,saint,tabimpute}.def`). The NA-aware UMAP fork comes via `PYTHONPATH` (see above
+and the README).
 
 ## Package layout & imports
 
@@ -154,9 +148,9 @@ python scripts/generate_survival_figure.py
 # Benchmark CSVs feeding the imputation figures (CPU; --overwrite forces recompute)
 python scripts/generate_imputation_results.py --discretization z --bins 15 --overwrite
 
-# GPU generate steps (need conda env `torch` with pome installed)
-conda run -n torch python scripts/generate_embeddings.py --datasets hancock --dims 32
-conda run -n torch python src/pome_evaluation/impute_graph_based.py
+# GPU generate steps (H200 via the container wrapper)
+sbatch --export=PYTHONHASHSEED=0 container/submit.sh scripts/generate_embeddings.py --datasets hancock --dims 32
+sbatch --export=PYTHONHASHSEED=0 container/submit.sh src/pome_evaluation/impute_graph_based.py
 
 # Data-integration (type-combination) figure, inductive. UMAP is CPU-only, POME needs GPU.
 # --runs 5 matters: POME only has runs 0-4, and the probe is run with --runs 0 1 2 3 4,
