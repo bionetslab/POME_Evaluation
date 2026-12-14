@@ -179,7 +179,7 @@ preprocessing:
 
 - `logreg` (default): logistic regression (L2, liblinear) →
   `output/linear_probing/inductive_logreg_probing_results.csv`
-- `mlp`: one hidden layer of 64 ReLU units with early stopping; the L2 penalty is tuned by an inner
+- `mlp`: one hidden layer of 64 ReLU units, 500 epochs without early stopping; the L2 penalty is tuned by an inner
   3-fold CV on the training split → `output/linear_probing/inductive_mlp_probing_results.csv`
 
 `scripts/plot_inductive_linear_probing.py` draws both probes in one figure,
@@ -209,8 +209,10 @@ the only LUAD dataset of the inductive analyses.
   - **SAINT**: `scripts/embed_saint_inductive.py` (`saint.sif`, GPU). Label encoding, mean filling and
     standardization use training statistics only. Test categories never seen in training go to SAINT's
     mask token, and test samples are encoded in their own batches.
-  - **missForest + autoencoder**: `scripts/embed_mfae_inductive.py` (CPU). missForest is fit on the
-    training split and imputes train + test (cached in `_mfae_imputed/`). The design matrix uses
+  - **TabICL imputation + autoencoder**: `scripts/embed_tabiclae_inductive.py` (GPU for TabICL, the
+    autoencoder on CPU). TabICL's imputer is fit on the training split, so only training rows serve as
+    in-context data; it imputes the training split and, separately, the test split (cached in
+    `_tabiclae_imputed/`). The design matrix uses
     training z-scores and training one-hot categories, and the autoencoder is trained on the training
     rows only.
 
@@ -220,8 +222,8 @@ with its classical `fit`/`predict_proba` on the raw training-split table and the
 scores the test split → `output/linear_probing/inductive_tabicl_reference.csv` (one row per split and
 target). It produces no embedding and uses no probe, and it sees the labels, so it is not a competitor
 but an upper reference: each target panel draws its median AP over splits as a dashed line. It takes no
-part in the panel-a win count; the plot script prints how many wins also beat it (one so far: POME with the
-logistic regression on TCGA-LUAD Disease Free Status). TabICL
+part in the panel-a win count; the plot script prints how many wins also beat it (so far one per probe: POME
+at embedding size 64 on TCGA-LUAD Disease Free Status, with both the logistic regression and the MLP). TabICL
 is used instead of TabPFN because TabPFN ≥ 2.5 requires a Prior Labs license login before its weights
 download. `tabicl`, `einops` and `huggingface_hub` are installed with
 `pip install --no-deps --target $(ws_find pome_eval)/pylib` (`run.sh`/`submit.sh` put it on
@@ -241,7 +243,7 @@ sbatch --job-name=ind_hivae --export=POME_EVAL_SIF=$WS/containers/hivae.sif \
     container/submit.sh scripts/embed_hivae_inductive.py --jobs 16
 sbatch --job-name=ind_saint --export=POME_EVAL_SIF=$WS/containers/saint.sif,PYTHONHASHSEED=0 \
     container/submit.sh scripts/embed_saint_inductive.py --datasets hancock luad_noleak   # + mimic, per --dims
-sbatch --job-name=ind_mfae container/submit.sh scripts/embed_mfae_inductive.py
+sbatch --job-name=ind_tabiclae container/submit.sh scripts/embed_tabiclae_inductive.py
 container/run.sh scripts/tabicl_inductive_reference.py --device cpu   # supervised reference
 # probe all methods and plot
 for P in logreg mlp; do
@@ -387,7 +389,7 @@ container/run.sh scripts/generate_simulated_missingness.py   # -> data/imputatio
 | POME, AT use case (Fig. 5) | `scripts/generate_survival_embeddings.py` (`container/submit_survival_embeddings.sh`) | `data/HANCOCK_survival_embeddings_inductive` |
 | POME, variable representations (Fig. 6) | `scripts/generate_variable_representations.py` | `data/embeddings/MIMIC/variable_representations_pome` |
 | UMAP | `scripts/embed_umap.py` (transductive), `scripts/generate_inductive_embeddings.py --methods umap` | `data/embeddings/*/embeddings/*_UMAP_*`, `output/inductive` |
-| HI-VAE, SAINT, missForest+AE | `scripts/embed_{hivae,saint}.py`, `scripts/impute_full_missforest.py` + `scripts/embed_autoencoder.py`; inductive: `scripts/embed_{hivae,saint,mfae}_inductive.py` | `data/embeddings_competitors`, `output/inductive_competitors` |
+| HI-VAE, SAINT, TabICL-imputation+AE | `scripts/embed_{hivae,saint}.py`, `scripts/impute_full_tabicl.py` + `scripts/embed_autoencoder.py`; inductive: `scripts/embed_{hivae,saint,tabiclae}_inductive.py` | `data/embeddings_competitors`, `output/inductive_competitors` |
 | TabICL probing reference | `scripts/tabicl_inductive_reference.py` | `output/linear_probing/inductive_tabicl_reference.csv` |
 | Imputation, all tools | `src/pome_evaluation/impute_graph_based.py` (POME), `scripts/impute_{baselines,hivae,tabimpute,tabicl}.py` (`container/submit_imputation_mechanisms.sh`, `container/submit_imputation_grid.sh`) | `data/imputation_data/<tool>/` |
 | Supplement experiments | `scripts/generate_imputation_epoch_results.py` (S8), `scripts/generate_inductive_stopping_ablation.py` (S5), `scripts/evaluate_inductive_init.py`, `scripts/generate_imputation_ablation_runs.py`, `scripts/benchmark_pome_resources.py` (S7) | see the sections above |

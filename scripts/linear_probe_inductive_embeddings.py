@@ -6,7 +6,7 @@ Methods (embeddings fit on the training split, the held-out test split transform
     umap       NA-aware UMAP             scripts/generate_inductive_embeddings.py   output/inductive
     hivae      HI-VAE                    scripts/embed_hivae_inductive.py           output/inductive_competitors
     saint      SAINT (native)            scripts/embed_saint_inductive.py           output/inductive_competitors
-    mfae       missForest + autoencoder  scripts/embed_mfae_inductive.py            output/inductive_competitors
+    tabiclae   TabICL imputation + AE    scripts/embed_tabiclae_inductive.py        output/inductive_competitors
 
 TabICL is not probed here: it is a supervised reference (fit/predict on the raw split tables),
 ``scripts/tabicl_inductive_reference.py``, drawn as an upper reference line in the figure.
@@ -29,10 +29,12 @@ Probes (``--probe``). Both standardize the embedding coordinates as preprocessin
 with the training-split mean/std):
 
     logreg : LogisticRegression(penalty="l2", solver="liblinear", max_iter=1000). The default.
-    mlp    : one hidden layer of 64 ReLU units, Adam, early stopping on a 10% validation split of
-             the training data, seed 0. The L2 penalty alpha in {1e-4, 1e-2, 1} is tuned by an
-             inner stratified 3-fold CV (seed 0, scoring = average precision) on the training
-             split only, then refit on the whole split.
+    mlp    : one hidden layer of 64 ReLU units, Adam, at most 500 epochs, no early stopping,
+             seed 0. The L2 penalty alpha in {1e-4, 1e-2, 1} is tuned by an inner stratified
+             3-fold CV (seed 0, scoring = average precision) on the training split only, then
+             refit on the whole split. (sklearn's early stopping monitors validation accuracy,
+             which stays at the majority-class rate on imbalanced targets; it stopped every fit
+             after ~15-25 epochs with a nearly untrained network, so it is off.)
 
 The other probing analyses (OOD, stopping/epoch/init ablations, full-dataset control) call
 ``probe_one(..., standardize=False)``: the same logistic regression on the raw coordinates.
@@ -73,6 +75,7 @@ from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn.neural_network import MLPClassifier
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import LabelEncoder, StandardScaler
+from threadpoolctl import threadpool_limits
 
 # --- Configuration -----------------------------------------------------------
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -87,7 +90,7 @@ METHOD_ROOTS = {
     "umap": PROJECT_ROOT / "output" / "inductive",
     "hivae": COMPETITOR_ROOT,
     "saint": COMPETITOR_ROOT,
-    "mfae": COMPETITOR_ROOT,
+    "tabiclae": COMPETITOR_ROOT,
 }
 METHODS = tuple(METHOD_ROOTS)
 # Variable-type subsets written by generate_inductive_embeddings.py --modes.
@@ -189,9 +192,8 @@ def make_classifier(probe: str, standardize: bool = True):
         return Pipeline(scale + [("clf", LogisticRegression(penalty="l2", solver="liblinear",
                                                             max_iter=1000))])
     if probe == "mlp":
-        est = Pipeline(scale + [("clf", MLPClassifier(hidden_layer_sizes=(64,), early_stopping=True,
-                                              validation_fraction=0.1, max_iter=500,
-                                              random_state=0))])
+        est = Pipeline(scale + [("clf", MLPClassifier(hidden_layer_sizes=(64,), early_stopping=False,
+                                              max_iter=500, random_state=0))])
         cv = StratifiedKFold(n_splits=INNER_CV_FOLDS, shuffle=True, random_state=0)
         return GridSearchCV(est, {"clf__alpha": [1e-4, 1e-2, 1.0]},
                             scoring="average_precision", cv=cv, n_jobs=1)
@@ -266,10 +268,13 @@ def probe_pair(train_csv, test_csv, targets, probe):
     train_emb.index = train_emb.index.astype(str)
     test_emb.index = test_emb.index.astype(str)
     out = []
-    for label, y_full in targets.items():
-        metrics = probe_one(train_emb, test_emb, y_full, probe)
-        if metrics is not None:
-            out.append((label, metrics))
+    # one BLAS thread per pair: --jobs already fills the cores, and loky workers otherwise start
+    # up to 32 OpenBLAS threads each (the MLP probe ran ~5x slower oversubscribed)
+    with threadpool_limits(limits=1):
+        for label, y_full in targets.items():
+            metrics = probe_one(train_emb, test_emb, y_full, probe)
+            if metrics is not None:
+                out.append((label, metrics))
     return out
 
 

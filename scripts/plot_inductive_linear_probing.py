@@ -3,12 +3,13 @@
 3x3 mosaic: one aggregated bar panel (a) + eight per-target panels (b-i), from the results of
 ``scripts/linear_probe_inductive_embeddings.py --probe {logreg,mlp}`` (embeddings fit on the
 train split and transformed onto the held-out test split). Methods: POME, UMAP and the tabular
-competitors HI-VAE, SAINT and missForest+AE, with the names and colours of the clustering
+competitors HI-VAE, SAINT and TabICL-imputation+AE, with the names and colours of the clustering
 figure. The TCGA-LUAD panels show ``luad_noleak`` (LUAD without its outcome/follow-up variables).
 
 * Panels b-i: for every embedding size and method, the median test AP (over splits x runs) of
   the logistic regression (filled circle) and of the MLP (empty circle), joined by a line, all
-  in the colour of the method. Dashed lines: positive class ratio (black) and the supervised
+  in the colour of the method. A black ring marks, per probe, the strictly best median AP over
+  methods and embedding sizes (the point counted in panel a; no ring on a tie). Dashed lines: positive class ratio (black) and the supervised
   TabICL reference (red; median test AP over splits of TabICL fit/predicted directly on the raw
   split tables with the target labels, ``scripts/tabicl_inductive_reference.py``).
 * Panel a: per method and probe (filled bar = logistic regression, empty bar = MLP), the number
@@ -57,7 +58,7 @@ args = parser.parse_args()
 
 # results-file method label -> figure name, in the figure order of the clustering analysis
 METHOD_NAMES = {"POME": "POME", "UMAP": "UMAP", "HIVAE": "HI-VAE", "SAINT": "SAINT",
-                "MFAE": "missForest+AE"}
+                "TABICLAE": "TabICL-imputation+AE"}
 # fixed colour per method (Set2 in METHOD_NAMES order), so a subset keeps its colours
 palette = dict(zip(METHOD_NAMES.values(), sns.color_palette("Set2")))
 
@@ -138,6 +139,7 @@ titlefontsize = 20
 ticklabelsize = 16
 legendfontsize = 16
 markersize = 9
+ring_size = 17   # black ring marking each probe's winner per target
 
 
 def panel_label(ax, key):
@@ -178,6 +180,17 @@ for dataset, target, key, title in panels:
         ax.plot(xs, y_lr, "o", color=palette[m], markersize=markersize, zorder=3)
         ax.plot(xs, y_mlp, "o", markerfacecolor="white", markeredgecolor=palette[m],
                 markeredgewidth=2, markersize=markersize, zorder=3)
+    # black ring around each probe's winner: the strictly best median over methods x sizes,
+    # i.e. the point counted in panel a (no ring on a tie)
+    for probe in PROBES:
+        cand = med[probe].xs((dataset, target), level=("dataset", "target"))
+        cand = cand[cand.index.get_level_values("method").isin(methods)]
+        if (cand == cand.max()).sum() != 1:
+            continue
+        m, d = cand.idxmax()
+        xi = dims.index(d) - group_width / 2 + (methods.index(m) + 0.5) * step
+        ax.plot(xi, cand.max(), "o", markerfacecolor="none", markeredgecolor="black",
+                markeredgewidth=2, markersize=ring_size, zorder=4)
     ax.axhline(pos_ratio[(dataset, target)], color="black", linestyle="--", linewidth=2)
     ax.axhline(tabicl_ref[(dataset, target)], color="firebrick", linestyle="--", linewidth=2)
     ax.set_xticks(np.arange(len(dims)))
@@ -199,7 +212,9 @@ handles += [
            markeredgecolor="dimgray", markeredgewidth=2, markersize=markersize,
            label=PROBES["mlp"]),
     Line2D([], [], color="black", linestyle="--", linewidth=2, label="Positive class ratio"),
-    Line2D([], [], color="firebrick", linestyle="--", linewidth=2, label="TabICL (supervised)"),
+    Line2D([], [], color="firebrick", linestyle="--", linewidth=2, label="TabICL (in-context prediction sees labels)"),
+    Line2D([], [], marker="o", linestyle="", markerfacecolor="none", markeredgecolor="black",
+           markeredgewidth=2, markersize=ring_size, label="Best median per target (counted in a)"),
 ]
 # legends fill column-wise: interleave so row 1 = methods, row 2 = probes + reference lines
 first, second = handles[:len(methods)], handles[len(methods):]
