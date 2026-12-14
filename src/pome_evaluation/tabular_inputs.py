@@ -1,8 +1,8 @@
 """Samples x variables view of the POME input graphs, for the tabular embedding competitors.
 
-The competitors of the unsupervised clustering analysis (HI-VAE, SAINT, missForest +
+The competitors of the unsupervised clustering analysis (HI-VAE, SAINT, TabICL imputation +
 autoencoder; see ``scripts/embed_hivae.py``, ``scripts/embed_saint.py``,
-``scripts/impute_full_missforest.py`` and ``scripts/embed_autoencoder.py``) read exactly the data POME is trained on: the graph-format
+``scripts/impute_full_tabicl.py`` and ``scripts/embed_autoencoder.py``) read exactly the data POME is trained on: the graph-format
 inputs of ``scripts/generate_embeddings.py`` (rows = variables, columns = samples plus a
 final ``type`` column, ``-99`` = missing). The variable types come from that ``type``
 column (``cat`` -> categorical, everything else -> continuous); for HANCOCK and TCGA_LUAD
@@ -49,8 +49,8 @@ def embedding_path(dataset, method, dim, run, root=COMPETITOR_ROOT):
 
 
 def imputed_path(dataset, root=COMPETITOR_ROOT):
-    """missForest-imputed full table (``scripts/impute_full_missforest.py``)."""
-    return os.path.join(root, dataset, "imputed", "%s_missforest.tsv" % dataset)
+    """TabICL-imputed full table (``scripts/impute_full_tabicl.py``)."""
+    return os.path.join(root, dataset, "imputed", "%s_tabicl.tsv" % dataset)
 
 
 # --- inductive (train/test split) inputs, for the linear-probing analysis ----------------

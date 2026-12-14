@@ -1,8 +1,8 @@
-"""missForest + autoencoder sample embeddings for the unsupervised clustering analysis.
+"""TabICL-imputation + autoencoder sample embeddings for the unsupervised clustering analysis.
 
 "Impute, then embed" competitor of POME in ``scripts/generate_unsupervised_figure.py``
-(method label MFAE, "missForest+AE"). The full tables are completed by
-``scripts/impute_full_missforest.py`` (one deterministic imputation per dataset); a plain
+(method label TABICLAE, "TabICL-imputation+AE"). The full tables are completed by
+``scripts/impute_full_tabicl.py`` (one TabICL imputation per dataset, seed 42); a plain
 fully connected autoencoder is then trained on them and the bottleneck activations are the
 sample embeddings.
 
@@ -15,8 +15,8 @@ Common default choices, no tuning:
   * training: Adam, lr 1e-3, batch size 64 (shuffled), 100 epochs, no early stopping /
     weight decay / dropout; weights PyTorch default init; seeds (torch, numpy, random) = run.
 
-    input : data/embeddings_competitors/{DATASET}/imputed/{DATASET}_missforest.tsv
-    output: data/embeddings_competitors/{DATASET}/embeddings/{DATASET}_MFAE_{dim}_{run}.tsv
+    input : data/embeddings_competitors/{DATASET}/imputed/{DATASET}_tabicl.tsv
+    output: data/embeddings_competitors/{DATASET}/embeddings/{DATASET}_TABICLAE_{dim}_{run}.tsv
 
     container/run.sh scripts/embed_autoencoder.py           # CPU is fast enough (small tables)
     sbatch --export=PYTHONHASHSEED=0 container/submit.sh scripts/embed_autoencoder.py
@@ -37,7 +37,7 @@ sys.path.insert(0, str(PROJECT_ROOT / "src"))
 from pome_evaluation.tabular_inputs import (DATASETS, embedding_path, imputed_path,  # noqa: E402
                                             load_table)
 
-METHOD = "MFAE"
+METHOD = "TABICLAE"
 HIDDEN = (256, 128)
 
 

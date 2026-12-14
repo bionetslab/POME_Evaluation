@@ -21,8 +21,8 @@ Steps (each cached; rerun with --overwrite to recompute):
   1b. Competitor scores (independent of the POME tag). Embeddings of the same sizes and runs
      from data/embeddings_competitors/{DATASET}/embeddings/{DATASET}_{METHOD}_{dim}_{run}.tsv:
      HIVAE (scripts/embed_hivae.py), SAINT (SAINT's own missing-value masking,
-     scripts/embed_saint.py) and MFAE = missForest + autoencoder
-     (scripts/impute_full_missforest.py, scripts/embed_autoencoder.py). Scored like UMAP: Leiden
+     scripts/embed_saint.py) and TABICLAE = TabICL imputation + autoencoder
+     (scripts/impute_full_tabicl.py, scripts/embed_autoencoder.py). Scored like UMAP: Leiden
      (RBConfiguration, seed 0) on the Euclidean kNN graph (k = 5 % of samples), Euclidean
      Silhouette, sklearn Davies-Bouldin. A method is skipped while any of its embeddings is
      missing.
@@ -99,9 +99,9 @@ LEIDEN_SEED = 0   # one seed for all runs, so runs differ in the embedding, not 
 K_LIST = [10, 30, 50]
 PROJECTIONS = ["UMAP", "PCA", "tSNE"]
 # file label of a competitor embedding -> name in the figure
-COMPETITORS = {"HIVAE": "HI-VAE", "SAINT": "SAINT", "MFAE": "missForest+AE"}
+COMPETITORS = {"HIVAE": "HI-VAE", "SAINT": "SAINT", "TABICLAE": "TabICL-imputation+AE"}
 DISPLAY_METHOD = {"POME": "POME", "UMAP": "UMAP", **COMPETITORS}
-DEFAULT_METHODS = ["POME", "UMAP", "HI-VAE", "SAINT", "missForest+AE"]
+DEFAULT_METHODS = ["POME", "UMAP", "HI-VAE", "SAINT", "TabICL-imputation+AE"]
 
 
 # --- 1. clustering ------------------------------------------------------------

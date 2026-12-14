@@ -5,7 +5,7 @@ Python code to reproduce all figures and analyses used for the evaluation of POM
 ## Installation
 
 Everything except three competitors runs in **one environment**: POME, UMAP, the imputation
-baselines, TabICL, missForest + autoencoder, scoring, clustering, survival, probing and plotting.
+baselines, TabICL, TabICL imputation + autoencoder, scoring, clustering, survival, probing and plotting.
 
 **Conda** (Python 3.11, torch 2.5.1, the pinned stack of `container/requirements.txt`, POME from
 GitHub):
@@ -126,7 +126,7 @@ sbatch container/submit.sh scripts/generate_embeddings.py --dims 16 32 64 --runs
 container/run.sh scripts/generate_unsupervised_figure.py --methods POME UMAP
 ```
 
-**Competitors (HI-VAE, SAINT, missForest + autoencoder)** → `output/unsupervised/unsupervised_clustering_pome_competitors.pdf`.
+**Competitors (HI-VAE, SAINT, TabICL imputation + autoencoder)** → `output/unsupervised/unsupervised_clustering_pome_competitors.pdf`.
 The script also scores tabular embeddings of the same sizes (16/32/64) and runs (0-9). They are
 read from `data/embeddings_competitors/{DATASET}/embeddings/{DATASET}_{METHOD}_{dim}_{run}.tsv`
 and clustered and scored like UMAP (Euclidean kNN graph, Euclidean Silhouette, sklearn
@@ -138,8 +138,9 @@ data (`src/pome_evaluation/tabular_inputs.py`).
 - `SAINT`: SAINT's self-supervised pretraining on the incomplete tables, using SAINT's own
   missing-value mask embeddings. The embedding is the CLS-token output
   (`scripts/embed_saint.py`, `saint.sif`, GPU).
-- `MFAE`: missForest imputation of the full tables, with the settings of the imputation
-  benchmark (`scripts/impute_full_missforest.py`). A plain MLP autoencoder then runs on the
+- `TABICLAE` ("TabICL-imputation+AE"): TabICL imputation (`TabICLUnsupervised`) of the full
+  tables, with the settings of the imputation benchmark (`scripts/impute_full_tabicl.py`, GPU).
+  A plain MLP autoencoder then runs on the
   completed tables (z-scored continuous + one-hot categorical; p-256-128-d, ReLU; MSE; Adam
   1e-3, batch 64, 100 epochs). The embedding is the bottleneck
   (`scripts/embed_autoencoder.py`, `pome_eval.sif`, CPU).
@@ -149,9 +150,9 @@ sbatch --export=POME_EVAL_SIF=$(ws_find pome_eval)/containers/hivae.sif,PYTHONHA
     container/submit.sh scripts/embed_hivae.py --jobs 8
 sbatch --export=POME_EVAL_SIF=$(ws_find pome_eval)/containers/saint.sif,PYTHONHASHSEED=0 \
     container/submit.sh scripts/embed_saint.py
-sbatch --export=PYTHONHASHSEED=0 container/submit.sh scripts/impute_full_missforest.py
-container/run.sh scripts/embed_autoencoder.py                   # after the missForest job
-container/run.sh scripts/generate_unsupervised_figure.py        # default --methods POME UMAP HI-VAE SAINT missForest+AE
+sbatch --export=PYTHONHASHSEED=0 container/submit.sh scripts/impute_full_tabicl.py
+container/run.sh scripts/embed_autoencoder.py                   # after the TabICL job
+container/run.sh scripts/generate_unsupervised_figure.py        # default --methods POME UMAP HI-VAE SAINT TabICL-imputation+AE
 ```
 
 **Cluster stability (bottom row of columns a-c, not in the published figure).** For each dataset × embedding
