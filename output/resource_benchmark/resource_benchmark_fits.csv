@@ -1,0 +1,2 @@
+quantity,device,model,intercept,slope
+peak_gpu_gb,cuda,linear,0.4274344923870331,5.140655080157647e-06

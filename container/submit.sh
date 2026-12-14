@@ -150,8 +150,11 @@ if [[ -n "${STAGE_OUT:-}" ]]; then
 fi
 
 # OMP_NUM_THREADS must be passed explicitly: the image's environment would otherwise reset it to 8.
+# PYTHONHASHSEED is fixed for every job (POME fits differ across processes otherwise); a value
+# passed with sbatch --export takes precedence.
 apptainer run --nv "${BINDS[@]}" --pwd "$REPO" \
     --env PYTHONPATH="$PYPATH" --env OMP_NUM_THREADS="$OMP_NUM_THREADS" \
+    --env PYTHONHASHSEED="${PYTHONHASHSEED:-0}" \
     "$SIF" "$SCRIPT" "$@"
 
 echo ">> Finished. Outputs under ${REPO}/output (and data/ for embeddings)."

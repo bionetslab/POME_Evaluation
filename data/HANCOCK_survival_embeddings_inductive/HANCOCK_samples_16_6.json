@@ -7,5 +7,5 @@
  "n_test": 38,
  "selected_epochs": 120,
  "budget": null,
- "runtime_s": 16.3
+ "runtime_s": 10.2
 }

@@ -80,15 +80,14 @@ PYPATH="${UMAP_SHIM:+$UMAP_SHIM:}$REPO/src:$POME_REPO/src"
 # Packages added after the image was built (e.g. tabicl for the TabICL reference),
 # installed with `pip install --no-deps --target $WS/pylib ...` inside the image.
 [[ -d "$WS/pylib" ]] && PYPATH="$PYPATH:$WS/pylib"
-APPTAINER=(apptainer run $NV "${BINDS[@]}" --pwd "$REPO"
-           --env PYTHONPATH="$PYPATH"
-           "$SIF")
+# PYTHONHASHSEED is fixed (POME fits differ across processes otherwise); an exported value wins.
+ENVS=(--env PYTHONPATH="$PYPATH" --env PYTHONHASHSEED="${PYTHONHASHSEED:-0}")
+APPTAINER=(apptainer run $NV "${BINDS[@]}" --pwd "$REPO" "${ENVS[@]}" "$SIF")
 
 cmd="$1"; shift || true
 case "$cmd" in
   shell)
-    exec apptainer shell $NV "${BINDS[@]}" --pwd "$REPO" \
-         --env PYTHONPATH="$PYPATH" "$SIF"
+    exec apptainer shell $NV "${BINDS[@]}" --pwd "$REPO" "${ENVS[@]}" "$SIF"
     ;;
   lab)
     echo ">> Jupyter Lab on ${HOSTNAME}:${PORT}  (repo=$REPO)"
@@ -103,8 +102,7 @@ case "$cmd" in
     exec "${APPTAINER[@]}" -m "$cmd" "$@"   # python -m jupyter|nbconvert ...
     ;;
   bash)
-    exec apptainer exec $NV "${BINDS[@]}" --pwd "$REPO" \
-         --env PYTHONPATH="$PYPATH" "$SIF" bash "$@"
+    exec apptainer exec $NV "${BINDS[@]}" --pwd "$REPO" "${ENVS[@]}" "$SIF" bash "$@"
     ;;
   *.ipynb)
     nb="$cmd"
