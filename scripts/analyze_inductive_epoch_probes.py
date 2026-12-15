@@ -19,12 +19,13 @@ with the budget E=2000 (paired Wilcoxon over the 10 splits), lists the per-split
 a leave-one-split-out estimate (E* chosen on 9 splits, AP on the 10th) of what a fixed,
 dataset-specific epoch count would gain over the budget.
 
-``ap_per_target`` also marks, per target and embedding size, the training length that the best
-label-free early-stopping criterion of ``inductive_stopping_criteria_ablation.py`` selects (lowest
-regret among the CV-based criteria, i.e. excluding the full and the shorter fixed budget; its
-hyperparameters tuned on d16/32/64 of all three datasets, whether or not it beats the full budget
-significantly): the median selected epoch over the 10 splits, drawn as a star on the mean curve.
-The rule is label-free, so per dataset, dim and split it selects the same epoch for every target.
+``ap_per_target`` also marks, per target and embedding size, the training length that POME's
+default early-stopping rule selects (POME_RULE: smoothed held-out link AUC at POME's default
+tolerance / patience / smoothing, as simulated by ``inductive_stopping_criteria_ablation.py`` on the
+CV traces): the median selected epoch over the 10 splits, drawn as a star on the mean curve. It is
+POME's fixed default, not the in-sample optimum of the criteria ablation (which re-tunes every
+criterion and may pick a slightly different rule or setting). The rule is label-free, so per
+dataset, dim and split it selects the same epoch for every target.
 
 Run from the project root (CPU; after inductive_stopping_criteria_ablation.py):
     container/run.sh scripts/analyze_inductive_epoch_probes.py
@@ -34,9 +35,10 @@ Inputs:  output/inductive_stopping_ablation/{dataset}/dim_{D}/split_{NN}/grid_pr
 Outputs (output/inductive_stopping_ablation/):
   epoch_peaks.csv           AP maxima over the epoch grid vs. the 2000-epoch budget
   ap_per_target.pdf/.png    AP vs. epochs per target: mean +- SEM over splits, per dim, with the
-                            epoch selected by the best early-stopping criterion (POME's default); panel a: box plot of the per-target regrets (3 dims x
-                            10 splits x 8 targets) of that rule vs. the smoothed held-out link
-                            loss, the RankMe gap of an earlier POME (each at its tuned setting) and the
+                            epoch selected by POME's default early stopping; panel a: box plot
+                            of the per-target regrets (3 dims x 10 splits x 8 targets) of that
+                            rule (at POME's defaults) vs. the smoothed held-out link loss, the
+                            RankMe gap of an earlier POME (each at its tuned setting) and the
                             full 2000-epoch budget (criteria_ablation/regret_per_target.csv)
 """
 import argparse
@@ -57,6 +59,9 @@ BUDGET = 2000  # POME's default inductive training budget
 FONT_DELTA = 2
 DIM_COLORS = {16: "#2ca02c", 32: "#1f77b4", 64: "#d62728"}
 # regret panel: POME's default early stopping vs. the comparison rules (criteria_ablation criteria)
+# POME's default inductive early stopping (pome.gnn_embedding.Embedder: stopping_tol=0.01,
+# stopping_patience=3, stopping_smoothing=0.3), in the criteria ablation's param notation
+POME_RULE = ("val_auc_ema", "tol=0.01,pat=3,ema=0.3")
 REGRET_BARS = {"val_auc_ema": "POME\n(link AUC)",
                "val_loss_ema": "Link\nloss",
                "rankme_gap": "RankMe\ngap",
@@ -91,28 +96,27 @@ def epoch_peaks(probes):
     return pd.DataFrame(rows)
 
 
-def best_criterion_epochs(root):
-    """(label, {(dataset, dim): median selected epoch}) of the best early-stopping criterion."""
-    crit_dir = root / "criteria_ablation"
-    summary = pd.read_csv(crit_dir / "summary.csv")
-    stop = summary[~summary.criterion.isin(["budget", "fixed_epochs"])]
-    best = stop.sort_values("regret").iloc[0]
-    hp = pd.read_csv(crit_dir / "hyperparameters.csv")
-    param = hp.loc[hp.criterion == best.criterion, "param"].iloc[0]
-    sel = pd.read_csv(crit_dir / "selections.csv")
-    sel = sel[(sel.criterion == best.criterion) & (sel.param == param)]
+def pome_rule_epochs(root):
+    """(label, {(dataset, dim): median selected epoch}) of POME's default early stopping."""
+    criterion, param = POME_RULE
+    sel = pd.read_csv(root / "criteria_ablation" / "selections.csv")
+    sel = sel[(sel.criterion == criterion) & (sel.param == param)]
+    if sel.empty:
+        raise SystemExit(f"no selections for {POME_RULE} in criteria_ablation/selections.csv")
     g = sel.groupby(["dataset", "dim"])["epochs"]
     # only (dataset, dim) units with a selection for every split (CV traces may still be running)
     med = g.median()[g.size() == sel.split.nunique()].to_dict()
-    return f"{best.label} ({param})", med
+    return f"{criterion} ({param})", med
 
 
 def tuned_regrets(root):
     """Per-target regrets (dataset x dim x split x target) of each criterion at its tuned
-    hyperparameters (criteria_ablation/{regret_per_target,hyperparameters}.csv)."""
+    hyperparameters (criteria_ablation/{regret_per_target,hyperparameters}.csv), except POME's
+    rule, which is taken at POME's defaults (POME_RULE)."""
     crit_dir = root / "criteria_ablation"
     reg = pd.read_csv(crit_dir / "regret_per_target.csv")
     hp = pd.read_csv(crit_dir / "hyperparameters.csv")
+    hp.loc[hp.criterion == POME_RULE[0], "param"] = POME_RULE[1]
     return reg.merge(hp[["criterion", "param"]], on=["criterion", "param"])
 
 
@@ -192,9 +196,9 @@ def main() -> None:
     probes = load(args.root)
     peaks = epoch_peaks(probes)
     peaks.to_csv(args.root / "epoch_peaks.csv", index=False)
-    stop_label, stop_epochs = best_criterion_epochs(args.root)
+    stop_label, stop_epochs = pome_rule_epochs(args.root)
     plot_targets(probes, args.root, stop_epochs, tuned_regrets(args.root))
-    print("best early-stopping criterion:", stop_label)
+    print("POME default early stopping:", stop_label)
     print({k: v for k, v in sorted(stop_epochs.items())})
     with pd.option_context("display.width", 250, "display.max_columns", 40):
         print(f"== AP maxima over the epoch grid vs {BUDGET} epochs (Wilcoxon over 10 splits) ==")
