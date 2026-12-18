@@ -10,9 +10,9 @@ panels show ``luad_noleak`` (LUAD without its outcome/follow-up variables).
 
 * Panels b-i: boxes without outlier points (whiskers 1.5 IQR); dashed lines = positive class ratio (black) and the supervised TabICL reference
   (red; median test AP over splits of TabICL fit/predicted directly on the raw split tables with
-  the target labels, ``scripts/tabicl_inductive_reference.py``). A black star above a box marks the
-  panel's winner: the method and embedding size with the strictly best median AP (the win counted
-  in panel a; no star on a tie).
+  the target labels, ``scripts/tabicl_inductive_reference.py``). The panel's winner, the method and
+  embedding size with the strictly best median AP (the win counted in panel a), is drawn with a
+  thick outline, whiskers and median (nothing on a tie).
 * Panel a: per method, the number of targets on which it has the strictly best median AP (best
   over embedding sizes; ties count for nobody). TabICL takes no part in the count; the wins that
   also beat the TabICL reference are printed.
@@ -140,6 +140,7 @@ ax.set_title("Results aggregated over \ntargets and embedding sizes", fontsize=t
 panel_label(ax, "a")
 
 # Per-target boxplot panels.
+WIN_LW = 2.5   # line width of the winning box (outline, whiskers, median)
 YLABEL_PANELS = {"b", "d", "g"}   # first target panel of each row
 for dataset, target, key, title in panels:
     ax = axes[key]
@@ -148,18 +149,23 @@ for dataset, target, key, title in panels:
                 palette=palette, dodge=True, gap=0.2, legend=False, showfliers=False, ax=ax)
     ax.axhline(pos_ratio[(dataset, target)], color="black", linestyle="--", linewidth=2)
     ax.axhline(tabicl_ref[(dataset, target)], color="firebrick", linestyle="--", linewidth=2)
-    if unique[(dataset, target)]:   # star above the upper whisker of the winning box
+    if unique[(dataset, target)]:   # thick outline, whiskers and median for the winning box
         win_m = winners.loc[(dataset, target)].idxmax()
         win_d = med[(dataset, target, win_m)].idxmax()
-        vals = sub.loc[(sub["method"] == win_m) & (sub["dim"] == win_d), "average_precision"]
-        q1, q3 = vals.quantile([0.25, 0.75])
-        whisker = vals[vals <= q3 + 1.5 * (q3 - q1)].max()
         width = 0.8 / len(methods)   # seaborn's dodge: hue boxes share 0.8 of each x slot
         xpos = sorted(sub["dim"].unique()).index(win_d) - 0.4 + width * (methods.index(win_m) + 0.5)
-        lo, hi = ax.get_ylim()
-        ax.plot(xpos, whisker + 0.04 * (hi - lo), marker="*", markersize=16, color="black",
-                linestyle="none", zorder=5)
-        ax.set_ylim(lo, max(hi, whisker + 0.09 * (hi - lo)))
+        x0, x1 = xpos - width / 2, xpos + width / 2
+        box = [p for p in ax.patches
+               if x0 - 1e-6 <= p.get_path().vertices[:, 0].min() and
+               p.get_path().vertices[:, 0].max() <= x1 + 1e-6]
+        assert len(box) == 1, (dataset, target, len(box))
+        box[0].set_linewidth(WIN_LW)
+        box[0].set_zorder(box[0].get_zorder() + 1)
+        for ln in ax.lines:   # whiskers, caps, median of that box (axhlines span 0..1)
+            xd = np.asarray(ln.get_xdata(), dtype=float)
+            if xd.size and x0 - 1e-6 <= xd.min() and xd.max() <= x1 + 1e-6:
+                ln.set_linewidth(WIN_LW)
+                ln.set_zorder(ln.get_zorder() + 1)
     ax.set_xlabel("Embedding size", fontsize=labelfontsize)
     ax.set_ylabel("Average precision" if key in YLABEL_PANELS else "", fontsize=labelfontsize)
     ax.tick_params(axis="both", labelsize=ticklabelsize)
@@ -172,8 +178,8 @@ handles += [
     Line2D([], [], color="black", linestyle="--", linewidth=2, label="Positive class ratio"),
     Line2D([], [], color="firebrick", linestyle="--", linewidth=2,
            label="TabICL (in-context prediction sees labels)"),
-    Line2D([], [], color="black", marker="*", markersize=16, linestyle="none",
-           label="Best median score per target"),
+    Patch(facecolor="white", edgecolor="black", linewidth=WIN_LW,
+          label="Best median score per target"),
 ]
 legend = fig.legend(handles=handles, loc="center", bbox_to_anchor=(0.5, 1.04),
                     ncol=(len(handles) + 1) // 2, fontsize=legendfontsize, frameon=True,

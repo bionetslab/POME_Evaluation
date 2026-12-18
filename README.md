@@ -185,7 +185,7 @@ preprocessing:
 `scripts/plot_inductive_linear_probing.py` draws the logistic-regression results only,
 `output/linear_probing/inductive_probing_results.pdf`. Panels b-i show one target each: for every
 embedding size one box per method (test AP over splits × runs), in the colours of the clustering
-figure. Panel a counts, per method, the targets on which it has the best median AP; a star marks that winning box in each target panel. The MLP results
+figure. Panel a counts, per method, the targets on which it has the best median AP; that winning box is drawn with a thick outline in each target panel. The MLP results
 are not shown in any figure.
 
 **Datasets.** HANCOCK, MIMIC-IV and the leakage-free TCGA-LUAD (`luad_noleak`). Four LUAD inputs record
