@@ -2,8 +2,8 @@ criterion,param
 budget,-
 fixed_epochs,E=200
 rankme_gap,"tol=0,pat=3"
-rankme_val,"tol=0.001,pat=5"
+rankme_val,"tol=0,pat=3"
 val_auc,"tol=0.005,pat=5"
-val_auc_ema,"tol=0.01,pat=5,ema=0.3"
-val_loss,"tol=0.02,pat=5"
-val_loss_ema,"tol=0.02,pat=5,ema=0.3"
+val_auc_ema,"tol=0.01,pat=20,ema=0.3"
+val_loss,"tol=0.01,pat=10"
+val_loss_ema,"tol=0.005,pat=5,ema=0.3"

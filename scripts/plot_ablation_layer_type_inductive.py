@@ -5,36 +5,36 @@ Same setting as the inductive probing figure (``scripts/plot_inductive_linear_pr
 inductive mode with its defaults (early stopping on the smoothed held-out link AUC of a 3-fold
 sample-holdout CV within the 2000-epoch budget; unseen test samples embedded by ``transform()``
 with zero input), fitted on each of the 10 train splits with 5 seeds (runs 0-4) per embedding size
-16/32/64; logistic-regression and MLP probes fitted on the train-split embedding and scored on the
-test split (``scripts/linear_probe_inductive_embeddings.py``). Only the GNN layer differs.
+16/32/64; logistic-regression probe (z-scored coordinates) fitted on the train-split embedding and
+scored on the test split (``scripts/linear_probe_inductive_embeddings.py``). Only the GNN layer differs.
 
-One figure per probe (logistic regression, MLP), each a 2 x 4 grid with one panel per target
-(a-h): boxes of the test AP over the 10 splits x 5 runs per embedding size and layer for that figure's probe. Stars:
+A 2 x 4 grid with one panel per target (a-h): boxes of the test AP over the 10 splits x 5 runs
+per embedding size and layer. Stars:
 two-sided Wilcoxon signed-rank tests of each layer vs GAT, paired by (split, run) (n = 50,
-BH-corrected per probe over targets x sizes x layers; non-significant not marked); bracket and
+BH-corrected over targets x sizes x layers; non-significant not marked); bracket and
 stars green where GAT (POME) is better, red where the other layer is better. All tests are in the
 _tests.csv.
 
 Inputs:
-  GAT       output/linear_probing/inductive_{logreg,mlp}_probing_results.csv (POME rows, runs 0-4;
+  GAT       output/linear_probing/inductive_logreg_probing_results.csv (POME rows, runs 0-4;
             embeddings output/inductive_pome)
-  GCN/SAGE  output/linear_probing/layer_type/inductive_{probe}_probing_results_{gcn,sage}.csv
+  GCN/SAGE  output/linear_probing/layer_type/inductive_logreg_probing_results_{gcn,sage}.csv
             from embeddings output/inductive_pome_{gcn,sage} of
               sbatch --export=PYTHONHASHSEED=0 \\
                 container/submit.sh scripts/generate_inductive_embeddings.py --methods pome \\
                 --datasets $DS --dims 16 32 64 --runs 5 --layer-type {GCN,SAGE} --log-tag {gcn,sage}_$DS
             (POME's layer_type option), probed by
-              for L in gcn sage; do for P in logreg mlp; do
+              for L in gcn sage; do
                 container/run.sh scripts/linear_probe_inductive_embeddings.py --methods pome \\
-                  --emb-root output/inductive_pome_$L --probe $P --jobs 32 \\
-                  --output output/linear_probing/layer_type/inductive_${P}_probing_results_$L.csv
-              done; done
+                  --emb-root output/inductive_pome_$L --probe logreg --jobs 32 \\
+                  --output output/linear_probing/layer_type/inductive_logreg_probing_results_$L.csv
+              done
   TabICL    output/linear_probing/inductive_tabicl_reference.csv
   Epochs    output/inductive_pome{,_gcn,_sage}/pome/tuned_epochs*.csv (epochs chosen by early stopping)
 
-Outputs: output/inductive_ablation_layer_type_{logreg,mlp}.{pdf,png},
+Outputs: output/inductive_ablation_layer_type_logreg.{pdf,png},
          output/inductive_ablation_layer_type_tests.csv,
-         output/inductive_ablation_layer_type_summary.csv (median AP per probe/target/size/layer and
+         output/inductive_ablation_layer_type_summary.csv (median AP per target/size/layer and
          median selected epochs)
 
 Usage:   container/run.sh scripts/plot_ablation_layer_type_inductive.py
@@ -61,7 +61,7 @@ from pome_evaluation.imputation_plotting import (POME_BETTER_COLOR, POME_WORSE_C
 
 PROBE_DIR = PROJECT_ROOT / "output" / "linear_probing"
 LUAD = "luad_noleak"
-PROBES = {"logreg": "Logistic regression", "mlp": "MLP"}
+PROBES = {"logreg": "Logistic regression"}
 LAYERS = {"GAT": "GAT (POME)", "GCN": "GCN", "SAGE": "SAGEConv"}
 COLORS = {"GAT": POME_COLOR, "GCN": VARIANT_COLORS[0], "SAGE": VARIANT_COLORS[1]}
 EMB_ROOTS = {"GAT": "inductive_pome", "GCN": "inductive_pome_gcn", "SAGE": "inductive_pome_sage"}

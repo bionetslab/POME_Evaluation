@@ -8,9 +8,10 @@ train each to a fixed number of epochs (POME's early stopping disabled).
 Per dataset x split x dim (one seed) and every training length E in ``--epoch-grid``, POME is fit
 on all training samples (``Embedder(inductive=True, epochs=E)``, cosine lr over E) and writes
 
-  grid_probes.csv  linear-probe average precision per binary target (logreg fit on the
-                   transductive training embeddings, scored on the inductive test embeddings;
-                   identical to ``linear_probe_inductive_embeddings.py``)
+  grid_probes.csv  linear-probe average precision per binary target (logreg on the z-scored
+                   embedding coordinates, fit on the transductive training embeddings, scored on
+                   the inductive test embeddings; the probe of ``linear_probe_inductive_embeddings.py``
+                   and of the main probing figure)
   emb_e{E}.npz     the train (transductive) / test (inductive) embeddings of each fit, for the
                    cross-match in-distribution test (``evaluate_inductive_stopping_ood.py``)
 
@@ -29,6 +30,10 @@ Run with PYTHONHASHSEED=0 (POME fits differ across processes otherwise):
 CPU smoke test:
     APPTAINERENV_PYTHONHASHSEED=0 container/run.sh scripts/generate_inductive_stopping_ablation.py \\
         --datasets luad_noleak --splits 0 --dims 16 --epoch-grid 20 40 --device cpu --out-root <scratch>
+
+Re-probe the saved embeddings without refitting (CPU; e.g. after a change of the probe):
+    sbatch -p cpu --gres=none --cpus-per-task=48 container/submit.sh \
+        scripts/generate_inductive_stopping_ablation.py --reprobe
 
 Figures / statistics: ``analyze_inductive_epoch_probes.py``.
 
@@ -119,7 +124,7 @@ def run_one(dataset, split, dim, targets, args, device):
                             test_index=test_emb.index.to_numpy(str))
         rows = []
         for target, y in targets.items():
-            res = probe_one(train_emb, test_emb, y, standardize=False)   # raw logreg
+            res = probe_one(train_emb, test_emb, y)   # z-scored logreg, as the main probing
             if res is not None:
                 rows.append(dict(meta, epochs=epochs, target=target, train_link_auc=emb._auc,
                                  **res))
@@ -129,6 +134,37 @@ def run_one(dataset, split, dim, targets, args, device):
     print(f"[ok]   {dataset} split {split:02d} dim {dim}  new fits {todo}  "
           f"total {time.perf_counter() - t0:.0f}s  "
           f"mean AP by epochs: " + " ".join(f"{e}:{v:.3f}" for e, v in ap.items()), flush=True)
+
+
+def reprobe_one(dataset, split, dim, targets, args):
+    """Re-probe the saved emb_e*.npz of one unit and rewrite grid_probes.csv (no refit).
+
+    Keeps the fit-time columns (seed, train_link_auc) of the existing grid_probes.csv.
+    """
+    out_dir = args.out_root / dataset / f"dim_{dim}" / f"split_{split:02d}"
+    probe_path = out_dir / "grid_probes.csv"
+    if not probe_path.exists():
+        print(f"[miss] {probe_path}", flush=True)
+        return
+    old = pd.read_csv(probe_path)
+    fit_cols = old.groupby("epochs")[["seed", "train_link_auc"]].first()
+    rows = []
+    for epochs in sorted(old["epochs"].unique()):
+        z = np.load(out_dir / f"emb_e{int(epochs):04d}.npz")
+        train_emb = pd.DataFrame(z["train"].astype(np.float64), index=z["train_index"].astype(str))
+        test_emb = pd.DataFrame(z["test"].astype(np.float64), index=z["test_index"].astype(str))
+        for target, y in targets.items():
+            res = probe_one(train_emb, test_emb, y)   # z-scored logreg, as the main probing
+            if res is not None:
+                rows.append(dict(dataset=dataset, split=split, dim=dim,
+                                 seed=int(fit_cols.loc[epochs, "seed"]), epochs=int(epochs),
+                                 target=target,
+                                 train_link_auc=fit_cols.loc[epochs, "train_link_auc"], **res))
+    new = pd.DataFrame(rows)[old.columns].sort_values(["epochs", "target"])
+    new.to_csv(probe_path, index=False)
+    print(f"[reprobe] {dataset} split {split:02d} dim {dim}: mean AP "
+          f"{old['average_precision'].mean():.4f} -> {new['average_precision'].mean():.4f}",
+          flush=True)
 
 
 def main() -> None:
@@ -143,7 +179,21 @@ def main() -> None:
     p.add_argument("--cv-trace", action="store_true",
                    help="also record the former CV stopping signals (patched POME, see patches/pome_inductive_stopping.patch)")
     p.add_argument("--overwrite", action="store_true")
+    p.add_argument("--reprobe", action="store_true",
+                   help="re-probe the saved embeddings of all --dims (default: 16 32 64 here) "
+                        "and rewrite grid_probes.csv; no POME fits")
     args = p.parse_args()
+    if args.reprobe:
+        from threadpoolctl import threadpool_limits
+        warnings.filterwarnings("ignore", category=FutureWarning)
+        dims = args.dims if any(a.startswith("--dims") for a in sys.argv) else [16, 32, 64]
+        with threadpool_limits(limits=1):
+            for dataset in args.datasets:
+                targets = load_binary_targets(dataset)
+                for dim in dims:
+                    for split in args.splits:
+                        reprobe_one(dataset, split, dim, targets, args)
+        return
 
     import torch
     from pome.gnn_embedding import Embedder

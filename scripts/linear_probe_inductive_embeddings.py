@@ -36,8 +36,8 @@ with the training-split mean/std):
              which stays at the majority-class rate on imbalanced targets; it stopped every fit
              after ~15-25 epochs with a nearly untrained network, so it is off.)
 
-The other probing analyses (OOD, stopping/epoch/init ablations, full-dataset control) call
-``probe_one(..., standardize=False)``: the same logistic regression on the raw coordinates.
+The inductive supplement analyses (training-length ablation, unseen-sample initialization) call
+``probe_one`` with the same z-scored logistic regression.
 
 Variable-type modes (``--modes``)
 ---------------------------------
@@ -185,9 +185,9 @@ def discover_runs(emb_root: Path, method: str, dataset: str,
 INNER_CV_FOLDS = 3
 
 
-def make_classifier(probe: str, standardize: bool = True):
-    """The probe estimator, optionally preceded by standardization with the training statistics."""
-    scale = [("scale", StandardScaler())] if standardize else []
+def make_classifier(probe: str):
+    """The probe estimator, preceded by standardization with the training statistics."""
+    scale = [("scale", StandardScaler())]
     if probe == "logreg":
         return Pipeline(scale + [("clf", LogisticRegression(penalty="l2", solver="liblinear",
                                                             max_iter=1000))])
@@ -201,11 +201,8 @@ def make_classifier(probe: str, standardize: bool = True):
 
 
 def probe_one(train_emb: pd.DataFrame, test_emb: pd.DataFrame,
-              y_full: pd.Series, probe: str = "logreg",
-              standardize: bool = True) -> dict | None:
+              y_full: pd.Series, probe: str = "logreg") -> dict | None:
     """Fit the probe on train embedding, evaluate on test embedding for one target.
-
-    ``standardize=False`` drops the z-scoring (used by the OOD/ablation analyses).
 
     Returns a metrics dict, or None if the target can't be probed for this
     split (e.g. <2 classes in the training labels).
@@ -233,7 +230,7 @@ def probe_one(train_emb: pd.DataFrame, test_emb: pd.DataFrame,
     if len(y_tr) == 0 or len(y_te) == 0 or len(np.unique(y_tr)) < 2:
         return None
 
-    clf = make_classifier(probe, standardize)
+    clf = make_classifier(probe)
     clf.fit(X_tr, y_tr)
     proba = clf.predict_proba(X_te)[:, 1]
     pred = (proba >= 0.5).astype(int)

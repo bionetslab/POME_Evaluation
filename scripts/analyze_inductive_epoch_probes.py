@@ -23,8 +23,8 @@ dataset-specific epoch count would gain over the budget.
 default early-stopping rule selects (POME_RULE: smoothed held-out link AUC at POME's default
 tolerance / patience / smoothing, as simulated by ``inductive_stopping_criteria_ablation.py`` on the
 CV traces): the median selected epoch over the 10 splits, drawn as a star on the mean curve. It is
-POME's fixed default, not the in-sample optimum of the criteria ablation (which re-tunes every
-criterion and may pick a slightly different rule or setting). The rule is label-free, so per
+POME's fixed default, which since 2026-12-16 equals the tuned setting of this criterion in the
+criteria ablation (in-sample tuning, see inductive_stopping_criteria_ablation.py). The rule is label-free, so per
 dataset, dim and split it selects the same epoch for every target.
 
 Run from the project root (CPU; after inductive_stopping_criteria_ablation.py):
@@ -35,8 +35,8 @@ Inputs:  output/inductive_stopping_ablation/{dataset}/dim_{D}/split_{NN}/grid_pr
 Outputs (output/inductive_stopping_ablation/):
   epoch_peaks.csv           AP maxima over the epoch grid vs. the 2000-epoch budget
   ap_per_target.pdf/.png    AP vs. epochs per target: mean +- SEM over splits, per dim, with the
-                            epoch selected by POME's default early stopping; panel a: box plot
-                            of the per-target regrets (3 dims x 10 splits x 8 targets) of that
+                            epoch selected by POME's default early stopping; panel a: mean
+                            (bars, value above the bar) of the per-target regrets (3 dims x 10 splits x 8 targets) of that
                             rule (at POME's defaults) vs. the smoothed held-out link loss, the
                             RankMe gap of an earlier POME (each at its tuned setting) and the
                             full 2000-epoch budget (criteria_ablation/regret_per_target.csv)
@@ -59,9 +59,10 @@ BUDGET = 2000  # POME's default inductive training budget
 FONT_DELTA = 2
 DIM_COLORS = {16: "#2ca02c", 32: "#1f77b4", 64: "#d62728"}
 # regret panel: POME's default early stopping vs. the comparison rules (criteria_ablation criteria)
-# POME's default inductive early stopping (pome.gnn_embedding.Embedder: stopping_tol=0.01,
-# stopping_patience=3, stopping_smoothing=0.3), in the criteria ablation's param notation
-POME_RULE = ("val_auc_ema", "tol=0.01,pat=3,ema=0.3")
+# POME's default inductive early stopping (pome.gnn_embedding.Embedder: smoothed held-out link
+# AUC, stopping_tol=0.01, stopping_patience=20, stopping_smoothing=0.3), in the criteria
+# ablation's param notation
+POME_RULE = ("val_auc_ema", "tol=0.01,pat=20,ema=0.3")
 REGRET_BARS = {"val_auc_ema": "POME\n(link AUC)",
                "val_loss_ema": "Link\nloss",
                "rankme_gap": "RankMe\ngap",
@@ -121,15 +122,18 @@ def tuned_regrets(root):
 
 
 def plot_regret(ax, regrets):
-    """Box plot of the per-target regrets (dataset x dim x split x target, 240 values per
-    criterion) of the REGRET_BARS criteria, matplotlib's default box/whisker rules, no fliers."""
-    data = [regrets.loc[regrets.criterion == c, "regret"].to_numpy() for c in REGRET_BARS]
-    bp = ax.boxplot(data, patch_artist=True, widths=0.6, showfliers=False)
-    for patch, col in zip(bp["boxes"], ["#777777"] + ["#dddddd"] * (len(data) - 1)):
-        patch.set_facecolor(col)
-    ax.set_xticks(np.arange(1, len(data) + 1))
+    """Bar plot of the mean per-target regret (dataset x dim x split x target, 240 values per
+    criterion) of the REGRET_BARS criteria; the mean is written above each bar."""
+    means = [regrets.loc[regrets.criterion == c, "regret"].mean() for c in REGRET_BARS]
+    x = np.arange(1, len(means) + 1)
+    colors = ["#777777"] + ["#dddddd"] * (len(means) - 1)
+    ax.bar(x, means, width=0.6, color=colors, edgecolor="black")
+    for xi, m in zip(x, means):
+        ax.text(xi, m, f"{m:.4f}", ha="center", va="bottom", fontsize=8 + FONT_DELTA)
+    ax.set_ylim(0, max(means) * 1.15)   # room for the labels
+    ax.set_xticks(x)
     ax.set_xticklabels(REGRET_BARS.values(), fontsize=8 + FONT_DELTA)
-    ax.set_ylabel("Regret (AP)")
+    ax.set_ylabel("Mean regret (AP)")
     ax.set_title("Early-stopping comparison", fontsize=10 + FONT_DELTA)
 
 

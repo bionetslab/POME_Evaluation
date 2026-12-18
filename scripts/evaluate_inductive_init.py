@@ -21,8 +21,9 @@ Per dataset x dim x split (one fit per unit, seed ``--seed``) and per input x fr
   * training samples: cosine(transductive embedding, inductive re-embedding through transform())
   * test samples: cosine(default transform(), i.e. zero input with all test samples in one call,
     embedding with this input and fraction)
-  * test samples: linear-probe AP per target (raw logreg fit on the transductive training
-    embeddings, ``probe_one(standardize=False)``) and its difference to the default transform() embedding
+  * test samples: linear-probe AP per target (logreg on the z-scored embedding coordinates, fit on
+    the transductive training embeddings; the probe of the main probing figure, ``probe_one``) and
+    its difference to the default transform() embedding
 
 Figure (``--summarize``, embedding size ``FIGURE_DIM`` = 32 only; the summary CSVs keep all
 dims), one row: (a) cosine of the training samples' re-embedding to their transductive embedding,
@@ -138,7 +139,7 @@ def run_one(dataset, dim, split, args, targets, device):
         test_emb = pd.DataFrame(Z, index=te_index, columns=train_emb.columns)
         out = {}
         for target, y in targets.items():
-            res = probe_one(train_emb, test_emb, y, standardize=False)   # raw logreg
+            res = probe_one(train_emb, test_emb, y)   # z-scored logreg, as the main probing
             if res is not None:
                 out[target] = res["average_precision"]
         return out

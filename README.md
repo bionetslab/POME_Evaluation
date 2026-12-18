@@ -75,7 +75,7 @@ check out the tag `pre-pome-1.4` of this repo and install POME at commit `fac3b2
 | Fig. S6 (data-type integration) | `scripts/plot_inductive_type_combination.py` | `output/linear_probing/inductive_type_combination_effect.pdf` |
 | Fig. S7 (resources) | `scripts/plot_supplement_resource_benchmark.py` | `output/resource_benchmark/resource_benchmark.pdf` |
 | Fig. S8 (imputation per epoch) | `scripts/plot_supplement_imputation_epochs.ipynb` | `scripts/supplement_imputation_per_epoch.pdf` |
-| Layer-type ablations | `scripts/plot_ablation_layer_type{,_clustering,_inductive}.py` | `output/{imputation,clustering}_ablation_layer_type.pdf`, `output/inductive_ablation_layer_type_{logreg,mlp}.pdf` |
+| Layer-type ablations | `scripts/plot_ablation_layer_type{,_clustering,_inductive}.py` | `output/{imputation,clustering}_ablation_layer_type.pdf`, `output/inductive_ablation_layer_type_logreg.pdf` |
 | Imputation ablations | `scripts/plot_ablation_{sample_encodings,shared_bins,regressor_input}.py` | `output/imputation_ablation_*.pdf` |
 | Table S3 (AT subgroup sizes) | `scripts/generate_survival_results.py` | `output/survival_inductive/subgroup_sizes.tex` |
 
@@ -182,11 +182,11 @@ preprocessing:
 - `mlp`: one hidden layer of 64 ReLU units, 500 epochs without early stopping; the L2 penalty is tuned by an inner
   3-fold CV on the training split → `output/linear_probing/inductive_mlp_probing_results.csv`
 
-`scripts/plot_inductive_linear_probing.py` draws both probes in one figure,
+`scripts/plot_inductive_linear_probing.py` draws the logistic-regression results only,
 `output/linear_probing/inductive_probing_results.pdf`. Panels b-i show one target each: for every
-embedding size and method, the median AP of the logistic regression (filled circle) and of the MLP
-(empty circle), joined by a line in the method's colour. Panel a has two bars per method (filled =
-logistic regression, empty = MLP) counting the targets on which the method has the best median AP.
+embedding size one box per method (test AP over splits × runs), in the colours of the clustering
+figure. Panel a counts, per method, the targets on which it has the best median AP; a star marks that winning box in each target panel. The MLP results
+are not shown in any figure.
 
 **Datasets.** HANCOCK, MIMIC-IV and the leakage-free TCGA-LUAD (`luad_noleak`). Four LUAD inputs record
 the outcome or the follow-up after diagnosis and leak the targets: "New Neoplasm Event Post Initial
@@ -222,8 +222,8 @@ with its classical `fit`/`predict_proba` on the raw training-split table and the
 scores the test split → `output/linear_probing/inductive_tabicl_reference.csv` (one row per split and
 target). It produces no embedding and uses no probe, and it sees the labels, so it is not a competitor
 but an upper reference: each target panel draws its median AP over splits as a dashed line. It takes no
-part in the panel-a win count; the plot script prints how many wins also beat it (so far one per probe: POME
-at embedding size 64 on TCGA-LUAD Disease Free Status, with both the logistic regression and the MLP). TabICL
+part in the panel-a win count; the plot script prints how many wins also beat it (so far one: POME
+at embedding size 64 on TCGA-LUAD Disease Free Status). TabICL
 is used instead of TabPFN because TabPFN ≥ 2.5 requires a Prior Labs license login before its weights
 download. `tabicl`, `einops` and `huggingface_hub` are installed with
 `pip install --no-deps --target $(ws_find pome_eval)/pylib` (`run.sh`/`submit.sh` put it on
@@ -264,8 +264,9 @@ output/inductive_type_combination --modes combined numeric_only cat_only` into
 `output/linear_probing/inductive_type_combination_probing_results.csv` (commands in the script's
 docstring).
 
-The stopping and initialization ablations use the logistic regression on the raw (not z-scored)
-embedding coordinates (`probe_one(..., standardize=False)`).
+All inductive supplement analyses (data-type integration, training length, unseen-sample
+initialization) use the probe of the main figure: logistic regression on the z-scored embedding
+coordinates (`probe_one`).
 
 ### Survival analysis on HANCOCK
 Adjuvant therapy (AT) modality recommendation: each patient diagnosed in 2019 gets the AT modality
@@ -330,6 +331,11 @@ sbatch --export=POME_REPO=$PWD/build/pome_inductive_stopping,PYTHONHASHSEED=0 \
     container/submit.sh scripts/generate_inductive_stopping_ablation.py --datasets hancock --cv-trace   # per dataset
 POME_REPO=$PWD/build/pome_inductive_stopping container/run.sh scripts/inductive_stopping_criteria_ablation.py
 container/run.sh scripts/analyze_inductive_epoch_probes.py
+```
+The grid fits keep their embeddings (`emb_e*.npz`), so a change of the probe needs no refit:
+```bash
+sbatch -p cpu --gres=none --cpus-per-task=48 container/submit.sh \
+    scripts/generate_inductive_stopping_ablation.py --reprobe     # rewrites grid_probes.csv
 ```
 
 ### Supplement resource benchmark (Fig. S7)

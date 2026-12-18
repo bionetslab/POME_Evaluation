@@ -5,7 +5,7 @@
  "test_year": 2019,
  "n_train": 725,
  "n_test": 38,
- "selected_epochs": 130,
+ "selected_epochs": 220,
  "budget": null,
- "runtime_s": 11.5
+ "runtime_s": 24.0
 }

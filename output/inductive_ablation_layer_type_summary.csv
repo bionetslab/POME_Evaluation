@@ -1,49 +1,25 @@
 probe,dataset,target,dim,GAT,GCN,SAGE
-logreg,hancock,RFS Event,16,0.5954,0.5657,0.4845
-logreg,hancock,RFS Event,32,0.6032,0.5953,0.5170
-logreg,hancock,RFS Event,64,0.5932,0.5892,0.5189
-logreg,hancock,Recurrence,16,0.3609,0.3564,0.3614
-logreg,hancock,Recurrence,32,0.3743,0.3686,0.3435
-logreg,hancock,Recurrence,64,0.3690,0.3843,0.3620
-logreg,hancock,Survival,16,0.8302,0.8222,0.7183
-logreg,hancock,Survival,32,0.8212,0.8226,0.7420
-logreg,hancock,Survival,64,0.8230,0.8233,0.7266
-logreg,luad_noleak,DSS Status,16,0.4482,0.4165,0.3557
-logreg,luad_noleak,DSS Status,32,0.4819,0.4470,0.3421
-logreg,luad_noleak,DSS Status,64,0.4835,0.4644,0.3451
-logreg,luad_noleak,Disease Free Status,16,0.3468,0.3466,0.3204
-logreg,luad_noleak,Disease Free Status,32,0.3433,0.3466,0.3174
-logreg,luad_noleak,Disease Free Status,64,0.3883,0.3835,0.2972
-logreg,luad_noleak,Progression Free Status,16,0.5131,0.4991,0.4589
-logreg,luad_noleak,Progression Free Status,32,0.5299,0.5230,0.4515
-logreg,luad_noleak,Progression Free Status,64,0.5356,0.5291,0.4305
-logreg,mimic,Aplasia,16,0.5138,0.5154,0.3393
-logreg,mimic,Aplasia,32,0.5200,0.5233,0.3612
-logreg,mimic,Aplasia,64,0.5240,0.5324,0.3866
-logreg,mimic,Neutropenic Fever,16,0.1338,0.1323,0.0716
-logreg,mimic,Neutropenic Fever,32,0.1416,0.1416,0.0823
-logreg,mimic,Neutropenic Fever,64,0.1443,0.1513,0.0863
-mlp,hancock,RFS Event,16,0.5907,0.5979,0.5031
-mlp,hancock,RFS Event,32,0.6031,0.5957,0.5004
-mlp,hancock,RFS Event,64,0.5943,0.5956,0.4990
-mlp,hancock,Recurrence,16,0.3980,0.3742,0.3149
-mlp,hancock,Recurrence,32,0.3788,0.3679,0.3202
-mlp,hancock,Recurrence,64,0.3879,0.3803,0.2787
-mlp,hancock,Survival,16,0.8258,0.8196,0.7441
-mlp,hancock,Survival,32,0.8255,0.8239,0.7747
-mlp,hancock,Survival,64,0.8212,0.8298,0.7712
-mlp,luad_noleak,DSS Status,16,0.4595,0.4269,0.3596
-mlp,luad_noleak,DSS Status,32,0.4516,0.4268,0.3329
-mlp,luad_noleak,DSS Status,64,0.4578,0.4171,0.3032
-mlp,luad_noleak,Disease Free Status,16,0.3622,0.3747,0.3398
-mlp,luad_noleak,Disease Free Status,32,0.3586,0.3767,0.3249
-mlp,luad_noleak,Disease Free Status,64,0.3724,0.3931,0.3500
-mlp,luad_noleak,Progression Free Status,16,0.5358,0.5333,0.4957
-mlp,luad_noleak,Progression Free Status,32,0.5420,0.5298,0.5028
-mlp,luad_noleak,Progression Free Status,64,0.5569,0.5347,0.4803
-mlp,mimic,Aplasia,16,0.5337,0.5347,0.3522
-mlp,mimic,Aplasia,32,0.5414,0.5404,0.3827
-mlp,mimic,Aplasia,64,0.5460,0.5411,0.3816
-mlp,mimic,Neutropenic Fever,16,0.1357,0.1361,0.0817
-mlp,mimic,Neutropenic Fever,32,0.1458,0.1475,0.0869
-mlp,mimic,Neutropenic Fever,64,0.1530,0.1481,0.0916
+logreg,hancock,RFS Event,16,0.5923,0.5714,0.4807
+logreg,hancock,RFS Event,32,0.6111,0.6008,0.5076
+logreg,hancock,RFS Event,64,0.6046,0.5969,0.5161
+logreg,hancock,Recurrence,16,0.3668,0.3620,0.3349
+logreg,hancock,Recurrence,32,0.3706,0.3698,0.3566
+logreg,hancock,Recurrence,64,0.3716,0.3706,0.3608
+logreg,hancock,Survival,16,0.8209,0.8233,0.7210
+logreg,hancock,Survival,32,0.8200,0.8167,0.7524
+logreg,hancock,Survival,64,0.8159,0.8193,0.7305
+logreg,luad_noleak,DSS Status,16,0.4455,0.4434,0.3585
+logreg,luad_noleak,DSS Status,32,0.4767,0.4416,0.3512
+logreg,luad_noleak,DSS Status,64,0.4635,0.4431,0.3421
+logreg,luad_noleak,Disease Free Status,16,0.3410,0.3390,0.3278
+logreg,luad_noleak,Disease Free Status,32,0.3373,0.3390,0.3206
+logreg,luad_noleak,Disease Free Status,64,0.3865,0.3873,0.3139
+logreg,luad_noleak,Progression Free Status,16,0.5130,0.5033,0.4539
+logreg,luad_noleak,Progression Free Status,32,0.5340,0.5244,0.4411
+logreg,luad_noleak,Progression Free Status,64,0.5419,0.5345,0.4321
+logreg,mimic,Aplasia,16,0.5245,0.5157,0.3301
+logreg,mimic,Aplasia,32,0.5270,0.5244,0.3595
+logreg,mimic,Aplasia,64,0.5310,0.5381,0.3777
+logreg,mimic,Neutropenic Fever,16,0.1345,0.1367,0.0696
+logreg,mimic,Neutropenic Fever,32,0.1348,0.1430,0.0831
+logreg,mimic,Neutropenic Fever,64,0.1490,0.1477,0.0863
